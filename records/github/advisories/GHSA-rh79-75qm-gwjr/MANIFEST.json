@@ -49,6 +49,29 @@
       "stored_at": "records/github/advisories/GHSA-rh79-75qm-gwjr/response.T232301Z.json",
       "newly_stored": true,
       "sha256": "8e3cd25ed343e932a8a383568f90aadf99909bad4568f8e4a424428895816d41"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:12:49Z",
+      "url": "https://api.github.com/advisories/GHSA-rh79-75qm-gwjr",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:12:50Z",
+      "final_url": "https://api.github.com/advisories/GHSA-rh79-75qm-gwjr",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:12:50 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"b65d746a4bfeb1f60dbb05edf4338456a52345fa3525ea575a5d4dfd55f2c3bc\"",
+        "Last-Modified": "Tue, 21 Jul 2026 21:00:53 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4876",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "124",
+        "X-GitHub-Request-Id": "1009:69B54:960A50:1DF13F3:6B0D3E12"
+      },
+      "size_bytes": 15540,
+      "stored_at": "records/github/advisories/GHSA-rh79-75qm-gwjr/response.T091250Z.json",
+      "newly_stored": true,
+      "sha256": "f3b2fee51d0fc79aa76a0d2dbd90e7b4ca4c53370466a8bb685dfd1d2c0d009c"
     }
   ]
 }

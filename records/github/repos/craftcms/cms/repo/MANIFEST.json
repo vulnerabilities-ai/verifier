@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/craftcms/cms/repo/response.T231934Z.json",
       "newly_stored": true,
       "sha256": "84a11dd1f4060c3106cad23396e6f9935b807d05e7f2a9c332dab6ad9b6ee3f5"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:22Z",
+      "url": "https://api.github.com/repos/craftcms/cms",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:23Z",
+      "final_url": "https://api.github.com/repos/craftcms/cms",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:23 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"4cce577b87a29ebf0ba79ba845141956971e223fbae82a73eb9287909208cd4e\"",
+        "Last-Modified": "Mon, 30 Nov 2026 06:55:25 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4981",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "19",
+        "X-GitHub-Request-Id": "100A:44FC3:A4B490:20CCE72:6B0D3D43"
+      },
+      "size_bytes": 6139,
+      "stored_at": "records/github/repos/craftcms/cms/repo/response.T090923Z.json",
+      "newly_stored": true,
+      "sha256": "483c3998857d32eba6562a7d8fdafea95a69ad8a872bf76edbd9119156a09ed9"
     }
   ]
 }

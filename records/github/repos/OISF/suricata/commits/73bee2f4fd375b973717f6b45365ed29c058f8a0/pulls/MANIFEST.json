@@ -47,6 +47,28 @@
       "stored_at": "records/github/repos/OISF/suricata/commits/73bee2f4fd375b973717f6b45365ed29c058f8a0/pulls/response.T232430Z.json",
       "newly_stored": true,
       "sha256": "ae409386fbd84d64ba5ad394f6484747a21f20b218f944de6ad530fa73da0cbd"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:14:18Z",
+      "url": "https://api.github.com/repos/OISF/suricata/commits/73bee2f4fd375b973717f6b45365ed29c058f8a0/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:14:19Z",
+      "final_url": "https://api.github.com/repos/OISF/suricata/commits/73bee2f4fd375b973717f6b45365ed29c058f8a0/pulls",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:14:19 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"76e71e0fd75646e4e8ad1cc0dcba88848267a265d1b4752c65c9642782e1dd2f\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4787",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "213",
+        "X-GitHub-Request-Id": "100D:6F9D:A16050:202C665:6B0D3E6B"
+      },
+      "size_bytes": 16799,
+      "stored_at": "records/github/repos/OISF/suricata/commits/73bee2f4fd375b973717f6b45365ed29c058f8a0/pulls/response.T091419Z.json",
+      "newly_stored": true,
+      "sha256": "1e8b67252fdb13901f971c817cd60b06e53628ad53cdca502d3a72859dcfb4fc"
     }
   ]
 }

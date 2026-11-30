@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/GitoxideLabs/gitoxide/repo/response.T231922Z.json",
       "newly_stored": true,
       "sha256": "8b0d3ea9dadfd913c4ce3d175b37a2157d277296d9c5006d8c879fb5d91786ac"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:10Z",
+      "url": "https://api.github.com/repos/GitoxideLabs/gitoxide",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:11Z",
+      "final_url": "https://api.github.com/repos/GitoxideLabs/gitoxide",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:11 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"4179d7128220a1db71ebccf1c81181da5ab9157102a9d4ae25967a14bddd12f4\"",
+        "Last-Modified": "Mon, 30 Nov 2026 01:59:29 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4994",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "6",
+        "X-GitHub-Request-Id": "1009:69B54:8FC4B6:1CB0C83:6B0D3D37"
+      },
+      "size_bytes": 6608,
+      "stored_at": "records/github/repos/GitoxideLabs/gitoxide/repo/response.T090911Z.json",
+      "newly_stored": true,
+      "sha256": "0292e29eefd70c17fa59465bc6dd7db1f1f6437cd8735dcd80e763508f2ffadc"
     }
   ]
 }

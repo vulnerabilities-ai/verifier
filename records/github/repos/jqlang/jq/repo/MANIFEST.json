@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/jqlang/jq/repo/response.T231945Z.json",
       "newly_stored": true,
       "sha256": "c214a4c34088b651efbfc20df259f8a8ddfdc422db8464d06c0bfbe9c913dc33"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:33Z",
+      "url": "https://api.github.com/repos/jqlang/jq",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:34Z",
+      "final_url": "https://api.github.com/repos/jqlang/jq",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:34 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"aec06cd4a305ee3773b2aac2d46649d356c790df549b6155a7575861353d7847\"",
+        "Last-Modified": "Mon, 30 Nov 2026 08:01:04 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4969",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "31",
+        "X-GitHub-Request-Id": "100F:3A7C79:35F2847:AF02284:6B0D3D4E"
+      },
+      "size_bytes": 5807,
+      "stored_at": "records/github/repos/jqlang/jq/repo/response.T090934Z.json",
+      "newly_stored": true,
+      "sha256": "8c82dabc493ea41e0bbc987d4c3eae0726032267d8c877ad6a18fdcb5e4c4ec6"
     }
   ]
 }

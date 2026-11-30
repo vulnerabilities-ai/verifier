@@ -49,6 +49,29 @@
       "stored_at": "records/github/advisories/GHSA-m62j-63mf-xr95/response.T232243Z.json",
       "newly_stored": true,
       "sha256": "905231a08c9f8953550b6567bcf9fae39ab9c562105c2cb18cb1c6290595b619"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:12:31Z",
+      "url": "https://api.github.com/advisories/GHSA-m62j-63mf-xr95",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:12:32Z",
+      "final_url": "https://api.github.com/advisories/GHSA-m62j-63mf-xr95",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:12:32 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"1ddc5624631864e98d493846f812ce954843cd90728edcd5dda854a5ded9313d\"",
+        "Last-Modified": "Thu, 23 Jul 2026 12:32:45 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4894",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "106",
+        "X-GitHub-Request-Id": "1008:3D7D66:9B3B91:1EEBC46:6B0D3E00"
+      },
+      "size_bytes": 2157,
+      "stored_at": "records/github/advisories/GHSA-m62j-63mf-xr95/response.T091232Z.json",
+      "newly_stored": true,
+      "sha256": "3a3dea851dcc260af5f88998f58ec8271e7614b16e6c24985e03e8c73ddca429"
     }
   ]
 }

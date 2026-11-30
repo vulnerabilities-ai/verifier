@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/cloudfoundry/uaa/repo/response.T231933Z.json",
       "newly_stored": true,
       "sha256": "6a91ee1346b3e13db7a28c2af1df3e18457b83972ff4a5ffbb3a64782e5804e6"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:21Z",
+      "url": "https://api.github.com/repos/cloudfoundry/uaa",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:22Z",
+      "final_url": "https://api.github.com/repos/cloudfoundry/uaa",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:22 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"564187f75bb8cdf3d2f681fa1e7eb58fb1dcfe8e3c341b2a0ea96d1965a5a9a4\"",
+        "Last-Modified": "Fri, 27 Nov 2026 18:52:18 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4982",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "18",
+        "X-GitHub-Request-Id": "100E:AFC7B:9C76E0:1F2CA37:6B0D3D42"
+      },
+      "size_bytes": 6434,
+      "stored_at": "records/github/repos/cloudfoundry/uaa/repo/response.T090922Z.json",
+      "newly_stored": true,
+      "sha256": "330e4f11a750956b2f87426e225e1e51ce4528587284dbc601e5ec758a4e3237"
     }
   ]
 }

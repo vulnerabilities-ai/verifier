@@ -49,6 +49,29 @@
       "stored_at": "records/github/advisories/GHSA-mx4j-fjqx-f8qj/response.json",
       "newly_stored": false,
       "sha256": "3717d5791374e7e53bf671a42b4fc6a6bb64baef30f2be12f1c5628e4978069a"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:12:38Z",
+      "url": "https://api.github.com/advisories/GHSA-mx4j-fjqx-f8qj",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:12:39Z",
+      "final_url": "https://api.github.com/advisories/GHSA-mx4j-fjqx-f8qj",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:12:39 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"e554a06f1bbbcb4f762e55aaa83d1e2bd9ff3bfd6e0512b8fafd547c2a7ed5cd\"",
+        "Last-Modified": "Wed, 29 Apr 2026 18:32:37 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4887",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "113",
+        "X-GitHub-Request-Id": "100C:1BC2A7:A3041D:208F8FD:6B0D3E07"
+      },
+      "size_bytes": 1638,
+      "stored_at": "records/github/advisories/GHSA-mx4j-fjqx-f8qj/response.T091239Z.json",
+      "newly_stored": true,
+      "sha256": "ea4c8f115ba551f1a86e1e9e70de133ba2e9637685f7c928f9d1fcf0dd12ff51"
     }
   ]
 }

@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/openssh/openssh-portable/repo/response.T232000Z.json",
       "newly_stored": true,
       "sha256": "3dd3a11f8c1f1892ce257c48c0e7e648ee97e46733f53450de2f8329062b5c0d"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:48Z",
+      "url": "https://api.github.com/repos/openssh/openssh-portable",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:49Z",
+      "final_url": "https://api.github.com/repos/openssh/openssh-portable",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:49 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"7a249133e2c712d8d0e320b20b7395a96bce220a62396bdba549084ce4878778\"",
+        "Last-Modified": "Mon, 30 Nov 2026 05:03:56 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4954",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "46",
+        "X-GitHub-Request-Id": "1009:6E1D6:35926AD:AD7453C:6B0D3D5D"
+      },
+      "size_bytes": 6562,
+      "stored_at": "records/github/repos/openssh/openssh-portable/repo/response.T090949Z.json",
+      "newly_stored": true,
+      "sha256": "046a04d20def158a713a0dae2c43368fe83310d4101b293834d1d0d0e0af33d7"
     }
   ]
 }
