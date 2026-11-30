@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/u-boot/u-boot/repo/response.T232010Z.json",
       "newly_stored": true,
       "sha256": "a42dc8b9f4c9808a269eda970e1779be62a57abe58f08132551e16a1b13a8036"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:58Z",
+      "url": "https://api.github.com/repos/u-boot/u-boot",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:59Z",
+      "final_url": "https://api.github.com/repos/u-boot/u-boot",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:59 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"9076b8bc33ed579ea4b0b5cc4d2ed7f8de68e90def89dab5521c4242b2fa0793\"",
+        "Last-Modified": "Sun, 29 Nov 2026 15:32:41 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4944",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "56",
+        "X-GitHub-Request-Id": "100C:6E1D6:3596DF0:AD82B01:6B0D3D67"
+      },
+      "size_bytes": 6001,
+      "stored_at": "records/github/repos/u-boot/u-boot/repo/response.T090959Z.json",
+      "newly_stored": true,
+      "sha256": "7e819f63b1cd6148486c2819cd3e12b99e16c95e450163f96c3c9d91b9e7bf42"
     }
   ]
 }

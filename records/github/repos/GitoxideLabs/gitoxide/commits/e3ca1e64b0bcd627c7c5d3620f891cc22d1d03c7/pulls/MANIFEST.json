@@ -47,6 +47,28 @@
       "stored_at": "records/github/repos/GitoxideLabs/gitoxide/commits/e3ca1e64b0bcd627c7c5d3620f891cc22d1d03c7/pulls/response.T232410Z.json",
       "newly_stored": true,
       "sha256": "110ef5f36ecbeb7765e86e04ef4c107d91334b03711a142015a18cd2e535a493"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:13:58Z",
+      "url": "https://api.github.com/repos/GitoxideLabs/gitoxide/commits/e3ca1e64b0bcd627c7c5d3620f891cc22d1d03c7/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:13:59Z",
+      "final_url": "https://api.github.com/repos/GitoxideLabs/gitoxide/commits/e3ca1e64b0bcd627c7c5d3620f891cc22d1d03c7/pulls",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:13:59 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"531cd55047980178de8c04c79bef027bf642c507ff5688fb6ef5bc453bc835ae\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4807",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "193",
+        "X-GitHub-Request-Id": "100A:44FC3:AD244E:227A53D:6B0D3E57"
+      },
+      "size_bytes": 18440,
+      "stored_at": "records/github/repos/GitoxideLabs/gitoxide/commits/e3ca1e64b0bcd627c7c5d3620f891cc22d1d03c7/pulls/response.T091359Z.json",
+      "newly_stored": true,
+      "sha256": "28bc4d07109597e7cd56a28f5a758d6b0baeffcba022726be572b75424ec961a"
     }
   ]
 }

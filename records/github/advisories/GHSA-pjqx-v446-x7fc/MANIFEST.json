@@ -45,6 +45,27 @@
       "stored_at": "records/github/advisories/GHSA-44h9-v855-6rj3/response.json",
       "newly_stored": false,
       "sha256": "5b7155f12035b6da8992daa6bd200277b4744819f20e04ea8ca4a7c432bb325c"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:12:42Z",
+      "url": "https://api.github.com/advisories/GHSA-pjqx-v446-x7fc",
+      "outcome": "fetched",
+      "status": 403,
+      "fetched_utc": "2026-11-30T09:12:43Z",
+      "final_url": "https://api.github.com/advisories/GHSA-pjqx-v446-x7fc",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:12:43 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4883",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "117",
+        "X-GitHub-Request-Id": "100D:6F9D:9EAC2D:1FA24C9:6B0D3E0B"
+      },
+      "size_bytes": 187,
+      "stored_at": "records/github/advisories/GHSA-44h9-v855-6rj3/response.json",
+      "newly_stored": false,
+      "sha256": "5b7155f12035b6da8992daa6bd200277b4744819f20e04ea8ca4a7c432bb325c"
     }
   ]
 }

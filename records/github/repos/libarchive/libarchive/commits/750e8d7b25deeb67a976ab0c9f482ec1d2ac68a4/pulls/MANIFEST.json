@@ -47,6 +47,28 @@
       "stored_at": "records/github/repos/libarchive/libarchive/commits/750e8d7b25deeb67a976ab0c9f482ec1d2ac68a4/pulls/response.T232536Z.json",
       "newly_stored": true,
       "sha256": "d9288213cda46fd8d5629a609adbd9b22161aa8f3ffe262cf5cd1cde27f51685"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:15:25Z",
+      "url": "https://api.github.com/repos/libarchive/libarchive/commits/750e8d7b25deeb67a976ab0c9f482ec1d2ac68a4/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:15:25Z",
+      "final_url": "https://api.github.com/repos/libarchive/libarchive/commits/750e8d7b25deeb67a976ab0c9f482ec1d2ac68a4/pulls",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:15:25 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"f0a470812a4398a3acb7e507197019ed6e2419be3d9023b08348a913c3804d58\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4717",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "283",
+        "X-GitHub-Request-Id": "100E:14FD05:3551FAC:AD0BD87:6B0D3EAD"
+      },
+      "size_bytes": 16830,
+      "stored_at": "records/github/repos/libarchive/libarchive/commits/750e8d7b25deeb67a976ab0c9f482ec1d2ac68a4/pulls/response.T091525Z.json",
+      "newly_stored": true,
+      "sha256": "79a45c960542d715facfc519e3612df7c154bd93df74667fb3b6bf108bd87c57"
     }
   ]
 }

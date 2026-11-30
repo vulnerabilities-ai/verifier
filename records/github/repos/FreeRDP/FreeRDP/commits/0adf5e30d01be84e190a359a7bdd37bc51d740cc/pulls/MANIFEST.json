@@ -47,6 +47,28 @@
       "stored_at": "records/github/repos/FreeRDP/FreeRDP/commits/0adf5e30d01be84e190a359a7bdd37bc51d740cc/pulls/response.T232352Z.json",
       "newly_stored": true,
       "sha256": "dc009649cefe8241fa1e1af3e290a0c5915a421d4e78a1d3a5c98391b343606d"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:13:40Z",
+      "url": "https://api.github.com/repos/FreeRDP/FreeRDP/commits/0adf5e30d01be84e190a359a7bdd37bc51d740cc/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:13:41Z",
+      "final_url": "https://api.github.com/repos/FreeRDP/FreeRDP/commits/0adf5e30d01be84e190a359a7bdd37bc51d740cc/pulls",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:13:41 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"14f6301bacd736b837b04d567346a864ccbff258b298a292c00b8e1f66039c4f\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4825",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "175",
+        "X-GitHub-Request-Id": "100A:44FC3:AC9E36:225F792:6B0D3E45"
+      },
+      "size_bytes": 17000,
+      "stored_at": "records/github/repos/FreeRDP/FreeRDP/commits/0adf5e30d01be84e190a359a7bdd37bc51d740cc/pulls/response.T091341Z.json",
+      "newly_stored": true,
+      "sha256": "f3d96fbe3fcbc169e30a125b7073f71e07c59098a385acc61e0415160f2f19b3"
     }
   ]
 }

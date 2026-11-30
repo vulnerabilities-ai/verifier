@@ -47,6 +47,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:15:04Z",
+      "url": "https://api.github.com/repos/freebsd/freebsd-src/commits/143293c14f8de00c6d3de88cd23fc224e7014206/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:15:05Z",
+      "final_url": "https://api.github.com/repos/freebsd/freebsd-src/commits/143293c14f8de00c6d3de88cd23fc224e7014206/pulls",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:15:06 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"59d0c515e15893b45f90f7de2adab4dff76272fce26b8e94cb7fc921ad9577f5\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4737",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "263",
+        "X-GitHub-Request-Id": "1009:6E1D6:361FFB8:AF3FF62:6B0D3E99"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

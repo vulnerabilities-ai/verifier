@@ -49,6 +49,29 @@
       "stored_at": "records/github/advisories/GHSA-hfrj-29vh-pcf2/response.json",
       "newly_stored": false,
       "sha256": "09afb7a69be03f3352e3fa23e816b6bd65f75c9bb88c31055c3525d3ed61d73c"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:12:21Z",
+      "url": "https://api.github.com/advisories/GHSA-hfrj-29vh-pcf2",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:12:22Z",
+      "final_url": "https://api.github.com/advisories/GHSA-hfrj-29vh-pcf2",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:12:22 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"9ef1b42121f52cf313c9f37987aaadceea2878603f9a596e0779bec24e3ed6a4\"",
+        "Last-Modified": "Wed, 08 Jul 2026 21:30:38 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4904",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "96",
+        "X-GitHub-Request-Id": "100C:1BC2A7:A28BED:20775C9:6B0D3DF6"
+      },
+      "size_bytes": 1415,
+      "stored_at": "records/github/advisories/GHSA-hfrj-29vh-pcf2/response.T091222Z.json",
+      "newly_stored": true,
+      "sha256": "df27bfe18f00291dcfe1e8605c1a639ce52bd04bd65a9bf0784918bb42eb0f89"
     }
   ]
 }

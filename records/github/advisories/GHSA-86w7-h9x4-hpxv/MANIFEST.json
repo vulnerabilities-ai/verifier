@@ -49,6 +49,29 @@
       "stored_at": "records/github/advisories/GHSA-86w7-h9x4-hpxv/response.json",
       "newly_stored": false,
       "sha256": "8e9d421d81c9665a5f1a26d1d4cd8070edf3ce4a46f0ed0acb972c998b9f9dee"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:12:01Z",
+      "url": "https://api.github.com/advisories/GHSA-86w7-h9x4-hpxv",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:12:02Z",
+      "final_url": "https://api.github.com/advisories/GHSA-86w7-h9x4-hpxv",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:12:02 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"a7c2f1d101a79af9f861fbf95595a12f88b69c34db2e4a1fe16e31aa9a89e1c7\"",
+        "Last-Modified": "Wed, 01 Jul 2026 18:31:52 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4924",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "76",
+        "X-GitHub-Request-Id": "100E:AFC7B:A130BD:201D82D:6B0D3DE2"
+      },
+      "size_bytes": 2017,
+      "stored_at": "records/github/advisories/GHSA-86w7-h9x4-hpxv/response.T091202Z.json",
+      "newly_stored": true,
+      "sha256": "e79ba55187546ff77235036eb410830cdd8c3b059278c113c319edf00c4f068e"
     }
   ]
 }

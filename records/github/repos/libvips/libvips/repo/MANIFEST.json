@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/libvips/libvips/repo/response.T231953Z.json",
       "newly_stored": true,
       "sha256": "582a1b9aae7fa6e37021777b72e5ddaf5c058b0d69134c67da9e4bc4b5053288"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:41Z",
+      "url": "https://api.github.com/repos/libvips/libvips",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:42Z",
+      "final_url": "https://api.github.com/repos/libvips/libvips",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:42 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"555e37e7d562e6c503f090061cfaa0fb4c32efb18946af641bdaa70b95b5ad42\"",
+        "Last-Modified": "Mon, 30 Nov 2026 08:24:50 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4961",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "39",
+        "X-GitHub-Request-Id": "100C:6E1D6:358F561:AD6A556:6B0D3D56"
+      },
+      "size_bytes": 6388,
+      "stored_at": "records/github/repos/libvips/libvips/repo/response.T090942Z.json",
+      "newly_stored": true,
+      "sha256": "0aca2b69e94b9b0c6cbd8e9b181192313c757b4f7136529fe776ae30798690ea"
     }
   ]
 }

@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/libass/libass/repo/response.T231948Z.json",
       "newly_stored": true,
       "sha256": "07764e54d529769de7f0a055ee94fdb2193ddd080e0617868ea3819087bd32a3"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:36Z",
+      "url": "https://api.github.com/repos/libass/libass",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:37Z",
+      "final_url": "https://api.github.com/repos/libass/libass",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:37 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"4af0cb75b34d471a32a23702c192c41564b64288512a50c34a9c4479d2615c54\"",
+        "Last-Modified": "Mon, 30 Nov 2026 07:49:03 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4966",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "34",
+        "X-GitHub-Request-Id": "1008:3D8CE7:32E2469:A597173:6B0D3D51"
+      },
+      "size_bytes": 6248,
+      "stored_at": "records/github/repos/libass/libass/repo/response.T090937Z.json",
+      "newly_stored": true,
+      "sha256": "7f6690944397424b3fded935cc3e086b46039fb578789df9d50df5ff53693057"
     }
   ]
 }

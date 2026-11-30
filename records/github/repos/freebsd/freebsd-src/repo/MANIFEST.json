@@ -49,6 +49,29 @@
       "stored_at": "records/github/repos/freebsd/freebsd-src/repo/response.T231938Z.json",
       "newly_stored": true,
       "sha256": "3d710b854e1d73d269dd78dc9cfd9dfd1e00f59c3fab8a1a540403d8cfe1b129"
+    },
+    {
+      "attempted_utc": "2026-11-30T09:09:27Z",
+      "url": "https://api.github.com/repos/freebsd/freebsd-src",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-11-30T09:09:27Z",
+      "final_url": "https://api.github.com/repos/freebsd/freebsd-src",
+      "headers": {
+        "Date": "Mon, 30 Nov 2026 09:09:27 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"452116588cc8a4c1f4607e1d9268ed1fef4639a9286d139e411944cf2452868e\"",
+        "Last-Modified": "Mon, 30 Nov 2026 07:58:17 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4976",
+        "X-RateLimit-Reset": "1796033346",
+        "X-RateLimit-Used": "24",
+        "X-GitHub-Request-Id": "100C:6E1D6:3588ADE:AD54C14:6B0D3D47"
+      },
+      "size_bytes": 6366,
+      "stored_at": "records/github/repos/freebsd/freebsd-src/repo/response.T090927Z.json",
+      "newly_stored": true,
+      "sha256": "1ee1be41c2b01f4464fc330d2801d2b0bb84d49b80523b36179f40a02a7220d1"
     }
   ]
 }
