@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About this dashboard</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>About this dashboard</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+About  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<p class="section-intro" data-until="2027-01-09">Findings are now listed by identifier instead of a hash.</p>
+<script>(function(){var b=document.currentScript.previousElementSibling;if(new Date().toISOString().slice(0,10)>=b.getAttribute("data-until"))b.hidden=true;})();</script>
+<div class="section-intro about-section"><p>Anthropic uses Claude to discover security vulnerabilities in widely used open-source software. When a finding is validated, the affected project's maintainers are notified privately and given time to issue a fix before details are made public consistent with the timelines provided in our <a href="https://www.anthropic.com/coordinated-vulnerability-disclosure">Coordinated Vulnerability Disclosure</a> policy. This site summarizes the program's progress as of December 5, 2026.</p></div>
+<div class="marker">EXTERNAL SECURITY RESEARCH FIRM PARTNERS</div><div class="section-intro about-section"><p>The following are the external security research firms that work with us to triage Claude's vulnerability findings and notify project maintainers.</p>
+<ul>
+<li><a href="https://adalogics.com/">Ada Logics</a></li>
+<li><a href="https://www.anvilsecure.com/">Anvil</a></li>
+<li><a href="https://calif.io">Calif.io</a></li>
+<li><a href="https://www.doyensec.com/">Doyensec</a></li>
+<li><a href="https://www.ophionsecurity.com/">Ophion Security</a></li>
+<li><a href="https://trailofbits.com/">Trail of Bits</a></li>
+</ul></div>
+<div class="marker">GLOSSARY</div><div class="section-intro about-section"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Candidates</td>
+<td>A crash or vulnerability hypothesis that Claude produced across the program, before any triage.</td>
+</tr>
+<tr>
+<td>True positive rate</td>
+<td>The share of firm-reviewed findings confirmed as real, including duplicates and "won't fix" findings.</td>
+</tr>
+<tr>
+<td>Total reported to maintainers</td>
+<td>A finding whose report has been sent to the project maintainer.</td>
+</tr>
+<tr>
+<td>Acknowledged by maintainer</td>
+<td>The maintainer has responded to the report. The count of these findings reflects the fact the OSS maintainers are experiencing a higher volume of inbound security findings. Our teams reach out to maintainers based on the severity of the findings and existing maintainer volume.</td>
+</tr>
+<tr>
+<td>Patched upstream</td>
+<td>A patch has landed after the report was sent.</td>
+</tr>
+<tr>
+<td>CVEs and GHSAs assigned</td>
+<td>A CVE or GHSA identifier assigned to a finding. Identifiers themselves are listed once the finding's disclosure window has closed and the assigning authority has published the record.</td>
+</tr>
+<tr>
+<td>Disclosure window</td>
+<td>See <a href="https://www.anthropic.com/coordinated-vulnerability-disclosure">Anthropic's Coordinated Vulnerability Disclosure policy</a>.</td>
+</tr>
+<tr>
+<td>Ledger</td>
+<td>The record of findings that we have listed by identifier, and their reveal state. Once a finding has been revealed, its identifier, bug class, advisories, severities and dates are never removed; a finding may later be marked withdrawn or duplicate, with the date and, where recorded, the reason. An advisory identifier published in error stays visible as a struck-through correction rather than being removed. A patch date published in error stays on the finding's timeline, worded as a correction, and moves from <code>patched_at</code> to <code>corrected_patched_at</code> in <code>ledger.json</code>. A finding withdrawn while it remains revealed keeps its full card; only when a finding's reveal is cleared after publication is its report text withheld.</td>
+</tr>
+<tr>
+<td>Withdrawn</td>
+<td>An entry that is no longer active. For example, the finding was retracted or duplicated a known issue. After the finding has been revealed the entry keeps its identifier and advisories and is marked withdrawn with the date and reason.</td>
+</tr>
+<tr>
+<td>Duplicate</td>
+<td>We listed this finding and later found it was the same bug as another of our findings; the other entry carries the disclosure. An entry marked duplicate after the reveal keeps its identifier and names the other finding where that one is revealed, or as an earlier update did. This is not the "duplicate" verdict on a finding card, nor an entry withdrawn for duplicating a known issue: in those the issue was already known or had been reported separately.</td>
+</tr>
+<tr>
+<td>Severity</td>
+<td>The assessor's rating of impact (critical, high, medium, low).</td>
+</tr>
+<tr>
+<td>Claude-assessed severity</td>
+<td>The severity Claude assigned when it first analyzed the finding, recorded on the finding before any external review.</td>
+</tr>
+<tr>
+<td>Firm-assessed severity</td>
+<td>The severity assigned by an external security research firm during triage. It exists only for findings a firm has reviewed.</td>
+</tr>
+<tr>
+<td>Maintainer-assessed severity</td>
+<td>The severity assigned by the project maintainer, typically through a published security advisory. It exists only when the maintainer has provided one.</td>
+</tr>
+<tr>
+<td>Bug class</td>
+<td>The vulnerability category. The name shown can change between updates, for example when the list of classes changes or the finding is reclassified.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="marker">THE LEDGER</div><div class="section-intro about-section"><p>A ledger entry shows the identifier, the day of the update that first listed it and that the finding was reported to its maintainer. For findings that were shown as revealed before the ledger listed findings by identifier, the day comes from our records and can be earlier. The project, bug class, severity assessments and dates are shown once the finding is revealed. An entry can name several projects that have the same bug. It counts under the first, and its details are that project's. The other names can be removed later. Advisory ids can belong to another project with the same bug.</p></div>
+<div class="marker">FINDING CARDS</div><div class="section-intro about-section"><p>Once a finding's disclosure window closes, its identifier in the ledger links to a finding card. A card shows the project, bug class, and severity. When the report body carries substantive content, the card also shows Anthropic's analysis of the finding. Every card links to any assigned advisory that the assigning authority has published. A finding withdrawn while it remains revealed keeps its full card, marked as withdrawn after publication. Only a finding whose reveal was cleared after publication has its card replaced by a page that keeps the identifiers but withholds the report text.</p></div>
+<div class="marker">CHANGES BETWEEN UPDATES</div><div class="section-intro about-section"><p>The August 26, 2026 update showed dates in Pacific Time. They are now in UTC, so some are one day later.</p>
+<p>Up to the August 26, 2026 update, finding cards listed "Reported to tracker". They now list "Discovered or logged" instead, and its date can be earlier.</p>
+<p>The November 2, 2026 update showed three totals lower than in the October 2, 2026 update.
+They were Total reported to maintainers, Acknowledged by maintainer and Reported direct to maintainers by Anthropic.
+We found that many reported findings were duplicates of our other findings.
+We marked them duplicate in the ledger and stopped counting them.
+We also stopped counting some findings we withdrew.</p>
+<p>Up to the November 2, 2026 update, the ledger showed the status "disclosed".
+It now shows "reported" instead, with the same meaning.
+In <code>ledger.json</code> and <code>payload.json</code> the value stays <code>disclosed</code>.</p>
+<p>The ledger lists findings by identifier.
+With the first update that did so, some entries left it, among them those withdrawn or marked duplicate before a reveal, and severities and discovery dates are shown once a finding is revealed.
+Earlier updates stay in the archive as they were served.</p>
+<p>The December 5, 2026 update showed three totals lower than in the November 2, 2026 update.
+They were Reviewed by external security firms, Confirmed valid and Acknowledged by maintainer.
+We corrected some records and reassigned some findings.</p></div>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>
