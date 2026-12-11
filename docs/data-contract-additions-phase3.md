@@ -187,7 +187,7 @@ When `fix_merged` is `not_checked`, `fix_check_reason` gives the reason, read on
 
 ## 9. Ledger without commitment hashes (revision 45 on)
 
-- **Since revision 45 the ledger no longer lists commitment hashes.** The program lists findings by identifier. Its dashboard says: *"Findings are now listed by identifier instead of a hash."* We first captured this format on 2026-12-08.
+- **Since revision 45 the ledger no longer lists commitment hashes.** The program lists findings by identifier. Its dashboard says: *"Findings are now listed by identifier instead of a hash."* At revision 45 the dashboard states "Last updated 2026-12-05 01:38 UTC". We first captured this format on 2026-12-08.
 - **Checks of revealed findings use hashes from the last ledger we captured that listed them** (captured 2026-12-07). `verification.ledger_hash_source` and `verification.ledger_hash_captured_utc` name that capture.
 - **Our earlier ledger captures are the only commitment record we hold.**
 - **`commitments`** keeps its rows by the hashes listed through revision 44; revealed findings' fields follow the latest ledger, by finding ID.

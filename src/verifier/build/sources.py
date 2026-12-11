@@ -95,7 +95,7 @@ class Sources:
         return (self.root / rel).read_bytes()
 
     # -- commitment hashes ------------------------------------------------------
-    # Since revision 45 (published 2026-12-05, first captured by us 2026-12-08) the program's
+    # Since revision 45 (the dashboard states "Last updated 2026-12-05 01:38 UTC"; first captured by us 2026-12-08) the program's
     # ledger lists findings by identifier and no longer lists commitment hashes. Our earlier
     # ledger captures are then the only commitment record we hold.
     @lru_cache(maxsize=None)

@@ -113,7 +113,7 @@ The published tables in `data/` are rebuilt by `python -m verifier build` from `
 
 ### Ledger without commitment hashes (revision 45 on)
 
-- **What changed.** Since revision 45 (published by the program on 2026-12-05; first captured by us on 2026-12-08), the program's ledger no longer lists commitment hashes. It lists findings by identifier. The program's dashboard says: "Findings are now listed by identifier instead of a hash."
+- **What changed.** Since revision 45 (the dashboard states "Last updated 2026-12-05 01:38 UTC" at revision 45; first captured by us on 2026-12-08), the program's ledger no longer lists commitment hashes. It lists findings by identifier. The program's dashboard says: "Findings are now listed by identifier instead of a hash."
 - **Where the hashes for checks come from.** Checks of revealed findings use the hashes from the last ledger we captured that listed them (captured 2026-12-07). Each verification row names that stored ledger (`ledger_hash_source`) and when we captured it (`ledger_hash_captured_utc`).
 - **Our record.** Our earlier ledger captures are the only commitment record we hold. They are kept unedited under `captures/`, each with its SHA-256 in that day's manifest.
 - **Findings revealed later.** A finding that no ledger listing hashes pairs with a hash is checked against the hash printed on its card, but only if one of our captures of the ledger listed that hash; the row names that capture. Otherwise the check is `unavailable`, with a plain reason.
