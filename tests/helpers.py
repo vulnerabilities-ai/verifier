@@ -107,11 +107,13 @@ FROZEN_CAPTURE_DIRS = ["captures/2026/10/30", "captures/2026/11/08", "captures/a
                        "captures/anthropic-archive/2026-08-26-1155", "captures/anthropic-archive/2026-10-02-1947"]
 
 
-def copy_frozen_captures(dst: Path) -> None:
-    """Each folder's frozen manifest, and the raw files it names (checked by SHA-256)."""
+def copy_frozen_captures(dst: Path, dirs=None, copies=None) -> None:
+    """Each folder's frozen manifest, and the raw files it names (checked by SHA-256).
+    copies: stored path -> a labelled fixture copy to use instead of the live file."""
     import hashlib
     from verifier.store import iter_file_entries
-    for rel in FROZEN_CAPTURE_DIRS:
+    copies = copies or {}
+    for rel in (dirs or FROZEN_CAPTURE_DIRS):
         frozen = FROZEN_CAPTURES / rel / "MANIFEST.json"
         (dst / rel).mkdir(parents=True, exist_ok=True)
         shutil.copy(frozen, dst / rel / "MANIFEST.json")
@@ -119,11 +121,23 @@ def copy_frozen_captures(dst: Path) -> None:
             stored, sha = entry.get("stored_at"), entry.get("sha256")
             if not stored or (dst / stored).exists():
                 continue
-            data = (REPO / stored).read_bytes()
+            data = (copies[stored] if stored in copies else REPO / stored).read_bytes()
             if hashlib.sha256(data).hexdigest() != sha:
                 raise AssertionError(f"{stored} no longer matches the frozen manifest {frozen}")
             (dst / stored).parent.mkdir(parents=True, exist_ok=True)
             (dst / stored).write_bytes(data)
+
+
+# REAL: an exact copy of the ledger we captured on 2026-12-08 (revision 45: findings listed by
+# identifier, no commitment hashes). See tests/fixtures/ledger-2026-12-08/README.md.
+LEDGER_2026_12_08 = REPO / "tests" / "fixtures" / "ledger-2026-12-08" / "ledger.json"
+
+
+def frozen_archive_ledger_by_id(dst: Path) -> Path:
+    """The frozen archive plus our real capture of 2026-12-08, whose ledger lists findings by ID."""
+    frozen_archive(dst)
+    copy_frozen_captures(dst, ["captures/2026/12/08"], {"captures/2026/12/08/ledger.json": LEDGER_2026_12_08})
+    return dst
 
 
 def frozen_archive(dst: Path) -> Path:

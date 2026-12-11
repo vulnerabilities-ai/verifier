@@ -98,7 +98,7 @@ The published tables in `data/` are rebuilt by `python -m verifier build` from `
 - **Which cards.** Cards are fetched only for revealed findings with no card yet, and known cards are re-checked every 30 days. Addresses tried, in order: `findings/<ID>.html`, `findings/<ID>/`, `findings/<ID>`. If none works, the attempts are recorded and the card is `unavailable`.
 - **Fetch rules.** The same as for captures: robots.txt read first, at most one request per second, store-only-when-changed. Raw cards are never edited, and a changed card is stored as a new time-suffixed copy.
 - **The preimage** comes from the card's download link (`data:` address, percent-decoded UTF-8). The fallback is the visible preimage text, re-serialized canonically: sorted keys, no whitespace between tokens, UTF-8, non-ASCII left unescaped (escaping it changes the hash).
-- **The check.** SHA-3-512 of the preimage is compared with the ledger hash (from our latest capture) and with the hash printed on the card. The pipeline records the raw-bytes match, the canonical-rebuild match, and the outcome `match`, `mismatch` or `unavailable`, with its inputs.
+- **The check.** SHA-3-512 of the preimage is compared with the ledger hash (from our latest capture that lists hashes; see "Ledger without commitment hashes" below) and with the hash printed on the card. The pipeline records the raw-bytes match, the canonical-rebuild match, and the outcome `match`, `mismatch` or `unavailable`, with its inputs.
 - **`cards/<ID>/verification.json`** also records the card's timeline as printed, the severities by source, and the links. When the patch date is earlier than "Discovered or logged", it adds a neutral note (quirk 6).
 - **Unavailable results** always carry a plain reason, in `verification.json` (`r2.unavailable_reason`, with a code and words) and in the review pull request. The reasons:
   - the card could not be fetched (each address tried is listed);
@@ -110,6 +110,15 @@ The published tables in `data/` are rebuilt by `python -m verifier build` from `
 - **Review before main.** Card results reach main only through the weekly review pull request. The fetched raw cards are committed to the review branch even when the rebuild, tests or audit fail afterwards, so fetched evidence is never lost. The pull request title then says "checks failed", and its description begins with what failed. If the rebuild failed, `data/` and the cards' `verification.json` are left as they are on main.
 
 ## Phase 3: public records, intervals, severities, report and publishing
+
+### Ledger without commitment hashes (revision 45 on)
+
+- **What changed.** Since revision 45 (published by the program on 2026-12-05; first captured by us on 2026-12-08), the program's ledger no longer lists commitment hashes. It lists findings by identifier. The program's dashboard says: "Findings are now listed by identifier instead of a hash."
+- **Where the hashes for checks come from.** Checks of revealed findings use the hashes from the last ledger we captured that listed them (captured 2026-12-07). Each verification row names that stored ledger (`ledger_hash_source`) and when we captured it (`ledger_hash_captured_utc`).
+- **Our record.** Our earlier ledger captures are the only commitment record we hold. They are kept unedited under `captures/`, each with its SHA-256 in that day's manifest.
+- **Findings revealed later.** A finding that no ledger listing hashes pairs with a hash is checked against the hash printed on its card, but only if one of our captures of the ledger listed that hash; the row names that capture. Otherwise the check is `unavailable`, with a plain reason.
+- **Tables.** The commitments table keeps its rows by the hashes listed through revision 44. For revealed findings, its fields come from the latest ledger, matched by finding ID. Events between ledgers that list findings by ID compare revealed findings by ID, on the fields both entries have. Entries that are not revealed get no per-entry events, as before.
+- **The weekly report** states the program's sentence, quoted, and the counts as found: entries with hashes in our last capture that listed them, entries by ID in our first capture that lists them, and the dashboard's headline counts for reported and patched.
 
 ### R2: preimages withheld by the program
 

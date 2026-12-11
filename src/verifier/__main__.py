@@ -161,14 +161,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "records":
-        from .build import latest_ledger
+        from .build import hash_sources, latest_ledger
         from .build.phase3 import finding_inputs
         from .build.sources import Sources
         from .cards import write_verifications
         from .records import RecordFetcher, run_lookups
         root = Path(args.root)
-        ledger_rel, revealed = latest_ledger(Sources(root))
-        write_verifications(root, revealed, ledger_rel)  # card facts give the fix links
+        src = Sources(root)
+        ledger_rel, revealed = latest_ledger(src)
+        write_verifications(root, revealed, ledger_rel, hash_sources(src, ledger_rel, revealed),
+                            src.hash_first_listed())  # card facts give the fix links
         entries = {e["ant_id"]: e for e in Sources(root).load_json_file(ledger_rel)
                    if e.get("reveal_tier") == "revealed" and e.get("ant_id")} if ledger_rel else {}
         # The workflow's built-in token only (no other secret); sent only to api.github.com.

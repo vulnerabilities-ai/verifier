@@ -94,6 +94,50 @@ class Sources:
     def bytes_of(self, rel: str) -> bytes:
         return (self.root / rel).read_bytes()
 
+    # -- commitment hashes ------------------------------------------------------
+    # Since revision 45 (published 2026-12-05, first captured by us 2026-12-08) the program's
+    # ledger lists findings by identifier and no longer lists commitment hashes. Our earlier
+    # ledger captures are then the only commitment record we hold.
+    @lru_cache(maxsize=None)
+    def ledger_lists_hashes(self, rel: str) -> bool:
+        return any(isinstance(e, dict) and e.get("hash") for e in self.load_json_file(rel))
+
+    def last_hash_run(self) -> "Run | None":
+        """The latest of our runs whose ledger.json lists commitment hashes."""
+        for r in reversed(self.runs):
+            if self.ledger_lists_hashes(r.files["ledger.json"]["stored_at"]):
+                return r
+        return None
+
+    def committed_hashes(self) -> dict[str, dict]:
+        """Finding ID -> {"hash", "ledger", "captured_utc"}: the hash each finding has in the
+        last ledger we captured that lists hashes (ledgers before that are used only for IDs
+        the last one does not list)."""
+        out: dict[str, dict] = {}
+        seen: dict[str, "Run"] = {}
+        for r in self.runs:  # capture order: a later run's ledger replaces an earlier one's pairing
+            rel = r.files["ledger.json"]["stored_at"]
+            if self.ledger_lists_hashes(rel):
+                seen[rel] = r
+        for rel, r in sorted(seen.items(), key=lambda kv: self.runs.index(kv[1])):
+            for e in self.load_json_file(rel):
+                if e.get("ant_id") and e.get("hash"):
+                    out[e["ant_id"]] = {"hash": e["hash"], "ledger": rel, "captured_utc": r.fetched("ledger.json")}
+        return out
+
+    def hash_first_listed(self) -> dict[str, dict]:
+        """Commitment hash -> {"ledger", "captured_utc"}: our first capture of a ledger listing it."""
+        out: dict[str, dict] = {}
+        for r in self.runs:
+            rel = r.files["ledger.json"]["stored_at"]
+            if not self.ledger_lists_hashes(rel):
+                continue
+            for e in self.load_json_file(rel):
+                h = e.get("hash")
+                if h and h not in out:
+                    out[h] = {"ledger": rel, "captured_utc": r.fetched("ledger.json")}
+        return out
+
     # -- distinct states of our own captures -----------------------------------
     def states(self) -> list[dict]:
         """Distinct (payload, ledger) pairs in capture order, with the runs that saw each."""

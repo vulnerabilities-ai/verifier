@@ -156,7 +156,8 @@ class Builder:
 
     # -- first-seen and evidence ---------------------------------------------------------
     def _ledger_hashes(self, rel: str) -> set[str]:
-        return {e["hash"] for e in self.src.load_json_file(rel)}
+        """Commitment hashes a ledger lists (none since revision 45, which lists findings by ID)."""
+        return {e["hash"] for e in self.src.load_json_file(rel) if e.get("hash")}
 
     def first_seen(self) -> dict[str, dict]:
         """hash -> {"utc", "basis"} from our own captures only."""
@@ -231,9 +232,26 @@ class Builder:
     # -- commitments --------------------------------------------------------------------------
     def commitments(self, card_checks: dict[str, dict], fix_merged: dict[str, str] | None = None) -> list[dict]:
         latest: dict[str, dict] = {}
+        by_id_ledger = None
         for st in self.states:
-            for e in self.src.load_json_file(st["first_run"].files["ledger.json"]["stored_at"]):
+            rel = st["first_run"].files["ledger.json"]["stored_at"]
+            if not self.src.ledger_lists_hashes(rel):
+                by_id_ledger = rel  # the latest ledger that lists findings by ID only
+                continue
+            by_id_ledger = None
+            for e in self.src.load_json_file(rel):
                 latest[e["hash"]] = _norm(e)
+        if by_id_ledger:
+            # Rows stay keyed by the commitment hashes listed until revision 44. A revealed finding's
+            # fields come from the latest ledger, matched by finding ID to its committed hash.
+            committed = self.src.committed_hashes()
+            for e in self.src.load_json_file(by_id_ledger):
+                fid = e.get("ant_id")
+                if e.get("reveal_tier") != "revealed" or not fid:
+                    continue
+                h = (card_checks.get(fid) or {}).get("hash") or (committed.get(fid) or {}).get("hash")
+                if h in latest:
+                    latest[h] = {**latest[h], **{k: v for k, v in _norm(e).items() if k != "hash"}}
         revealed_ids = {e["ant_id"] for e in latest.values() if e.get("reveal_tier") == "revealed" and e.get("ant_id")}
         fs = self.first_seen()
         rows = []
@@ -269,8 +287,31 @@ class Builder:
         for prev, cur in zip(self.states, self.states[1:]):
             r = cur["first_run"]
             when = r.fetched("ledger.json")
-            a = {e["hash"]: _norm(e) for e in self.src.load_json_file(prev["first_run"].files["ledger.json"]["stored_at"])}
-            b = {e["hash"]: _norm(e) for e in self.src.load_json_file(r.files["ledger.json"]["stored_at"])}
+            rel_a, rel_b = prev["first_run"].files["ledger.json"]["stored_at"], r.files["ledger.json"]["stored_at"]
+            by_hash = self.src.ledger_lists_hashes(rel_a) and self.src.ledger_lists_hashes(rel_b)
+            if by_hash:
+                a = {e["hash"]: _norm(e) for e in self.src.load_json_file(rel_a)}
+                b = {e["hash"]: _norm(e) for e in self.src.load_json_file(rel_b)}
+            else:
+                # At least one ledger lists findings by ID (revision 45 on): compare revealed findings
+                # by ID, on the fields both entries have. Entries not revealed get no per-entry events.
+                def revealed_by_id(rel):
+                    return {e["ant_id"]: _norm(e) for e in self.src.load_json_file(rel)
+                            if e.get("ant_id") and e.get("reveal_tier") == "revealed"}
+                a, b = revealed_by_id(rel_a), revealed_by_id(rel_b)
+                prior = {e["ant_id"]: _norm(e) for e in self.src.load_json_file(rel_a) if e.get("ant_id")}
+                for fid in sorted(set(b) - set(a)):
+                    old_tier = (prior.get(fid) or {}).get("reveal_tier")
+                    rows.append(self._event(when, "revealed", fid, FIELD_NAMES["reveal_tier"], old_tier, "revealed"))
+                for fid in sorted(set(a) & set(b)):
+                    old, new = a[fid], b[fid]
+                    for k in sorted(set(old) & set(new)):
+                        if k == "hash" or old.get(k) == new.get(k):
+                            continue
+                        t = ({"merged": "merged", "withdrawn": "withdrawn"}.get(new.get(k), "status_change")
+                             if k == "status" else "field_change")
+                        rows.append(self._event(when, t, fid, FIELD_NAMES.get(k, k), old.get(k), new.get(k)))
+                a = b = {}
 
             def ident(h, entry):
                 return entry.get("ant_id") if entry.get("reveal_tier") == "revealed" and entry.get("ant_id") else h

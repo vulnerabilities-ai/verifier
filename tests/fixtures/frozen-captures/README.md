@@ -12,6 +12,10 @@ All files here are real records, copied exactly (nothing invented or edited):
 - `captures/2026/11/08/MANIFEST.json`: as committed by the capture of 2026-11-11 (commit
   20ca99c), before the notes of 2026-11-23. It is identical to
   `tests/fixtures/ia-stored-copy/captures/2026/11/08/MANIFEST.json`.
+- `captures/2026/12/08/MANIFEST.json`: as committed by the capture of 2026-12-08 (commit 6847217),
+  the first day whose ledger lists findings by identifier. It is used only by
+  `frozen_archive_ledger_by_id()`, which takes that day's ledger from the labelled copy in
+  `tests/fixtures/ledger-2026-12-08/`.
 - `captures/2026/10/30/MANIFEST.json` and the three `captures/anthropic-archive/*/MANIFEST.json`:
   as on main on 2026-11-23.
 
@@ -22,3 +26,4 @@ All files here are real records, copied exactly (nothing invented or edited):
 | `captures/anthropic-archive/2026-05-22-1027/MANIFEST.json` | `c457c1a0f126f057c33b6556fdae9569c5c8dcaef4753d1f07840eaad34826f9` |
 | `captures/anthropic-archive/2026-08-26-1155/MANIFEST.json` | `14e7a2d9133d8f91b25cad1907d4f71848a86f1a61ad4b0422eaab9e0fc8e38a` |
 | `captures/anthropic-archive/2026-10-02-1947/MANIFEST.json` | `ec02a962c2629a53bcf8bb7edcd4d607ed399ee5acc598a336b3d6dbf65c718f` |
+| `captures/2026/12/08/MANIFEST.json` | `7ac47d22ecd3421b96ae9b2de5c6b7ba846f4161e15563a4036be5db29eae1ea` |

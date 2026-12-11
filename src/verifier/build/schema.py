@@ -142,7 +142,13 @@ PUBLIC = "Each source's own"
 VERIFICATION_META = [
     _PROGRAM,
     ("finding_id", "string", "The finding ID.", "ant_id", LR),
-    ("hash", "string", "The commitment hash from the ledger.", "hash", IV),
+    ("hash", "string", "The commitment hash from the ledger. Since revision 45 the program's ledger no longer lists "
+     "commitment hashes: the hash is the one the finding has in the last ledger we captured that listed them "
+     "(see ledger_hash_source and ledger_hash_captured_utc).", "hash", IV),
+    ("ledger_hash_source", "string", "Our stored copy of the ledger the hash comes from (a path under captures/).",
+     None, None),
+    ("ledger_hash_captured_utc", "time", "When we captured that ledger. Our earlier ledger captures are the only "
+     "commitment record we hold for revision 45 on.", None, None),
     ("project", "string", "Project, from the ledger.", "project", LR),
     ("bug_class", "string", "Bug class, from the ledger.", "bug_class", LR),
     ("hash_check", "string", "R2: match, mismatch, preimage_withheld (the program's card says the preimage is withheld; "
@@ -349,6 +355,13 @@ SUMMARY_FIELDS = [
      "dated_before_earlier_named_event. Observed intervals, not compliance determinations."),
     ("policy_source", "string", "Our dated copy of the policy page the references come from."),
     ("archive_began", "date", "The first day of our archive."),
+    ("ledger_lists_hashes", "boolean", "Whether our latest capture of the program's ledger lists commitment hashes. "
+     "False since revision 45, which lists findings by identifier."),
+    ("ledger_entries", "integer", "Entries in our latest capture of the program's ledger. Recorded as found."),
+    ("last_ledger_with_hashes_captured_utc", "time", "When we captured the last ledger that listed commitment hashes. "
+     "Checks of revealed findings use the hashes from that ledger; our earlier ledger captures are the only "
+     "commitment record we hold."),
+    ("last_ledger_with_hashes_entries", "integer", "Entries in that ledger. Recorded as found."),
 ]
 
 

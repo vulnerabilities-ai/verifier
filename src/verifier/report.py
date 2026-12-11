@@ -11,6 +11,7 @@ line except verbatim quotations of the program (lines starting with ">").
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -80,6 +81,47 @@ def interval_section(summary: dict) -> list[str]:
     return L
 
 
+LEDGER_BY_ID_SENTENCE = "Findings are now listed by identifier instead of a hash."
+
+
+def _visible_text(html_bytes: bytes) -> str:
+    import html as _html
+    t = html_bytes.decode("utf-8", errors="replace")
+    t = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S | re.I)
+    return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", t)))
+
+
+def ledger_format_item(root: Path, summary: dict, g: dict) -> str | None:
+    """When our latest ledger capture lists findings by ID (no commitment hashes): the program's
+    own sentence, quoted only if it appears verbatim on the dashboard we captured with the first
+    such ledger, then the counts as found. Neutral wording; no reason is given."""
+    if summary.get("ledger_lists_hashes") is not False:
+        return None
+    from .build.sources import Sources
+    src = Sources(root)
+    first = next((r for r in src.runs if not src.ledger_lists_hashes(r.files["ledger.json"]["stored_at"])), None)
+    if first is None:
+        return None
+    quote = None
+    dash = first.files.get("dashboard.html", {}).get("stored_at")
+    if dash and LEDGER_BY_ID_SENTENCE in _visible_text(src.bytes_of(dash)):
+        quote = LEDGER_BY_ID_SENTENCE
+    revision = src.load_json_file(first.files["payload.json"]["stored_at"]).get("revision")
+    parts = []
+    if quote:
+        parts.append(f"The program's dashboard (revision {revision}, our capture of "
+                     f"{first.fetched('ledger.json')[:10]}) states:\n\n   > {quote}\n\n  ")
+    last = summary.get("last_ledger_with_hashes_captured_utc")
+    if last:
+        parts.append(f"Ledger entries listed with commitment hashes, in our capture of {last[:10]}: "
+                     f"{summary['last_ledger_with_hashes_entries']:,}. ")
+    parts.append(f"Ledger entries listed by ID, from our capture of {first.fetched('ledger.json')[:10]}: "
+                 f"{summary['ledger_entries']:,}. ")
+    parts.append(f"The dashboard's data file states {g['reported_claimed']:,} reported to maintainers and "
+                 f"{g['patched_claimed']:,} patched (revision {g['revision']}).")
+    return "".join(parts)
+
+
 def weekly_report(root: Path, run_date: str, sample: bool = False) -> str:
     root = Path(root)
     snaps, gaps = _rows(root, "snapshots"), _rows(root, "gaps")
@@ -134,6 +176,9 @@ def weekly_report(root: Path, run_date: str, sample: bool = False) -> str:
         if claimed != itemized:
             items.append(f"The dashboard states {claimed} {label}. Its published ledger itemizes {itemized} "
                          f"({what}), revision {g['revision']}.")
+    item = ledger_format_item(root, summary, g)
+    if item:
+        items.append(item)
     for r in ver:
         fid = r["finding_id"]
         if r["ids_exist"] == "not_found":
