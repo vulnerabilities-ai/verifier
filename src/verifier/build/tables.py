@@ -232,6 +232,13 @@ class Builder:
     # -- commitments --------------------------------------------------------------------------
     def commitments(self, card_checks: dict[str, dict], fix_merged: dict[str, str] | None = None) -> list[dict]:
         latest: dict[str, dict] = {}
+        status_from: dict[str, str] = {}  # hash -> when we captured the ledger its row's status comes from
+        last_capture: dict[str, str] = {}  # ledger file -> our last capture of it
+        first_capture: dict[str, str] = {}  # ledger file -> our first capture of it
+        for run in self.src.runs:
+            rel = run.files["ledger.json"]["stored_at"]
+            last_capture[rel] = run.fetched("ledger.json")
+            first_capture.setdefault(rel, run.fetched("ledger.json"))
         by_id_ledger = None
         for st in self.states:
             rel = st["first_run"].files["ledger.json"]["stored_at"]
@@ -241,6 +248,7 @@ class Builder:
             by_id_ledger = None
             for e in self.src.load_json_file(rel):
                 latest[e["hash"]] = _norm(e)
+                status_from[e["hash"]] = last_capture[rel]  # our last capture of a ledger listing this hash
         if by_id_ledger:
             # Rows stay keyed by the commitment hashes listed until revision 44. A revealed finding's
             # fields come from the latest ledger, matched by finding ID to its committed hash.
@@ -252,6 +260,7 @@ class Builder:
                 h = (card_checks.get(fid) or {}).get("hash") or (committed.get(fid) or {}).get("hash")
                 if h in latest:
                     latest[h] = {**latest[h], **{k: v for k, v in _norm(e).items() if k != "hash"}}
+                    status_from[h] = first_capture[by_id_ledger]  # our first capture of the ledger by ID
         revealed_ids = {e["ant_id"] for e in latest.values() if e.get("reveal_tier") == "revealed" and e.get("ant_id")}
         fs = self.first_seen()
         rows = []
@@ -262,7 +271,8 @@ class Builder:
             rows.append({
                 "program": PROGRAM, "hash": h, "hash_short": h[:12], "committed_at": e.get("committed_at"),
                 "first_seen_by_us": fs[h]["utc"], "first_seen_basis": fs[h]["basis"],
-                "tier": e.get("reveal_tier"), "status": e.get("status"), "withdrawn": e.get("withdrawn"),
+                "tier": e.get("reveal_tier"), "status": e.get("status"),
+                "status_ledger_captured_utc": status_from.get(h), "withdrawn": e.get("withdrawn"),
                 "withdrawn_reason": e.get("withdrawn_reason"),
                 "merged_into": e.get("merged_into") if e.get("merged_into") in revealed_ids else None,
                 "model_severity": e.get("claude_severity"), "revealed": e.get("revealed"),

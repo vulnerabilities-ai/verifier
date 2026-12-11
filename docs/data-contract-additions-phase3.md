@@ -191,4 +191,6 @@ When `fix_merged` is `not_checked`, `fix_check_reason` gives the reason, read on
 - **Checks of revealed findings use hashes from the last ledger we captured that listed them** (captured 2026-12-07). `verification.ledger_hash_source` and `verification.ledger_hash_captured_utc` name that capture.
 - **Our earlier ledger captures are the only commitment record we hold.**
 - **`commitments`** keeps its rows by the hashes listed through revision 44; revealed findings' fields follow the latest ledger, by finding ID.
+- **`commitments.status_ledger_captured_utc`** (**new**, time) names the ledger capture each row's status comes from: `2026-12-08T07:43:47Z` (our first capture of the ledger by ID) for the 237 revealed findings, and `2026-12-07T07:58:31Z` (our last capture of a ledger listing the row's hash) for all other rows. Entries listed before revision 45 cannot be matched with entries listed by ID: the earlier entries that were not revealed have no ID, and the entries listed by ID have no hash.
+- **Summary counts come from the latest ledger by ID; commitments table statuses come from the ledger named on each row.**
 - **Page guidance:** show `summary.ledger_entries` and `summary.last_ledger_with_hashes_entries` as found, side by side, with the program's sentence quoted. Do not describe the difference between the two counts or give a reason for the change.

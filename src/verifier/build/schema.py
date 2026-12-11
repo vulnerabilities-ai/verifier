@@ -85,6 +85,11 @@ COMMITMENT_META = [
      "withheld), unavailable (no card or preimage could be fetched or read), not_checked (revealed, no card yet) or "
      "not_applicable (not revealed). None of these is an error.", None, IV),
     ("fix_merged", "string", "R4, as in verification.fix_merged (revealed rows); not_applicable otherwise.", None, IV),
+    ("status_ledger_captured_utc", "time", "When we captured the ledger this row's status (and its other ledger fields) "
+     "comes from. For a row matched by its commitment hash: our last capture of a ledger listing that hash. For a "
+     "revealed finding updated by its ID: our first capture of the latest ledger, which lists findings by ID. "
+     "Summary counts come from the latest ledger by ID; commitments table statuses come from the ledger named on "
+     "each row.", None, None),
 ]
 
 EVENT_META = [

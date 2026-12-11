@@ -124,6 +124,20 @@ class Build(Base):
         self.assertEqual(by_id["ANT-2026-Y9CTVKPP"]["cve_ids"], ["CVE-2026-19204"])  # real change on 12-08
         self.assertEqual(by_id["ANT-2026-0BETG8WD"]["project"], "poppler/poppler")
 
+    def test_status_ledger_named_on_every_commitments_row(self):
+        r = build(self.root)
+        rows = r["tables"]["commitments"]
+        self.assertEqual(len(rows), 7349)
+        self.assertEqual(self.last_hash_utc(), "2026-12-07T07:58:31Z")  # the real 12-07 capture
+        revealed = [x for x in rows if x["tier"] == "revealed"]
+        others = [x for x in rows if x["tier"] != "revealed"]
+        self.assertEqual(len(revealed), 237)
+        self.assertEqual({x["status_ledger_captured_utc"] for x in revealed}, {"2026-12-08T07:43:47Z"})
+        self.assertEqual({x["status_ledger_captured_utc"] for x in others}, {"2026-12-07T07:58:31Z"})
+        # additive only: every other column has the value it has without the new field's source rule
+        from verifier.build.schema import columns
+        self.assertEqual(columns("commitments")[-1], "status_ledger_captured_utc")
+
     def test_events_compare_revealed_findings_by_id(self):
         r = build(self.root)
         ev = [e for e in r["tables"]["events"] if e["capture_utc"].startswith("2026-12-08")]

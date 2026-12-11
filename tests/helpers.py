@@ -134,9 +134,11 @@ LEDGER_2026_12_08 = REPO / "tests" / "fixtures" / "ledger-2026-12-08" / "ledger.
 
 
 def frozen_archive_ledger_by_id(dst: Path) -> Path:
-    """The frozen archive plus our real capture of 2026-12-08, whose ledger lists findings by ID."""
+    """The frozen archive plus our real captures of 2026-12-07 (the last ledger listing hashes) and
+    2026-12-08 (the first ledger listing findings by ID)."""
     frozen_archive(dst)
-    copy_frozen_captures(dst, ["captures/2026/12/08"], {"captures/2026/12/08/ledger.json": LEDGER_2026_12_08})
+    copy_frozen_captures(dst, ["captures/2026/12/07", "captures/2026/12/08"],
+                         {"captures/2026/12/08/ledger.json": LEDGER_2026_12_08})
     return dst
 
 
