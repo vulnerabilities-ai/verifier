@@ -125,9 +125,21 @@ def unavailable_reason(code: str, detail: str | None = None) -> dict:
     return {"code": code, "text": f"{text}: {detail}" if detail and detail != text else text}
 
 
-def write_verifications(root: Path, revealed: dict[str, str], ledger_source: str) -> dict[str, dict]:
+NO_HASH_DETAIL = ("the ledger lists findings by identifier, not by hash, and neither our earlier captures of "
+                  "the ledger nor the hash printed on the card give a committed hash for this finding")
+
+
+def write_verifications(root: Path, revealed: dict[str, str | None], ledger_source: str,
+                        hash_sources: dict[str, dict] | None = None,
+                        hash_first_listed: dict[str, dict] | None = None) -> dict[str, dict]:
     """(Re)write cards/<ID>/verification.json for every revealed finding that has a
-    card folder. Deterministic. Returns finding ID -> {"outcome", "card_url"}."""
+    card folder. Deterministic. Returns finding ID -> {"outcome", "card_url", "hash", ...}.
+    hash_sources: finding ID -> {"ledger", "captured_utc"}, the ledger capture each hash comes
+    from. hash_first_listed: commitment hash -> {"ledger", "captured_utc"}, used when the
+    ledger gives no hash for a finding: the hash printed on its card counts only if one of our
+    captures of the ledger listed it."""
+    hash_sources = hash_sources or {}
+    hash_first_listed = hash_first_listed or {}
     store = Archive(root, area="cards")
     out: dict[str, dict] = {}
     base = Path(root) / "cards"
@@ -137,8 +149,11 @@ def write_verifications(root: Path, revealed: dict[str, str], ledger_source: str
         if manifest is None or fid not in revealed:
             continue
         ledger_hash = revealed[fid]
+        source = hash_sources.get(fid)
         rec = {"schema_version": 1, "program": config.PROGRAM, "finding_id": fid, "hash": ledger_hash,
-               "ledger_source": ledger_source}
+               "ledger_source": (source or {}).get("ledger") or ledger_source}
+        if source:
+            rec["ledger_hash_captured_utc"] = source["captured_utc"]
         fetches = manifest.get("fetches", [])
         if not fetches:
             attempts = (manifest.get("unavailable") or [{}])[-1].get("attempts", [])
@@ -159,6 +174,17 @@ def write_verifications(root: Path, revealed: dict[str, str], ledger_source: str
                     method = "manual download (card had no readable preimage)"
             facts = parse_card(body)
             notes = []
+            listed = hash_first_listed.get(facts["printed_hash"] or "")
+            if not ledger_hash and listed:
+                # The ledger gives no hash for this finding; the card's printed hash was listed in
+                # one of our earlier captures of the ledger, so it is the committed hash.
+                ledger_hash = facts["printed_hash"]
+                source = {"ledger": listed["ledger"], "captured_utc": listed["captured_utc"],
+                          "basis": "printed on the finding card"}
+                rec.update(hash=ledger_hash, ledger_source=listed["ledger"],
+                           ledger_hash_captured_utc=listed["captured_utc"],
+                           ledger_hash_basis=("the hash printed on the finding card, listed in our capture of "
+                                              f"ledger.json at {listed['captured_utc']}"))
             if patch_before_discovery(facts["dates"]):
                 notes.append(f"The card's 'Patch released' date ({facts['dates']['patch_released_date']}) is "
                              f"earlier than its 'Discovered or logged' date "
@@ -179,16 +205,29 @@ def write_verifications(root: Path, revealed: dict[str, str], ledger_source: str
                 rec["r2"]["withheld_statement_card"] = {"stored_at": card["stored_at"], "sha256": card["sha256"]}
             if rec["r2"]["outcome"] == "unavailable":
                 code = "no_ledger_hash" if not ledger_hash else pre.get("code", "no_preimage_link")
-                rec["r2"]["unavailable_reason"] = unavailable_reason(code, pre.get("error"))
+                detail = NO_HASH_DETAIL if code == "no_ledger_hash" and ledger_source and not \
+                    _lists_hashes(root, ledger_source) else pre.get("error")
+                rec["r2"]["unavailable_reason"] = unavailable_reason(code, detail)
                 rec["card_hints"] = card_hints(body)
         rec["public_records"] = ("Rules R3, R4, R5 and R7 for this finding are in data/verification.json "
                                  "(raw responses under records/).")
         store.save_json(f"cards/{fid}/verification.json", rec)
         url = (rec.get("card") or {}).get("url")
-        out[fid] = {"outcome": rec["r2"]["outcome"], "card_url": url,
+        out[fid] = {"outcome": rec["r2"]["outcome"], "card_url": url, "hash": rec["hash"],
+                    "hash_source": ({"ledger": rec["ledger_source"],
+                                     "captured_utc": rec.get("ledger_hash_captured_utc")}
+                                    if rec.get("ledger_hash_captured_utc") else None),
                     "unavailable_reason": rec["r2"].get("unavailable_reason"),
                     "withheld_statement": rec["r2"].get("withheld_statement")}
     return out
+
+
+def _lists_hashes(root: Path, ledger_rel: str) -> bool:
+    try:
+        return any(isinstance(e, dict) and e.get("hash")
+                   for e in json.loads((Path(root) / ledger_rel).read_bytes()))
+    except (OSError, ValueError):
+        return True  # cannot tell: keep the general reason
 
 
 def card_tally(checks: dict[str, dict], revealed: dict[str, str]) -> dict:

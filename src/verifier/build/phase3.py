@@ -199,7 +199,12 @@ def verification_rows(root: Path, revealed_entries: dict[str, dict], checks: dic
             status = "no_identifiers"  # nothing to look up: not the same as a successful lookup
         nvd_first = sorted(nvd_rec, key=lambda n: n.get("published") or "")[0] if nvd_rec else None
         row = {
-            "program": PROGRAM, "finding_id": fid, "hash": e.get("hash"), "project": e.get("project"),
+            "program": PROGRAM, "finding_id": fid,
+            "hash": e.get("hash") or (checks.get(fid) or {}).get("hash"),
+            "ledger_hash_source": (e.get("_hash_source") or (checks.get(fid) or {}).get("hash_source") or {}).get("ledger"),
+            "ledger_hash_captured_utc": (e.get("_hash_source") or (checks.get(fid) or {}).get("hash_source")
+                                         or {}).get("captured_utc"),
+            "project": e.get("project"),
             "bug_class": e.get("bug_class"), "hash_check": hash_check,
             "hash_checked_at": v.get("hash_checked_at"),
             "withheld_statement": r2.get("withheld_statement"),
@@ -395,7 +400,7 @@ def _pct(n, d):
 
 
 def summary_row(snapshots: list[dict], commitments: list[dict], gaps: list[dict], withdrawals: list[dict],
-                ver: list[dict], policy_source: str | None) -> dict:
+                ver: list[dict], policy_source: str | None, ledger_info: dict | None = None) -> dict:
     ours = [s for s in snapshots if s["source_kind"] == "our_capture"]
     s = ours[-1]
     g = next(x for x in gaps if x["capture_utc"] == s["capture_utc"] and x["source_kind"] == "our_capture")
@@ -444,6 +449,13 @@ def summary_row(snapshots: list[dict], commitments: list[dict], gaps: list[dict]
         "interval_comparisons": intervals, "policy_source": policy_source,
         "archive_began": MANUAL_DAY,
     }
+    li = ledger_info or {}
+    row.update({
+        "ledger_lists_hashes": li.get("ledger_lists_hashes"),
+        "ledger_entries": li.get("ledger_entries"),
+        "last_ledger_with_hashes_captured_utc": li.get("last_ledger_with_hashes_captured_utc"),
+        "last_ledger_with_hashes_entries": li.get("last_ledger_with_hashes_entries"),
+    })
     return row
 
 

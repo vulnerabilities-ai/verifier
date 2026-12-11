@@ -69,22 +69,55 @@ def to_json(rows: list[dict], generated_utc: str) -> str:
     return f'{head}, "rows": [\n{body}\n]}}\n' if rows else f'{head}, "rows": []}}\n'
 
 
-def latest_ledger(src: Sources) -> tuple[str, dict[str, str]]:
-    """(ledger path, finding ID -> hash) for revealed findings in our latest capture."""
+def latest_ledger(src: Sources) -> tuple[str, dict[str, str | None]]:
+    """(ledger path, finding ID -> commitment hash) for revealed findings in our latest capture.
+    The hash is the entry's own when the ledger lists hashes; otherwise (revision 45 on) the
+    hash the finding has in the last ledger we captured that lists hashes, or None."""
     states = src.states()
     rel = states[-1]["first_run"].files["ledger.json"]["stored_at"] if states else None
-    revealed = {}
+    revealed: dict[str, str | None] = {}
     if rel:
+        committed = None
         for e in src.load_json_file(rel):
             if e.get("reveal_tier") == "revealed" and e.get("ant_id"):
-                revealed[e["ant_id"]] = e["hash"]
+                if e.get("hash"):
+                    revealed[e["ant_id"]] = e["hash"]
+                else:
+                    committed = committed if committed is not None else src.committed_hashes()
+                    revealed[e["ant_id"]] = (committed.get(e["ant_id"]) or {}).get("hash")
     return rel, revealed
+
+
+def ledger_info(src: Sources, ledger_rel: str | None) -> dict:
+    """Whether our latest ledger capture lists commitment hashes, and the last one that did."""
+    last = src.last_hash_run()
+    last_rel = last.files["ledger.json"]["stored_at"] if last else None
+    return {
+        "ledger_lists_hashes": src.ledger_lists_hashes(ledger_rel) if ledger_rel else None,
+        "ledger_entries": len(src.load_json_file(ledger_rel)) if ledger_rel else None,
+        "last_ledger_with_hashes_captured_utc": last.fetched("ledger.json") if last else None,
+        "last_ledger_with_hashes_entries": len(src.load_json_file(last_rel)) if last_rel else None,
+    }
+
+
+def hash_sources(src: Sources, ledger_rel: str | None, revealed: dict[str, str | None]) -> dict[str, dict]:
+    """Finding ID -> {"ledger", "captured_utc"} naming the ledger capture each revealed finding's
+    hash comes from."""
+    if not ledger_rel:
+        return {}
+    if src.ledger_lists_hashes(ledger_rel):
+        r = next(r for r in reversed(src.runs) if r.files["ledger.json"]["stored_at"] == ledger_rel)
+        return {fid: {"ledger": ledger_rel, "captured_utc": r.fetched("ledger.json")} for fid, h in revealed.items() if h}
+    committed = src.committed_hashes()
+    return {fid: {"ledger": committed[fid]["ledger"], "captured_utc": committed[fid]["captured_utc"]}
+            for fid, h in revealed.items() if h and fid in committed and committed[fid]["hash"] == h}
 
 
 def build(root: Path, reader=None) -> dict:
     src = Sources(root)
     ledger_rel, revealed = latest_ledger(src)
-    checks = write_verifications(root, revealed, ledger_rel)
+    sources = hash_sources(src, ledger_rel, revealed)
+    checks = write_verifications(root, revealed, ledger_rel, sources, src.hash_first_listed())
     b = Builder(src)
     tables = {
         "snapshots": b.snapshots(),
@@ -98,6 +131,11 @@ def build(root: Path, reader=None) -> dict:
         for e in src.load_json_file(ledger_rel):
             if e.get("reveal_tier") == "revealed" and e.get("ant_id"):
                 entries[e["ant_id"]] = {k: (None if v == "" else v) for k, v in e.items()}
+                # The committed hash and where it comes from, for every revealed finding, card or no card.
+                fid = e["ant_id"]
+                c = checks.get(fid) or {}
+                entries[fid]["hash"] = entries[fid].get("hash") or c.get("hash") or revealed.get(fid)
+                entries[fid]["_hash_source"] = c.get("hash_source") or sources.get(fid)
     reader = reader or RecordReader(root)
     tables["verification"] = verification_rows(root, entries, checks, reader)
     fix = {r["finding_id"]: r["fix_merged"] for r in tables["verification"]}
@@ -105,7 +143,7 @@ def build(root: Path, reader=None) -> dict:
     tables["severity"] = severity_rows(tables["verification"])
     tables["programs"] = programs_rows(root, tables["snapshots"])
     summary = summary_row(tables["snapshots"], tables["commitments"], tables["gaps"], tables["withdrawals"],
-                          tables["verification"], policy_source(root))
+                          tables["verification"], policy_source(root), ledger_info(src, ledger_rel))
     for name, rows in tables.items():
         check_rows(rows, f"data/{name}")
     check_rows([summary], "data/summary")
@@ -125,4 +163,4 @@ def build(root: Path, reader=None) -> dict:
             "cards": card_tally(checks, revealed), "tables": tables, "summary": summary}
 
 
-__all__ = ["build", "FILES", "DataWriter", "to_csv", "to_json", "latest_ledger"]
+__all__ = ["build", "FILES", "DataWriter", "to_csv", "to_json", "latest_ledger", "hash_sources"]

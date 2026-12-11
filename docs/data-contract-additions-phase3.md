@@ -29,6 +29,8 @@ This file has the R-B columns, with neutral names (`finding_id`, `severity_model
 
 | Field | Meaning | Example |
 | --- | --- | --- |
+| `ledger_hash_source` | **New.** Our stored copy of the ledger the `hash` comes from, a path under `captures/`. See section 9. | `captures/2026/11/08/ledger.json` |
+| `ledger_hash_captured_utc` | **New.** When we captured that ledger. | `2026-12-07T07:58:31Z` |
 | `withheld_statement` | Only for `preimage_withheld`: the card's sentence, verbatim. It is a quotation of the program. | "The preimage for this commitment is withheld: ..." |
 | `ids_exist` | `verified` (every ID has an entry in the GitHub global advisory database, NVD, or the repository's own advisory), `not_found` (in neither the GitHub Advisory Database nor NVD, both read), `not_applicable` (no IDs), `rate_limited`, `github_refused_token`, `no_repository_known`, `lookup_unreadable` or `not_checked`. (R-B had only `verified` and `not_checked`.) | `verified` |
 | `ids_exist_detail` | Per ID and source (`github` = the global database, `nvd`, `repository_advisory`): `exists`, `not_found`, `not_in_global_database` (GitHub's global advisory database has no entry for this ID), `no_repository_known`, or the lookup status. | `{"GHSA-85fq-fc5f-7j7g": {"github": "not_in_global_database", "repository_advisory": "exists"}}` |
@@ -102,6 +104,10 @@ This file has the R-B fields. Additions and clarifications:
 | Field | Meaning | Today |
 | --- | --- | --- |
 | `revision` | The program's revision. | `40` |
+| `ledger_lists_hashes` | **New.** Whether our latest capture of the program's ledger lists commitment hashes. See section 9. | `false` |
+| `ledger_entries` | **New.** Entries in our latest capture of the ledger, as found. | `5072` |
+| `last_ledger_with_hashes_captured_utc` | **New.** When we captured the last ledger that listed commitment hashes. | `2026-12-07T07:58:31Z` |
+| `last_ledger_with_hashes_entries` | **New.** Entries in that ledger, as found. | `7349` |
 | `revealed` | Ledger entries in the revealed tier (our count). | `237` |
 | `program_revealed_count` | The revealed count in the program's own data file. **Both are shown as found; neither is "correct".** | `235` |
 | `withdrawn`, `withdrawal_reasons` | Aliases of the by-status view, as the contract's names. | `419` |
@@ -179,3 +185,12 @@ When `fix_merged` is `not_checked`, `fix_check_reason` gives the reason, read on
 
 **Page guidance:** show the reason next to "Fix merged: not checked", and show `summary.fix_check_reasons` and `summary.fix_links_not_checked_by_type` as small tables of counts.
 
+## 9. Ledger without commitment hashes (revision 45 on)
+
+- **Since revision 45 the ledger no longer lists commitment hashes.** The program lists findings by identifier. Its dashboard says: *"Findings are now listed by identifier instead of a hash."* At revision 45 the dashboard states "Last updated 2026-12-05 01:38 UTC". We first captured this format on 2026-12-08.
+- **Checks of revealed findings use hashes from the last ledger we captured that listed them** (captured 2026-12-07). `verification.ledger_hash_source` and `verification.ledger_hash_captured_utc` name that capture.
+- **Our earlier ledger captures are the only commitment record we hold.**
+- **`commitments`** keeps its rows by the hashes listed through revision 44; revealed findings' fields follow the latest ledger, by finding ID.
+- **`commitments.status_ledger_captured_utc`** (**new**, time) names the ledger capture each row's status comes from: `2026-12-08T07:43:47Z` (our first capture of the ledger by ID) for the 237 revealed findings, and `2026-12-07T07:58:31Z` (our last capture of a ledger listing the row's hash) for all other rows. Entries listed before revision 45 cannot be matched with entries listed by ID: the earlier entries that were not revealed have no ID, and the entries listed by ID have no hash.
+- **Summary counts come from the latest ledger by ID; commitments table statuses come from the ledger named on each row.**
+- **Page guidance:** show `summary.ledger_entries` and `summary.last_ledger_with_hashes_entries` as found, side by side, with the program's sentence quoted. Do not describe the difference between the two counts or give a reason for the change.
