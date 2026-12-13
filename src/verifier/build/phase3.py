@@ -207,6 +207,9 @@ def verification_rows(root: Path, revealed_entries: dict[str, dict], checks: dic
             "project": e.get("project"),
             "bug_class": e.get("bug_class"), "hash_check": hash_check,
             "hash_checked_at": v.get("hash_checked_at"),
+            "r2_status_now": v.get("r2_status_now"),
+            "r2_last_conclusive_at": v.get("r2_last_conclusive_at"),
+            "r2_last_conclusive_card": v.get("r2_last_conclusive_card"),
             "withheld_statement": r2.get("withheld_statement"),
             "cve_ids": inp["cve_ids"], "ghsa_ids": inp["ghsa_ids"], "ids_exist": ids_exist,
             "ids_exist_detail": detail,
@@ -455,6 +458,9 @@ def summary_row(snapshots: list[dict], commitments: list[dict], gaps: list[dict]
         "ledger_entries": li.get("ledger_entries"),
         "last_ledger_with_hashes_captured_utc": li.get("last_ledger_with_hashes_captured_utc"),
         "last_ledger_with_hashes_entries": li.get("last_ledger_with_hashes_entries"),
+        "hash_card_no_preimage": sum(1 for r in ver if r.get("r2_status_now") == "card no longer carries the preimage"),
+        "hash_checked_at_latest": max((r["r2_last_conclusive_at"] for r in ver if r.get("r2_last_conclusive_at")),
+                                      default=None),
     })
     return row
 

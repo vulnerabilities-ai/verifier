@@ -147,7 +147,9 @@ def build(root: Path, reader=None) -> dict:
     for name, rows in tables.items():
         check_rows(rows, f"data/{name}")
     check_rows([summary], "data/summary")
-    times = [r.fetched("ledger.json") for r in src.runs] + [bf.our_fetch_utc for bf in src.backfills]
+    # Never earlier than any input it includes: our captures, backfills, and the card copies read for R2.
+    times = ([r.fetched("ledger.json") for r in src.runs] + [bf.our_fetch_utc for bf in src.backfills]
+             + [c["card_fetched_utc"] for c in checks.values() if c.get("card_fetched_utc")])
     generated = max(times) if times else None
     w = DataWriter(root)
     for name, rows in tables.items():
