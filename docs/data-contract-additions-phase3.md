@@ -29,6 +29,9 @@ This file has the R-B columns, with neutral names (`finding_id`, `severity_model
 
 | Field | Meaning | Example |
 | --- | --- | --- |
+| `r2_status_now` | **New.** `checked on current card` or `card no longer carries the preimage` (the card as fetched last has no preimage and no withheld statement; `hash_check` is then the last conclusive result, from an earlier copy of the card). Empty when neither applies. See section 10. | `card no longer carries the preimage` |
+| `r2_last_conclusive_at` | **New.** When the card copy behind the last conclusive R2 result was fetched. `hash_checked_at` has the same value. | `2026-11-10T21:05:12Z` |
+| `r2_last_conclusive_card` | **New.** The stored card file that result was run against. | `cards/ANT-2026-87DJGDRB/card.T210512Z.html` |
 | `ledger_hash_source` | **New.** Our stored copy of the ledger the `hash` comes from, a path under `captures/`. See section 9. | `captures/2026/11/08/ledger.json` |
 | `ledger_hash_captured_utc` | **New.** When we captured that ledger. | `2026-12-07T07:58:31Z` |
 | `withheld_statement` | Only for `preimage_withheld`: the card's sentence, verbatim. It is a quotation of the program. | "The preimage for this commitment is withheld: ..." |
@@ -104,6 +107,9 @@ This file has the R-B fields. Additions and clarifications:
 | Field | Meaning | Today |
 | --- | --- | --- |
 | `revision` | The program's revision. | `40` |
+| `hash_matches`, `hash_mismatches`, `hash_preimage_withheld` | From the last conclusive R2 result per finding (section 10). | `232`, `0`, `5` |
+| `hash_card_no_preimage` | **New.** Revealed findings whose card, as fetched last, no longer carries the preimage. | `237` |
+| `hash_checked_at_latest` | **New.** The latest fetch time of a card copy behind any finding's last conclusive R2 result. | `2026-11-10T21:08:13Z` |
 | `ledger_lists_hashes` | **New.** Whether our latest capture of the program's ledger lists commitment hashes. See section 9. | `false` |
 | `ledger_entries` | **New.** Entries in our latest capture of the ledger, as found. | `5072` |
 | `last_ledger_with_hashes_captured_utc` | **New.** When we captured the last ledger that listed commitment hashes. | `2026-12-07T07:58:31Z` |
@@ -194,3 +200,12 @@ When `fix_merged` is `not_checked`, `fix_check_reason` gives the reason, read on
 - **`commitments.status_ledger_captured_utc`** (**new**, time) names the ledger capture each row's status comes from: `2026-12-08T07:43:47Z` (our first capture of the ledger by ID) for the 237 revealed findings, and `2026-12-07T07:58:31Z` (our last capture of a ledger listing the row's hash) for all other rows. Entries listed before revision 45 cannot be matched with entries listed by ID: the earlier entries that were not revealed have no ID, and the entries listed by ID have no hash.
 - **Summary counts come from the latest ledger by ID; commitments table statuses come from the ledger named on each row.**
 - **Page guidance:** show `summary.ledger_entries` and `summary.last_ledger_with_hashes_entries` as found, side by side, with the program's sentence quoted. Do not describe the difference between the two counts or give a reason for the change.
+
+## 10. Hash checks when the cards no longer carry the preimage (revision 45 on)
+
+- **What the cards show.** At revision 45 the program's finding cards no longer show the commitment hash, the committed date or the preimage in their provenance section. Our weekly run of 2026-12-13 fetched such a copy of every revealed finding's card.
+- **The rule.** A conclusive R2 result (`match`, `mismatch` or `preimage_withheld`) is never replaced by `unavailable`. When the card as fetched last carries no preimage, `hash_check` is the last conclusive result from an earlier copy of that card; `hash_checked_at` and `r2_last_conclusive_at` give that copy's fetch time, and `r2_last_conclusive_card` names the file.
+- **A changed hash is still flagged.** If the current card carries a preimage that does not hash to the committed hash, or prints a hash other than the committed one, the result is a `mismatch` on the current card, and no earlier result is carried forward.
+- **`generated_utc`** is never earlier than the card copies the build reads.
+- **Page guidance:** show hash results as "last conclusive check" with its date, and show `r2_status_now` beside it.
+

@@ -283,6 +283,15 @@ VERIFICATION_META = [
     ("label_severity", "string", "Label for the severities.", None, None),
     ("notes", "string", "Plain notes: differences between the ledger and public records (recorded, not judged), "
      "lookup reasons, and card notes.", None, None),
+    ("r2_status_now", "string", "'checked on current card' (R2 ran on the card as fetched last) or 'card no longer "
+     "carries the preimage' (the card as fetched last has no preimage and no withheld statement; hash_check is the "
+     "last conclusive result, from an earlier copy of the card). Empty when neither applies (no card fetched, or no "
+     "conclusive result yet). A conclusive result (match, mismatch, preimage_withheld) is never replaced by "
+     "unavailable.", None, IV),
+    ("r2_last_conclusive_at", "time", "When the card copy behind the last conclusive R2 result was fetched (empty "
+     "when there is none, or for our manual copy of 2026-10-30, whose fetch time was not recorded).", None, None),
+    ("r2_last_conclusive_card", "string", "The stored card file (a path under cards/) the last conclusive R2 result "
+     "was run against.", None, None),
 ]
 
 SEVERITY_META = [
@@ -329,9 +338,9 @@ SUMMARY_FIELDS = [
     ("checked_n", "integer", "Fully checked findings: hash check conclusive (match, mismatch or preimage_withheld), "
      "identifiers confirmed or none, and fix_merged yes or no."),
     ("checked_of", "integer", "Verification rows (revealed findings)."),
-    ("hash_matches", "integer", "R2 match."),
-    ("hash_mismatches", "integer", "R2 mismatch (recorded, not an error)."),
-    ("hash_preimage_withheld", "integer", "R2 preimage_withheld (the program's card says the preimage is withheld)."),
+    ("hash_matches", "integer", "R2 match, from the last conclusive result per finding (see hash_card_no_preimage)."),
+    ("hash_mismatches", "integer", "R2 mismatch (recorded, not an error), from the last conclusive result per finding."),
+    ("hash_preimage_withheld", "integer", "R2 preimage_withheld (the program's card says the preimage is withheld), from the last conclusive result per finding."),
     ("hash_unavailable", "integer", "R2 unavailable (fetch or read failure)."),
     ("hash_not_checked", "integer", "Revealed findings without a card check yet."),
     ("reported_total", "integer", "The program's reported figure (denominator of two shares)."),
@@ -367,6 +376,11 @@ SUMMARY_FIELDS = [
      "Checks of revealed findings use the hashes from that ledger; our earlier ledger captures are the only "
      "commitment record we hold."),
     ("last_ledger_with_hashes_entries", "integer", "Entries in that ledger. Recorded as found."),
+    ("hash_card_no_preimage", "integer", "Revealed findings whose card, as fetched last, no longer carries the "
+     "preimage (verification.r2_status_now). Their hash_matches, hash_mismatches and hash_preimage_withheld counts "
+     "come from the last conclusive check on an earlier copy of the card."),
+    ("hash_checked_at_latest", "time", "The latest fetch time of a card copy behind any finding's last conclusive "
+     "R2 result."),
 ]
 
 

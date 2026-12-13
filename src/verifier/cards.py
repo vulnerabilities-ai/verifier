@@ -125,6 +125,44 @@ def unavailable_reason(code: str, detail: str | None = None) -> dict:
     return {"code": code, "text": f"{text}: {detail}" if detail and detail != text else text}
 
 
+CONCLUSIVE = ("match", "mismatch", "preimage_withheld")
+R2_CHECKED_ON_CURRENT_CARD = "checked on current card"
+R2_CARD_NO_PREIMAGE = "card no longer carries the preimage"
+
+
+def card_carries_preimage(body: bytes, facts: dict) -> bool:
+    """Whether a card carries a preimage of its own (download link or visible text, readable or
+    not), or the program's statement that it is withheld. Revision 45 cards carry neither."""
+    return extract_preimage(body).get("code") != "no_preimage_link" or bool(facts.get("withheld_statement"))
+
+
+def _r2_on_card(root: Path, store: Archive, manifest: dict, card: dict, body: bytes, facts: dict,
+                ledger_hash: str | None, ledger_source: str | None, use_manual: bool) -> dict:
+    """R2 on one stored copy of a card: {"r2", "checked_at", "card", "note"}."""
+    pre = extract_preimage(body)
+    method = pre.get("method")
+    if pre.get("bytes") is None and use_manual:
+        manual = [p for p in manifest.get("preimages", []) if p.get("method") == "manual download"]
+        if manual:
+            pre = {"bytes": store.read_bytes(manual[-1]["stored_at"])}
+            method = "manual download (card had no readable preimage)"
+    r2 = r2_check(pre.get("bytes"), ledger_hash, facts["printed_hash"], method,
+                  withheld=facts.get("withheld_statement"))
+    if (r2["outcome"] == "unavailable" and pre.get("code") == "no_preimage_link" and ledger_hash
+            and facts["printed_hash"] and facts["printed_hash"] != ledger_hash):
+        # A card that carries no preimage but prints a hash other than the committed hash: a mismatch
+        # on the current card, never hidden behind "unavailable" or an earlier result.
+        r2.update(outcome="mismatch", mismatch_basis="the hash printed on the card differs from the committed hash")
+    if r2["outcome"] == "preimage_withheld":
+        r2["withheld_statement_card"] = {"stored_at": card["stored_at"], "sha256": card["sha256"]}
+    if r2["outcome"] == "unavailable":
+        code = "no_ledger_hash" if not ledger_hash else pre.get("code", "no_preimage_link")
+        detail = NO_HASH_DETAIL if code == "no_ledger_hash" and ledger_source and not \
+            _lists_hashes(root, ledger_source) else pre.get("error")
+        r2["unavailable_reason"] = unavailable_reason(code, detail)
+    return {"r2": r2, "checked_at": card.get("fetched_utc"), "card": card["stored_at"], "note": pre.get("note")}
+
+
 NO_HASH_DETAIL = ("the ledger lists findings by identifier, not by hash, and neither our earlier captures of "
                   "the ledger nor the hash printed on the card give a committed hash for this finding")
 
@@ -161,17 +199,11 @@ def write_verifications(root: Path, revealed: dict[str, str | None], ledger_sour
             r2["unavailable_reason"] = unavailable_reason(
                 "card_not_fetched", fetch_failure_text(attempts).split("; ", 1)[-1] if attempts else None)
             rec.update(card=None, r2=r2, hash_checked_at=None,
-                       card_facts=None, notes=["No copy of the card could be fetched; see MANIFEST.json."])
+                       card_facts=None, notes=["No copy of the card could be fetched; see MANIFEST.json."],
+                       r2_status_now=None, r2_last_conclusive_at=None, r2_last_conclusive_card=None)
         else:
             card = fetches[-1]
             body = store.read_bytes(card["stored_at"])
-            pre = extract_preimage(body)
-            method = pre.get("method")
-            if pre.get("bytes") is None:
-                manual = [p for p in manifest.get("preimages", []) if p.get("method") == "manual download"]
-                if manual:
-                    pre = {"bytes": store.read_bytes(manual[-1]["stored_at"])}
-                    method = "manual download (card had no readable preimage)"
             facts = parse_card(body)
             notes = []
             listed = hash_first_listed.get(facts["printed_hash"] or "")
@@ -191,29 +223,61 @@ def write_verifications(root: Path, revealed: dict[str, str | None], ledger_sour
                              f"({facts['dates']['discovered_or_logged_date']}).")
             if facts["missing_parts"]:
                 notes.append("Parts not found on the card: " + ", ".join(facts["missing_parts"]) + ".")
+            carries = card_carries_preimage(body, facts)
+            # R2 on the current card. A card that carries no preimage of its own (revision 45 cards)
+            # is not checked against our stored manual download: that check belongs to the card that
+            # carried the preimage, and is found below among the earlier copies.
+            cur = _r2_on_card(root, store, manifest, card, body, facts, ledger_hash, ledger_source,
+                              use_manual=carries)
+            printed_conflict = bool(ledger_hash and facts["printed_hash"] and facts["printed_hash"] != ledger_hash)
+            if cur["r2"]["outcome"] in CONCLUSIVE:
+                chosen, status = cur, R2_CHECKED_ON_CURRENT_CARD
+            elif printed_conflict:
+                chosen, status = cur, None  # never carry an earlier result past a hash that differs now
+            else:
+                # Never replace a conclusive result with "unavailable": keep the last conclusive
+                # result from an earlier stored copy of the card, with its date and card file.
+                chosen, status = cur, None
+                for older in reversed(fetches[:-1]):
+                    if not older.get("stored_at") or not store.exists(older["stored_at"]):
+                        continue
+                    ob = store.read_bytes(older["stored_at"])
+                    prev = _r2_on_card(root, store, manifest, older, ob, parse_card(ob), ledger_hash,
+                                       ledger_source, use_manual=True)
+                    if prev["r2"]["outcome"] in CONCLUSIVE:
+                        chosen = prev
+                        status = R2_CARD_NO_PREIMAGE if not carries else None
+                        rec["r2_current_card"] = cur["r2"]
+                        notes.append(f"The current card ({card['stored_at']}) carries no preimage; the result "
+                                     f"is the last conclusive check, on {older['stored_at']}."
+                                     if not carries else
+                                     f"The current card ({card['stored_at']}) could not be checked; the result "
+                                     f"is the last conclusive check, on {older['stored_at']}.")
+                        break
+            conclusive = chosen["r2"]["outcome"] in CONCLUSIVE
             rec.update(
                 card={"stored_at": card["stored_at"], "sha256": card["sha256"],
                       "fetched_utc": card.get("fetched_utc"), "url": card.get("final_url") or card.get("url"),
                       "source": card.get("source", "fetched")},
-                r2=r2_check(pre.get("bytes"), ledger_hash, facts["printed_hash"], method,
-                            withheld=facts.get("withheld_statement")),
-                hash_checked_at=card.get("fetched_utc"),
-                card_facts=facts, notes=notes)
-            if pre.get("note"):
-                rec["notes"].append(pre["note"])
-            if rec["r2"]["outcome"] == "preimage_withheld":
-                rec["r2"]["withheld_statement_card"] = {"stored_at": card["stored_at"], "sha256": card["sha256"]}
-            if rec["r2"]["outcome"] == "unavailable":
-                code = "no_ledger_hash" if not ledger_hash else pre.get("code", "no_preimage_link")
-                detail = NO_HASH_DETAIL if code == "no_ledger_hash" and ledger_source and not \
-                    _lists_hashes(root, ledger_source) else pre.get("error")
-                rec["r2"]["unavailable_reason"] = unavailable_reason(code, detail)
+                r2=chosen["r2"],
+                hash_checked_at=chosen["checked_at"],
+                card_facts=facts, notes=notes,
+                r2_status_now=status,
+                r2_last_conclusive_at=chosen["checked_at"] if conclusive else None,
+                r2_last_conclusive_card=chosen["card"] if conclusive else None)
+            if chosen.get("note"):
+                rec["notes"].append(chosen["note"])
+            if chosen["r2"]["outcome"] == "unavailable":
                 rec["card_hints"] = card_hints(body)
         rec["public_records"] = ("Rules R3, R4, R5 and R7 for this finding are in data/verification.json "
                                  "(raw responses under records/).")
         store.save_json(f"cards/{fid}/verification.json", rec)
         url = (rec.get("card") or {}).get("url")
         out[fid] = {"outcome": rec["r2"]["outcome"], "card_url": url, "hash": rec["hash"],
+                    "r2_status_now": rec.get("r2_status_now"),
+                    "r2_last_conclusive_at": rec.get("r2_last_conclusive_at"),
+                    "r2_last_conclusive_card": rec.get("r2_last_conclusive_card"),
+                    "card_fetched_utc": (rec.get("card") or {}).get("fetched_utc"),
                     "hash_source": ({"ledger": rec["ledger_source"],
                                      "captured_utc": rec.get("ledger_hash_captured_utc")}
                                     if rec.get("ledger_hash_captured_utc") else None),

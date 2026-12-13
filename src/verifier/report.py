@@ -122,6 +122,26 @@ def ledger_format_item(root: Path, summary: dict, g: dict) -> str | None:
     return "".join(parts)
 
 
+def r2_lines(ver: list[dict], summary: dict, hc: Counter) -> list[str]:
+    """R2 counts as "last conclusive check, date", and, once the cards no longer carry the preimage,
+    a plain statement of that."""
+    dates = sorted({r["r2_last_conclusive_at"][:10] for r in ver if r.get("r2_last_conclusive_at")})
+    when = (f"checked {dates[0]}" if len(dates) == 1 else
+            f"checked between {dates[0]} and {dates[-1]}" if dates else "no conclusive check yet")
+    lines = [f"- Revealed findings checked against their finding cards (rule R2): {len(ver)}. "
+             f"Last conclusive check per finding ({when}): hash matches {hc.get('match', 0)}, "
+             f"hash mismatches {hc.get('mismatch', 0)}, preimage withheld by the program "
+             f"{hc.get('preimage_withheld', 0)}. No conclusive check yet: card or preimage could not be fetched "
+             f"or read {hc.get('unavailable', 0)}, not checked {hc.get('not_checked', 0)}."]
+    no_pre = [r for r in ver if r.get("r2_status_now") == "card no longer carries the preimage"]
+    if no_pre:
+        lines.append(f"- At revision {summary.get('revision')}, the program's finding cards no longer show the "
+                     f"commitment hash, the committed date or the preimage in their provenance section. Cards "
+                     f"fetched by us that no longer carry the preimage: {len(no_pre)}. Their hash results above are "
+                     f"the last conclusive check, on the earlier copy of each card we hold.")
+    return lines
+
+
 def weekly_report(root: Path, run_date: str, sample: bool = False) -> str:
     root = Path(root)
     snaps, gaps = _rows(root, "snapshots"), _rows(root, "gaps")
@@ -139,11 +159,7 @@ def weekly_report(root: Path, run_date: str, sample: bool = False) -> str:
          "## Summary", "",
          f"- Latest snapshot in our captures: revision {latest['revision']}, as of {latest['as_of_utc']}, "
          f"first captured by us {latest['first_seen_by_us']}.",
-         f"- Revealed findings checked against their finding cards (rule R2): {len(ver)}. "
-         f"Hash matches: {hc.get('match', 0)}. Hash mismatches: {hc.get('mismatch', 0)}. "
-         f"Preimage withheld by the program: {hc.get('preimage_withheld', 0)}. "
-         f"Card or preimage could not be fetched or read: {hc.get('unavailable', 0)}. "
-         f"Not checked yet: {hc.get('not_checked', 0)}.",
+         *r2_lines(ver, summary, hc),
          f"- Public-record lookups (rules R3 and R4), per finding: "
          + ", ".join(f"{k} {v}" for k, v in summary["lookups"].items()) + ".",
          f"- Identifiers found in public records: " + ", ".join(f"{k} {v}" for k, v in summary["ids_exist"].items()) + ".",
