@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "source": "github",
+  "kind": "repo",
+  "url": "https://api.github.com/repos/kjur/jsrsasign",
+  "attempts": [
+    {
+      "attempted_utc": "2026-12-13T18:20:30Z",
+      "url": "https://api.github.com/repos/kjur/jsrsasign",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:20:30Z",
+      "final_url": "https://api.github.com/repos/kjur/jsrsasign",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:20:31 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"cb5a1929c7228649a2f894b8165eecc766f80bb19856866eb7db5d1e01f01284\"",
+        "Last-Modified": "Sun, 06 Dec 2026 17:36:22 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4999",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "1",
+        "X-GitHub-Request-Id": "1D66:639EC:1E019C6:5540E82:6B1EE1EE"
+      },
+      "size_bytes": 5502,
+      "stored_at": "records/github/repos/kjur/jsrsasign/repo/response.json",
+      "newly_stored": true,
+      "sha256": "d0d515de6a309ffa43a2e46a5a5bb479175e132e5901ee5a79d0ced55ae5e184"
+    }
+  ]
+}

@@ -24,9 +24,23 @@
     {
       "name": "hash",
       "type": "string",
-      "meaning": "The commitment hash from the ledger.",
+      "meaning": "The commitment hash from the ledger. Since revision 45 the program's ledger no longer lists commitment hashes: the hash is the one the finding has in the last ledger we captured that listed them (see ledger_hash_source and ledger_hash_captured_utc).",
       "source_field": "hash",
       "label": "Independently verified"
+    },
+    {
+      "name": "ledger_hash_source",
+      "type": "string",
+      "meaning": "Our stored copy of the ledger the hash comes from (a path under captures/).",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "ledger_hash_captured_utc",
+      "type": "time",
+      "meaning": "When we captured that ledger. Our earlier ledger captures are the only commitment record we hold for revision 45 on.",
+      "source_field": null,
+      "label": null
     },
     {
       "name": "project",

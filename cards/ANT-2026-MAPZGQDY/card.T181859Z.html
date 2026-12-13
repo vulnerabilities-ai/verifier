@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-MAPZGQDY · jsoncons</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-MAPZGQDY · jsoncons</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-MAPZGQDY: Heap-buffer-overflow in bigint.hpp:260</h1>
+<p>During a basic_bigint modulo operation (operator%), the nested divide → unnormalize → divide call chain invokes resize/reserve on the internal storage. The reserve function at bigint.hpp:257 allocates a heap region of only 1 byte, then at bigint.hpp:260 calls memcpy to copy 32 bytes into that region, writing 31 bytes out of bounds. This appears to be a size-calculation error — likely allocating N bytes instead of N * sizeof(unsigned long), or a wraparound in the capacity computation — that an attacker can trigger by supplying crafted bigint operands to the modulo operator.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> jsoncons<br>
+<strong>Location:</strong> <code>bigint.hpp:260</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "WRITE of size 32 at 0x7526765e0091 ... located 0 bytes after 1-byte region". The allocation stack and crash stack both land in the same reserve() call: line 257 allocates via allocator_traits::allocate, line 260 memcpy's into it. A 1-byte allocation for a container of unsigned long (8 bytes each) is impossible if the element count is correctly multiplied by sizeof(T), so the capacity argument reaching allocate() has been miscomputed or truncated — yet the subsequent memcpy uses the original (larger) length, producing a 32-byte heap OOB write.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 787429306
+INFO: Loaded 1 modules   (591 inline 8-bit counters): 591 [0x61bbc50e3058, 0x61bbc50e32a7), 
+INFO: Loaded 1 PC tables (591 PCs): 591 [0x61bbc50e32a8,0x61bbc50e5798), 
+/out/fuzz_bigint: Running 1 inputs 1 time(s) each.
+Running: /tmp/poc
+EXIT_CODE:1
+
+
+=== ASAN Report ===
+=================================================================
+==27==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x7526765e0091 at pc 0x61bbc4ff6b0e bp 0x7ffd397ae0e0 sp 0x7ffd397ad8a0
+WRITE of size 32 at 0x7526765e0091 thread T0
+    #0 0x61bbc4ff6b0d in __asan_memcpy /src/llvm-project/compiler-rt/lib/asan/asan_interceptors_memintrinsics.cpp:63:3
+    #1 0x61bbc503f218 in reserve /src/jsoncons/./include/jsoncons/utility/bigint.hpp:260:17
+    #2 0x61bbc503f218 in jsoncons::detail::bigint_storage&lt;std::__1::allocator&lt;unsigned long&gt;&gt;::reserve(unsigned long) /src/jsoncons/./include/jsoncons/utility/bigint.hpp:461:27
+    #3 0x61bbc503ec98 in jsoncons::detail::bigint_storage&lt;std::__1::allocator&lt;unsigned long&gt;&gt;::resize(unsigned long) /src/jsoncons/./include/jsoncons/utility/bigint.hpp:521:9
+    #4 0x61bbc5042672 in resize /src/jsoncons/./include/jsoncons/utility/bigint.hpp:821:18
+    #5 0x61bbc5042672 in jsoncons::basic_bigint&lt;std::__1::allocator&lt;unsigned long&gt;&gt;::divide(jsoncons::basic_bigint&lt;std::__1::allocator&lt;unsigned long&gt;&gt; const&amp;, jsoncons::basic_bigint&lt;std::__1::allocator&lt;unsigned long&gt;&gt;&amp;, jsoncons::basic_bigint&lt;std::__1::allocator&lt;unsigned long&gt;&gt;&amp;, bool) const /src/jsoncons/./include/jsoncons/utility/bigint.hpp:1668:14
+    #6 0x61bbc5044514 in operator/= /src/jsoncons/./include/jsoncons/utility/bigint.hpp:1034:9
+    #7 0x61bbc5044514 in jsoncons::basic_bigint&lt;std::__1::allocator&lt;unsigned long&gt;&gt;::unnormalize(jsoncons::basic_bigint&lt;std::__1::allocator&lt;unsigned long&gt;&gt;&amp;, int, bool) const /src/jsoncons/./include/jsoncons/utility/bigint.hpp:1832:17
+    [... 30 more frames — full trace in crash.log]
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Construct two basic_bigint values whose division path reaches divide() → unnormalize() → divide() with a resize target that miscomputes in reserve()</li>
+<li>Invoke operator% on those operands</li>
+<li>reserve() at bigint.hpp:257 allocates a 1-byte buffer</li>
+<li>memcpy at bigint.hpp:260 writes 32 bytes past the allocation boundary</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-MAPZGQDY.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-MAPZGQDY<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-08</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

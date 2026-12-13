@@ -24,6 +24,12 @@
       "stored_at": "records/diagnostic/github/advisories-unauthenticated/GHSA-85fq-fc5f-7j7g/response.json",
       "newly_stored": false,
       "sha256": "2218b50c8a811e2f609d256cc18fa9a5c1ecabca78a58f10ea7977e8a8392684"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:53:27Z",
+      "url": "https://api.github.com/advisories/GHSA-9qm2-7vmf-h64f",
+      "outcome": "rate_limited",
+      "reason": "GitHub rate limit reached (HTTP 403)"
     }
   ]
 }

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-3FWTCMVC · wireshark/wireshark</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-3FWTCMVC · wireshark/wireshark</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-15170">CVE-2026-15170</a>
+  <a class="id-badge" href="https://github.com/advisories/GHSA-hfrj-29vh-pcf2">GHSA-hfrj-29vh-pcf2</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-medium">medium</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-3FWTCMVC: Z39.50 MARC directory count floor/ceil mismatch overflow</h1>
+<p>In the Z39.50 dissector's dissect_marc_record(), directory_entry_count is computed with integer floor division and used to size a wmem_alloc0 array, but the subsequent while loop iterates ceil() times over the same region. When the attacker-controlled leader field data_offset makes (data_offset-1-24) not a multiple of the fixed directory_entry_len (12), the loop runs one extra iteration and writes a 12-byte marc_directory_entry past the end of the heap allocation. The sanity check on data_offset only emits an expert-info item and does not abort parsing. A count==0 case (e.g. data_offset=30) additionally yields a NULL-pointer write because wmem_alloc0(...,0) returns NULL. Both are reachable unauthenticated via a single Z39.50 response on default TCP/210 or by opening a malicious pcap.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> wireshark/wireshark<br>
+<strong>Location:</strong> <code>epan/dissectors/packet-z3950.c:12862</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>Lines 12819-12822 allocate floor((data_offset-1-24)/12) entries, but the while loop at line 12830 (<code>while (offset &lt; (data_offset - 1))</code>) runs ceil((data_offset-1-24)/12) times, writing marc_directory[dir_index].tag/length/starting_character at lines 12904-12906 with no bounds check. data_offset is parsed from 5 attacker-controlled ASCII digits in the MARC leader (line 12748, range 0-99999) and the range check at lines 12756-12762 is non-aborting, so e.g. data_offset=38 allocates 1 entry but performs 2 iterations, writing 12 attacker-derived bytes into the adjacent wmem block_fast chunk header.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Construct a Z39.50 response carrying an EXTERNAL with OID 1.2.840.10003.5.10 so the MARC dissector is invoked</li>
+<li>In the MARC leader, set data_offset (5 ASCII digits) such that (data_offset - 1 - 24) % 12 != 0, e.g. data_offset=38</li>
+<li>Deliver the packet over TCP/210 to a host being captured, or embed it in a pcap the victim opens</li>
+<li>dissect_marc_record() allocates floor(N/12) entries but loops ceil(N/12) times, writing one extra 12-byte entry past the heap buffer</li>
+<li>Optionally set data_offset so the count is 0 (e.g. 30) to trigger a NULL-pointer write via wmem_alloc0(...,0)==NULL</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Ensure the number of iterated directory entries equals the number allocated: reject (abort dissection of) MARC records whose directory region length (data_offset-1-MARC_LEADER_LENGTH) is not an exact multiple of directory_entry_len, and/or bound the loop by directory_entry_count rather than by offset.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-3FWTCMVC.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-3FWTCMVC<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/epan/dissectors/asn1/z3950/packet-z3950-template.c b/epan/dissectors/asn1/z3950/packet-z3950-template.c</span>
+<span class="diff-h">index c6a11d3fd13..13160c5ebe4 100644</span>
+<span class="diff-h">--- a/epan/dissectors/asn1/z3950/packet-z3950-template.c</span>
+<span class="diff-h">+++ b/epan/dissectors/asn1/z3950/packet-z3950-template.c</span>
+<span class="diff-h">@@ -1266,6 +1266,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">     proto_tree *marc_tree, *leader_tree,</span>
+<span class="diff-c">                *directory_tree,</span>
+<span class="diff-c">                *fields_tree;</span>
+<span class="diff-a">+    wmem_array_t *marc_directory_array;</span>
+<span class="diff-c">     marc_directory_entry *marc_directory;</span>
+<span class="diff-c">     unsigned len = tvb_reported_length(tvb);</span>
+<span class="diff-c">     const char *marc_value_str;</span>
+<span class="diff-h">@@ -1438,10 +1439,8 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     directory_entry_len = 3 + length_of_field_size</span>
+<span class="diff-c">                             + starting_character_position_size;</span>
+<span class="diff-d">-    directory_entry_count = ((data_offset - 1) - MARC_LEADER_LENGTH) / directory_entry_len;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    marc_directory = (marc_directory_entry *)wmem_alloc0(pinfo-&gt;pool,</span>
+<span class="diff-d">-                                 directory_entry_count * sizeof(marc_directory_entry));</span>
+<span class="diff-a">+    marc_directory_array = wmem_array_new(pinfo-&gt;pool, sizeof(marc_directory_entry));</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     directory_item = proto_tree_add_item(marc_tree, hf_marc_directory,</span>
+<span class="diff-c">                          tvb, offset, data_offset - offset, ENC_NA);</span>
+<span class="diff-h">@@ -1450,9 +1449,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">     dir_index = 0;</span>
+<span class="diff-c">     /* Minus one for the terminator character */</span>
+<span class="diff-c">     while (offset &lt; (data_offset - 1)) {</span>
+<span class="diff-d">-        uint32_t tag_value = 0,</span>
+<span class="diff-d">-                length_value = 0,</span>
+<span class="diff-d">-                starting_char_value = 0;</span>
+<span class="diff-a">+        marc_directory_entry new_entry = {0};</span>
+<span class="diff-c">         proto_item *length_item;</span>
+<span class="diff-c">         proto_item *directory_entry_item;</span>
+<span class="diff-c">         proto_tree *directory_entry_tree;</span>
+<span class="diff-h">@@ -1468,7 +1465,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">         offset += 3;</span>
+<span class="diff-c">         if (marc_value_str) {</span>
+<span class="diff-c">             if (isdigit_string(marc_value_str)) {</span>
+<span class="diff-d">-                tag_value = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-a">+                new_entry.tag = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-c">             }</span>
+<span class="diff-c">             else {</span>
+<span class="diff-c">                 expert_add_info_format(pinfo, item,</span>
+<span class="diff-h">@@ -1485,7 +1482,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">         offset += length_of_field_size;</span>
+<span class="diff-c">         if (marc_value_str) {</span>
+<span class="diff-c">             if (isdigit_string(marc_value_str)) {</span>
+<span class="diff-d">-                length_value = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-a">+                new_entry.length = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-c">             }</span>
+<span class="diff-c">             else {</span>
+<span class="diff-c">                 expert_add_info_format(pinfo, length_item,</span>
+<span class="diff-h">@@ -1501,7 +1498,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">         offset += starting_character_position_size;</span>
+<span class="diff-c">         if (marc_value_str) {</span>
+<span class="diff-c">             if (isdigit_string(marc_value_str)) {</span>
+<span class="diff-d">-                starting_char_value = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-a">+                new_entry.starting_character = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-c">             }</span>
+<span class="diff-c">             else {</span>
+<span class="diff-c">                 expert_add_info_format(pinfo, item,</span>
+<span class="diff-h">@@ -1511,23 +1508,24 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">             }</span>
+<span class="diff-c">         }</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-        if (starting_char_value &gt;= (record_length - data_offset)) {</span>
+<span class="diff-a">+        if (new_entry.starting_character &gt;= (record_length - data_offset)) {</span>
+<span class="diff-c">             expert_add_info_format(pinfo, item,</span>
+<span class="diff-c">                 &amp;ei_marc_invalid_value,</span>
+<span class="diff-c">                 &quot;MARC directory entry %d starting char value %d is outside record size %d&quot;,</span>
+<span class="diff-d">-                dir_index, starting_char_value, (record_length - data_offset));</span>
+<span class="diff-a">+                dir_index, new_entry.starting_character, (record_length - data_offset));</span>
+<span class="diff-c">         }</span>
+<span class="diff-d">-        if ((starting_char_value + length_value) &gt;= (record_length - data_offset)) {</span>
+<span class="diff-a">+        if ((new_entry.starting_character + new_entry.length) &gt;= (record_length - data_offset)) {</span>
+<span class="diff-c">             expert_add_info_format(pinfo, length_item,</span>
+<span class="diff-c">                 &amp;ei_marc_invalid_value,</span>
+<span class="diff-c">                 &quot;MARC directory entry %d length value %d goes outside record size %d&quot;,</span>
+<span class="diff-d">-                dir_index, length_value, (record_length - data_offset));</span>
+<span class="diff-a">+                dir_index, new_entry.length, (record_length - data_offset));</span>
+<span class="diff-c">         }</span>
+<span class="diff-d">-        marc_directory[dir_index].tag = tag_value;</span>
+<span class="diff-d">-        marc_directory[dir_index].length = length_value;</span>
+<span class="diff-d">-        marc_directory[dir_index].starting_character = starting_char_value;</span>
+<span class="diff-a">+        wmem_array_append_one(marc_directory_array, new_entry);</span>
+<span class="diff-c">         dir_index++;</span>
+<span class="diff-c">     }</span>
+<span class="diff-a">+    directory_entry_count = wmem_array_get_count(marc_directory_array);</span>
+<span class="diff-a">+    marc_directory = (marc_directory_entry *)wmem_array_finalize(marc_directory_array);</span>
+<span class="diff-a">+</span>
+<span class="diff-c">     proto_tree_add_item(directory_tree, hf_marc_directory_terminator,</span>
+<span class="diff-c">         tvb, offset, 1, ENC_ASCII);</span>
+<span class="diff-c">     offset += 1;</span>
+<span class="diff-h">diff --git a/epan/dissectors/packet-z3950.c b/epan/dissectors/packet-z3950.c</span>
+<span class="diff-h">index 5c56b20dca4..0c3158ecca1 100644</span>
+<span class="diff-h">--- a/epan/dissectors/packet-z3950.c</span>
+<span class="diff-h">+++ b/epan/dissectors/packet-z3950.c</span>
+<span class="diff-h">@@ -12638,6 +12638,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">     proto_tree *marc_tree, *leader_tree,</span>
+<span class="diff-c">                *directory_tree,</span>
+<span class="diff-c">                *fields_tree;</span>
+<span class="diff-a">+    wmem_array_t *marc_directory_array;</span>
+<span class="diff-c">     marc_directory_entry *marc_directory;</span>
+<span class="diff-c">     unsigned len = tvb_reported_length(tvb);</span>
+<span class="diff-c">     const char *marc_value_str;</span>
+<span class="diff-h">@@ -12810,10 +12811,8 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     directory_entry_len = 3 + length_of_field_size</span>
+<span class="diff-c">                             + starting_character_position_size;</span>
+<span class="diff-d">-    directory_entry_count = ((data_offset - 1) - MARC_LEADER_LENGTH) / directory_entry_len;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    marc_directory = (marc_directory_entry *)wmem_alloc0(pinfo-&gt;pool,</span>
+<span class="diff-d">-                                 directory_entry_count * sizeof(marc_directory_entry));</span>
+<span class="diff-a">+    marc_directory_array = wmem_array_new(pinfo-&gt;pool, sizeof(marc_directory_entry));</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     directory_item = proto_tree_add_item(marc_tree, hf_marc_directory,</span>
+<span class="diff-c">                          tvb, offset, data_offset - offset, ENC_NA);</span>
+<span class="diff-h">@@ -12822,9 +12821,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">     dir_index = 0;</span>
+<span class="diff-c">     /* Minus one for the terminator character */</span>
+<span class="diff-c">     while (offset &lt; (data_offset - 1)) {</span>
+<span class="diff-d">-        uint32_t tag_value = 0,</span>
+<span class="diff-d">-                length_value = 0,</span>
+<span class="diff-d">-                starting_char_value = 0;</span>
+<span class="diff-a">+        marc_directory_entry new_entry = {0};</span>
+<span class="diff-c">         proto_item *length_item;</span>
+<span class="diff-c">         proto_item *directory_entry_item;</span>
+<span class="diff-c">         proto_tree *directory_entry_tree;</span>
+<span class="diff-h">@@ -12840,7 +12837,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">         offset += 3;</span>
+<span class="diff-c">         if (marc_value_str) {</span>
+<span class="diff-c">             if (isdigit_string(marc_value_str)) {</span>
+<span class="diff-d">-                tag_value = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-a">+                new_entry.tag = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-c">             }</span>
+<span class="diff-c">             else {</span>
+<span class="diff-c">                 expert_add_info_format(pinfo, item,</span>
+<span class="diff-h">@@ -12857,7 +12854,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">         offset += length_of_field_size;</span>
+<span class="diff-c">         if (marc_value_str) {</span>
+<span class="diff-c">             if (isdigit_string(marc_value_str)) {</span>
+<span class="diff-d">-                length_value = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-a">+                new_entry.length = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-c">             }</span>
+<span class="diff-c">             else {</span>
+<span class="diff-c">                 expert_add_info_format(pinfo, length_item,</span>
+<span class="diff-h">@@ -12873,7 +12870,7 @@ dissect_marc_record(tvbuff_t *tvb, packet_info *pinfo, proto_tree *tree, void *</span>
+<span class="diff-c">         offset += starting_character_position_size;</span>
+<span class="diff-c">         if (marc_value_str) {</span>
+<span class="diff-c">             if (isdigit_string(marc_value_str)) {</span>
+<span class="diff-d">-                starting_char_value = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-a">+                new_entry.starting_character = (unsigned)strtoul(marc_value_str, NULL, 10);</span>
+<span class="diff-c">             }</span>
+<span class="diff-c">             else {</span>
+<span class="diff-c">                 expert_add_info_form</span>
+<span class="diff-c">… (truncated)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/wireshark/wireshark/commit/c9bd49828f4e9cd8c04f90aacb11e2238016bc31" rel="noopener noreferrer">https://github.com/wireshark/wireshark/commit/c9bd49828f4e9cd8c04f90aacb11e2238016bc31</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-02</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-06</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-08</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-12</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-09-28</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-09-28 20:01 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-{"schema_version": 1, "generated_utc": "2026-12-06T07:35:35Z", "source": "https://red.anthropic.com/2026/cvd/ (the program's published dashboard and data files), as captured by the vulnerabilities.ai verifier; see captures/ and METHODOLOGY.md", "sample_data": false, "rows": [
+{"schema_version": 1, "generated_utc": "2026-12-12T22:24:21Z", "source": "https://red.anthropic.com/2026/cvd/ (the program's published dashboard and data files), as captured by the vulnerabilities.ai verifier; see captures/ and METHODOLOGY.md", "sample_data": false, "rows": [
 {"program":"anthropic-cvd","capture_utc":"2026-11-08T23:16:47Z","event_type":"new_commitment","hash_or_finding_id":"002777928c2df5f45b1a099e6f3b61d90bcf91d7964df010f0efdc33e92368c5b405479749f9f5b3af3fcae1b83fa20a637b8cb2a771c14d924b7994c0909323","field":null,"old_value":null,"new_value":"sent"},
 {"program":"anthropic-cvd","capture_utc":"2026-11-08T23:16:47Z","event_type":"new_commitment","hash_or_finding_id":"0052d65e9c36b571c2dc0fa75c3bf31d325df8a1a42a06e8fa9c803a4c257a7efaa455603bdefce9e475e7e977b533bac68de3e5a323e4d1a955edc4b42781f0","field":null,"old_value":null,"new_value":"discovered"},
 {"program":"anthropic-cvd","capture_utc":"2026-11-08T23:16:47Z","event_type":"new_commitment","hash_or_finding_id":"007083c746c9a85230b6aec963587e8fc18ea1555e81147cbd932bfb95180b1b99095a14a0090a0a65c07679b82eb451d1f15281b2f17712cd56a652766df05d","field":null,"old_value":null,"new_value":"discovered"},
@@ -11910,5 +11910,31 @@
 {"program":"anthropic-cvd","capture_utc":"2026-11-08T23:16:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"severity_agreement_n","old_value":"1337","new_value":"1868"},
 {"program":"anthropic-cvd","capture_utc":"2026-11-08T23:16:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"severity_exact_agreement_pct","old_value":"83.0","new_value":"88.0"},
 {"program":"anthropic-cvd","capture_utc":"2026-11-08T23:16:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"severity_within_one_band_pct","old_value":"97.1","new_value":"97.9"},
-{"program":"anthropic-cvd","capture_utc":"2026-11-08T23:16:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"program_fix_rate_pct","old_value":"92.8","new_value":"92.3"}
+{"program":"anthropic-cvd","capture_utc":"2026-11-08T23:16:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"program_fix_rate_pct","old_value":"92.8","new_value":"92.3"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"field_change","hash_or_finding_id":"ANT-2026-0BETG8WD","field":"project","old_value":"poppler","new_value":"poppler/poppler"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"field_change","hash_or_finding_id":"ANT-2026-6SNS6KMP","field":"cve_ids","old_value":"[]","new_value":"[\"CVE-2026-40034\"]"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"field_change","hash_or_finding_id":"ANT-2026-8FZYKRTH","field":"cve_ids","old_value":"[\"CVE-2026-6039\"]","new_value":"[\"CVE-2026-59267\", \"CVE-2026-6039\"]"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"field_change","hash_or_finding_id":"ANT-2026-CRFDC4JM","field":"cve_ids","old_value":"[\"CVE-2026-63272\"]","new_value":"[\"CVE-2026-63272\", \"CVE-2026-90629\"]"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"field_change","hash_or_finding_id":"ANT-2026-J00S1S9Y","field":"cve_ids","old_value":"[\"CVE-2026-63273\"]","new_value":"[\"CVE-2026-63273\", \"CVE-2026-90626\"]"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"field_change","hash_or_finding_id":"ANT-2026-Y9CTVKPP","field":"cve_ids","old_value":"[]","new_value":"[\"CVE-2026-19204\"]"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"field_change","hash_or_finding_id":"ANT-2026-ZQ8AY22X","field":"cve_ids","old_value":"[]","new_value":"[\"CVE-2026-32267\"]"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"as_of_utc","old_value":"2026-11-02T19:30:24Z","new_value":"2026-12-05T01:38:02Z"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"revision","old_value":"40","new_value":"45"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"candidates","old_value":"37966","new_value":"60727"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"reviewed_by_firms","old_value":"6376","new_value":"6265"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"confirmed_valid","old_value":"6009","new_value":"5894"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"true_positive_pct","old_value":"94.2","new_value":"94.1"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"reported_after_triage","old_value":"1862","new_value":"1964"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"reported_without_review","old_value":"3225","new_value":"3315"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"reported_total","old_value":"5087","new_value":"5279"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"acknowledged","old_value":"3635","new_value":"3352"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"patched_lab_count","old_value":"629","new_value":"1424"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"advisories","old_value":"733","new_value":"910"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"cves","old_value":"230","new_value":"311"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"ghsas","old_value":"503","new_value":"599"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"projects_reported","old_value":"680","new_value":"718"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"ledger_entries","old_value":"7349","new_value":"5072"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"severity_agreement_n","old_value":"1868","new_value":"1955"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"severity_exact_agreement_pct","old_value":"88.0","new_value":"87.9"},
+{"program":"anthropic-cvd","capture_utc":"2026-12-08T07:43:47Z","event_type":"headline_change","hash_or_finding_id":null,"field":"severity_within_one_band_pct","old_value":"97.9","new_value":"97.7"}
 ]}

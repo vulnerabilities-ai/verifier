@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/libass/libass/compare/master...f2ef59755292bc4bb950ef22710e18a5487c399d/response.T234251Z.json",
       "newly_stored": false,
       "sha256": "bd6e774dea797bffcddec91c03a9e3e059309dec96a8393536ae111660bfee2c"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:44:16Z",
+      "url": "https://api.github.com/repos/libass/libass/compare/master...f2ef59755292bc4bb950ef22710e18a5487c399d",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:44:16Z",
+      "final_url": "https://api.github.com/repos/libass/libass/compare/master...f2ef59755292bc4bb950ef22710e18a5487c399d",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:44:17 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"83263d8acd09895cf442a2fca1da46c7bd2fa3aa3649d0d4c336793fe93a7399\"",
+        "Last-Modified": "Sat, 12 Dec 2026 17:36:00 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4494",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "506",
+        "X-GitHub-Request-Id": "AE53:8AD83:400A8F:B452D4:6B1EE780"
+      },
+      "size_bytes": 8619,
+      "stored_at": "records/github/repos/libass/libass/compare/master...f2ef59755292bc4bb950ef22710e18a5487c399d/response.T184416Z.json",
+      "newly_stored": true,
+      "sha256": "36be5fbd92d68a214ee02276c3d61b81ab521db66a5b826b37d37e64da9d183b"
     }
   ]
 }

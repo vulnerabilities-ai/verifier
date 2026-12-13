@@ -4,10 +4,11 @@
   "finding_id": "ANT-2026-NDBADAT0",
   "hash": "2915f7a37cf642bc1ec7f0b611650f9dad814a40feedb9c94596c549b1f3a52d0dc25b365f9373de1c97402e14a89d610e3d6a92d8ceb32558b788cac2c011ec",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
   "card": {
-    "stored_at": "cards/ANT-2026-NDBADAT0/card.html",
-    "sha256": "632359af4270a43c92462a957195888ec867702772ee564105e6a996d8147f9c",
-    "fetched_utc": "2026-11-10T21:06:50Z",
+    "stored_at": "cards/ANT-2026-NDBADAT0/card.T181907Z.html",
+    "sha256": "aff381c3d86d34b9f80d1d6c407a783e3586d7b1d0e2c8d8d80f64bb1a802d24",
+    "fetched_utc": "2026-12-13T18:19:07Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-NDBADAT0",
     "source": "fetched"
   },
@@ -15,19 +16,22 @@
     "rule": "R2",
     "algorithm": "SHA-3-512",
     "ledger_hash": "2915f7a37cf642bc1ec7f0b611650f9dad814a40feedb9c94596c549b1f3a52d0dc25b365f9373de1c97402e14a89d610e3d6a92d8ceb32558b788cac2c011ec",
-    "printed_hash": "2915f7a37cf642bc1ec7f0b611650f9dad814a40feedb9c94596c549b1f3a52d0dc25b365f9373de1c97402e14a89d610e3d6a92d8ceb32558b788cac2c011ec",
-    "extraction_method": "download_link_data_address",
-    "printed_hash_equals_ledger_hash": true,
-    "preimage_sha3_512": "2915f7a37cf642bc1ec7f0b611650f9dad814a40feedb9c94596c549b1f3a52d0dc25b365f9373de1c97402e14a89d610e3d6a92d8ceb32558b788cac2c011ec",
-    "canonical_rebuild_sha3_512": "2915f7a37cf642bc1ec7f0b611650f9dad814a40feedb9c94596c549b1f3a52d0dc25b365f9373de1c97402e14a89d610e3d6a92d8ceb32558b788cac2c011ec",
-    "raw_bytes_match": true,
-    "canonical_rebuild_match": true,
-    "outcome": "match"
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
   },
-  "hash_checked_at": "2026-11-10T21:06:50Z",
+  "hash_checked_at": "2026-12-13T18:19:07Z",
   "card_facts": {
-    "printed_hash": "2915f7a37cf642bc1ec7f0b611650f9dad814a40feedb9c94596c549b1f3a52d0dc25b365f9373de1c97402e14a89d610e3d6a92d8ceb32558b788cac2c011ec",
-    "committed_printed": "2026-02-26",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-05-28 09:00 UTC",
     "timeline": [
       {
@@ -74,9 +78,19 @@
     "outside_links": [
       "https://github.com/Sentinel-One/purple-mcp/releases/tag/v0.7.0"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash."
+  ],
+  "card_hints": {
+    "mentions_of_preimage": 0,
+    "data_addresses": 0,
+    "download_links": 0,
+    "visible_preimage_blocks": 0
+  },
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

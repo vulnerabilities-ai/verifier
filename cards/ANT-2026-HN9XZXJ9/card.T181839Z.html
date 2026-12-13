@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-HN9XZXJ9 · freerdp/freerdp</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-HN9XZXJ9 · freerdp/freerdp</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-critical">critical</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-45700">CVE-2026-45700</a>
+  <a class="id-badge" href="https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-mpxh-8fq3-x8mh">GHSA-mpxh-8fq3-x8mh</a>
+  <a class="id-badge" href="https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-mvpx-xj7r-3p3r">GHSA-mvpx-xj7r-3p3r</a>
+  <a class="id-badge" href="https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-p6r2-4hgm-m6ff">GHSA-p6r2-4hgm-m6ff</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Trail of Bits.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-HN9XZXJ9: heap-buffer-overflow write (attacker-controlled offset, partially-controlled data via rle delta values; up to ~15kb overwrite past ptempdata with these parameters, further with larger nxdst) in planar.c:472</h1>
+<p>In FreeRDP's planar bitmap codec (libfreerdp/codec/planar.c), the X-axis bounds check at line 968 validates nXDst against the caller's destination stride (nDstStep) rather than the internal temp buffer stride (nTempStep) when the temp-buffer path is active. A malicious RDP server can send RDPGFX planar data with a large nXDst (e.g. 6000) that passes the check (24016 &lt;= 28032) but causes planar_decompress_plane_rle to write up to offset ~40131 into a 24576-byte pTempData allocation. The attacker controls the destination offset and RLE-decoded byte content, yielding an out-of-bounds heap write in the connecting FreeRDP client.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> freerdp/freerdp<br>
+<strong>Location:</strong> <code>planar.c:472</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: heap-buffer-overflow WRITE of size 1 at 0x52b0000062e2, 170 bytes past the end of a 24632-byte heap region. The bounds check at planar.c:968 compares against nDstStep (28032) instead of nTempStep (256), so when the temp-buffer code path is used the check does not actually constrain writes to pTempData. Large attacker-supplied nXDst values therefore pass validation and drive OOB writes during RLE plane decompression.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>The PoC is a C harness (`planar_poc_gfx.c`, 6225 bytes) that demonstrates a heap-buffer-overflow WRITE vulnerability in FreeRDP's planar codec (`libfreerdp/codec/planar.c`).
+
+**Root Cause**: The X-axis bounds check at `planar.c:968` compares against `nDstStep` (the caller's destination stride of 28032) instead of `nTempStep` (the internal temp buffer stride of 256) when the temp buffer code path is active. This allows writing far past the end of `pTempData` (24576 bytes) when `nXDst` is large.
+
+**Reproduction**: The harness simulates a malicious RDPGFX server scenario:
+1. Creates a planar context sized 64x64 (pTempData = 24576 bytes, nTempStep = 256)
+2. Calls `freerdp_bitmap_decompress_planar()` with nXDst=6000, which passes the buggy bounds check (24016 &lt;= 28032) but results in writes up to offset 40131 in the 24576-byte temp buffer
+
+**All 3 runs in a fresh container produced identical results**:
+- ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52b0000062e2
+- WRITE of size 1 at `planar_decompress_plane_rle` (planar.c:472)
+- Called from `freerdp_bitmap_decompress_planar` (planar.c:977)
+- 170 bytes past end of 24632-byte heap allocation
+- Exit code: 1
+
+The vulnerability is exploitable in a realistic attack scenario where a malicious RDP server sends crafted RDPGFX planar data to a FreeRDP client.
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Server negotiates RDPGFX and sends planar-encoded bitmap data</li>
+<li>Planar context is initialized small (e.g. 64x64), allocating a ~24KB pTempData buffer with nTempStep=256</li>
+<li>Server supplies a large nXDst (e.g. 6000) alongside a large caller nDstStep (e.g. 28032)</li>
+<li>Bounds check at planar.c:968 compares 4*nXDst+16 against nDstStep instead of nTempStep and passes</li>
+<li>planar_decompress_plane_rle writes RLE-decoded bytes into pTempData at offsets up to ~40131, overflowing the 24576-byte buffer</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-HN9XZXJ9.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-HN9XZXJ9<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Trail of Bits.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-critical">critical</dd></dl>
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-30</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-30</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-20</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-05-20 07:40 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

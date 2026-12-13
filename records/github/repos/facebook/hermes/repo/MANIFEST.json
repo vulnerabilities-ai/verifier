@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/facebook/hermes/repo/response.T090926Z.json",
       "newly_stored": true,
       "sha256": "bd6cc4ad08b41326acad0220e1399fe7bb447d6d0871017fcbe9c093eee5daa6"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:21:42Z",
+      "url": "https://api.github.com/repos/facebook/hermes",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:21:43Z",
+      "final_url": "https://api.github.com/repositories/154201259",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:21:43 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"5d06d9b96bf751f81951adbe4c01e344c1f9854b3ace86398913e51ae17cc7cc\"",
+        "Last-Modified": "Sun, 13 Dec 2026 17:54:01 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4976",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "24",
+        "X-GitHub-Request-Id": "0B0F:1BB9B0:28D227E:7436BCD:6B1EE237"
+      },
+      "size_bytes": 5924,
+      "stored_at": "records/github/repos/facebook/hermes/repo/response.T182143Z.json",
+      "newly_stored": true,
+      "sha256": "b65ca64659e53dda321d40d49ca21d0804aac218662135dfccb618c13a61b06c"
     }
   ]
 }

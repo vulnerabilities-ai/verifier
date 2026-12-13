@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-XGXD0ZVD · osgeo/gdal</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-XGXD0ZVD · osgeo/gdal</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-XGXD0ZVD: Heap-buffer-overflow in gpb.h:288</h1>
+<p>GDAL's OSM PBF parser reads a blob into a heap buffer (33 bytes in this reproducer) and walks it with protobuf-style helpers. When ReadOSMInfo encounters an unknown field tag it calls SkipUnknownField → SkipVarInt, which reads varint continuation bytes without a sufficient end-pointer check. A crafted OSM PBF file can place a truncated varint at the exact end of the blob, causing SkipVarInt to read one byte past the allocation. An attacker who can supply an OSM PBF file to a GDAL consumer can trigger a crash (under ASAN) or a benign 1-byte over-read in release builds.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> osgeo/gdal<br>
+<strong>Location:</strong> <code>gpb.h:288</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "READ of size 1 at 0x705ba424a0b1 ... located 0 bytes after 33-byte region". SkipVarInt at gpb.h:288 dereferences the next byte of a varint without confirming the pointer is still below pabyDataLimit; when the varint's high-bit continuation chain reaches the exact end of the blob buffer allocated in ReadBlob (osm_parser.cpp:1836), the next iteration reads one byte into the heap redzone.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 4293474245
+INFO: Loaded 1 modules   (1157955 inline 8-bit counters): 1157955 [0x5c3b756d9a60, 0x5c3b757f45a3), 
+INFO: Loaded 1 PC tables (1157955 PCs): 1157955 [0x5c3b757f45a8,0x5c3b7699f9d8), 
+/out/mitab_mif_fuzzer: Running 1 inputs 1 time(s) each.
+Running: /tmp/poc
+EXIT_CODE:1
+
+
+=== ASAN Report ===
+=================================================================
+==27==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x705ba424a0b1 at pc 0x5c3b6e622e16 bp 0x7ffc251f12d0 sp 0x7ffc251f12c8
+READ of size 1 at 0x705ba424a0b1 thread T0
+    #0 0x5c3b6e622e15 in SkipVarInt /src/gdal/ogr/ogrsf_frmts/osm/gpb.h:288:21
+    #1 0x5c3b6e622e15 in SkipUnknownField(int, unsigned char const*, unsigned char const*, int) /src/gdal/ogr/ogrsf_frmts/osm/gpb.h:376:9
+    #2 0x5c3b6fe44d15 in ReadOSMInfo(unsigned char const*, unsigned char const*, OSMInfo*, _OSMContext*) /src/gdal/ogr/ogrsf_frmts/osm/osm_parser.cpp:911:17
+    #3 0x5c3b6fe3acba in ReadNode(unsigned char const*, unsigned char const*, _OSMContext*) /src/gdal/ogr/ogrsf_frmts/osm/osm_parser.cpp:1046:22
+    #4 0x5c3b6fe38657 in ReadPrimitiveGroup /src/gdal/ogr/ogrsf_frmts/osm/osm_parser.cpp:1486:22
+    #5 0x5c3b6fe38657 in ReadPrimitiveBlock(unsigned char const*, unsigned char const*, _OSMContext*) /src/gdal/ogr/ogrsf_frmts/osm/osm_parser.cpp:1615:22
+    #6 0x5c3b6fe33a8a in ProcessSingleBlob /src/gdal/ogr/ogrsf_frmts/osm/osm_parser.cpp:1696:16
+    #7 0x5c3b6fe33a8a in ReadBlob(_OSMContext*, BlobType) /src/gdal/ogr/ogrsf_frmts/osm/osm_parser.cpp:1890:18
+    [... 30 more frames — full trace in crash.log]
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Construct an OSM PBF blob whose PrimitiveBlock contains a Node with an Info message ending in an unknown-tag varint field</li>
+<li>Truncate the varint so its continuation-bit byte lands on the final byte of the blob buffer</li>
+<li>Victim opens the file; ReadBlob allocates exactly blob-size bytes; ReadOSMInfo hits the unknown tag and calls SkipVarInt</li>
+<li>SkipVarInt reads one byte past the allocation</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-XGXD0ZVD.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-XGXD0ZVD<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/autotest/ogr/data/osm/poc_14532.osm.pbf b/autotest/ogr/data/osm/poc_14532.osm.pbf</span>
+<span class="diff-c">new file mode 100644</span>
+<span class="diff-h">index 000000000000..64b9f7723fb2</span>
+<span class="diff-c">Binary files /dev/null and b/autotest/ogr/data/osm/poc_14532.osm.pbf differ</span>
+<span class="diff-h">diff --git a/autotest/ogr/ogr_osm.py b/autotest/ogr/ogr_osm.py</span>
+<span class="diff-h">index fcd757c140c8..723e727a45cc 100755</span>
+<span class="diff-h">--- a/autotest/ogr/ogr_osm.py</span>
+<span class="diff-h">+++ b/autotest/ogr/ogr_osm.py</span>
+<span class="diff-h">@@ -955,3 +955,15 @@ def test_ogr_osm_parse_complex_multipolygon():</span>
+<span class="diff-c">         f,</span>
+<span class="diff-c">         &quot;MULTIPOLYGON (((0 10,0 11,1 11,1 10,0 10),(0.1 10.1,0.1 10.4,0.9 10.4,0.9 10.6,0.1 10.1),(0.1 10.6,0.1 10.9,0.9 10.9,0.9 10.6,0.1 10.6)))&quot;,</span>
+<span class="diff-c">     )</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+###############################################################################</span>
+<span class="diff-a">+# Test bugfix for https://github.com/OSGeo/gdal/issues/14532</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+def test_ogr_osm_parse_fix_gh14532():</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    ds = ogr.Open(&quot;data/osm/poc_14532.osm.pbf&quot;)</span>
+<span class="diff-a">+    for lyr in ds:</span>
+<span class="diff-a">+        for f in lyr:</span>
+<span class="diff-a">+            pass</span>
+<span class="diff-h">diff --git a/ogr/ogrsf_frmts/osm/osm_parser.cpp b/ogr/ogrsf_frmts/osm/osm_parser.cpp</span>
+<span class="diff-h">index 08d686471f8c..6e946ea4be6d 100644</span>
+<span class="diff-h">--- a/ogr/ogrsf_frmts/osm/osm_parser.cpp</span>
+<span class="diff-h">+++ b/ogr/ogrsf_frmts/osm/osm_parser.cpp</span>
+<span class="diff-h">@@ -1043,8 +1043,7 @@ static bool ReadNode(const GByte *pabyData, const GByte *pabyDataLimit,</span>
+<span class="diff-c">                 unsigned int nSize = 0;</span>
+<span class="diff-c">                 READ_SIZE(pabyData, pabyDataLimit, nSize);</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-                if (!ReadOSMInfo(pabyData, pabyDataLimit + nSize, &amp;sNode.sInfo,</span>
+<span class="diff-d">-                                 psCtxt))</span>
+<span class="diff-a">+                if (!ReadOSMInfo(pabyData, pabyDataLimit, &amp;sNode.sInfo, psCtxt))</span>
+<span class="diff-c">                     THROW_OSM_PARSING_EXCEPTION;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">                 pabyData += nSize;</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/OSGeo/gdal/commit/993ce15f943d68806e36176f8ddab26c649745ae" rel="noopener noreferrer">https://github.com/OSGeo/gdal/commit/993ce15f943d68806e36176f8ddab26c649745ae</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-11</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-05</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-08</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-07-08 23:31 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

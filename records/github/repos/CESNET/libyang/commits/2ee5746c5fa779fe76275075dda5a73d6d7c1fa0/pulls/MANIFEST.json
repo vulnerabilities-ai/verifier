@@ -69,6 +69,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:25:29Z",
+      "url": "https://api.github.com/repos/CESNET/libyang/commits/2ee5746c5fa779fe76275075dda5a73d6d7c1fa0/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:25:30Z",
+      "final_url": "https://api.github.com/repos/CESNET/libyang/commits/2ee5746c5fa779fe76275075dda5a73d6d7c1fa0/pulls",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:25:30 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"137203d58b72f58336953fea19b7ed58b96bee3ecdd9e86cac4f4c870c0e25e4\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4797",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "203",
+        "X-GitHub-Request-Id": "E06A:3D0AC7:272A8B9:6FDA75C:6B1EE31A"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

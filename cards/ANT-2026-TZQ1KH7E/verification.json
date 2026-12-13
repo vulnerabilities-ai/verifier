@@ -4,10 +4,11 @@
   "finding_id": "ANT-2026-TZQ1KH7E",
   "hash": "e0d7ff03175cfb6f262ec1ce13576b26ab2125bf68ff4ba73e0038c768ad2a44514bb277f85c8737968bf040c411a277752967b60dfd39ae451244fd83ed6ad4",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
   "card": {
-    "stored_at": "cards/ANT-2026-TZQ1KH7E/card.html",
-    "sha256": "1de54bdc014afac9f7244341d0875968d6e5bbd3ae42909e51bca192f66858f1",
-    "fetched_utc": "2026-11-10T21:07:36Z",
+    "stored_at": "cards/ANT-2026-TZQ1KH7E/card.T181953Z.html",
+    "sha256": "b2b6010d1111a18e9d6a13dd38f79d10bbed269acc04398c4ec024e0ff45e4d0",
+    "fetched_utc": "2026-12-13T18:19:53Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-TZQ1KH7E",
     "source": "fetched"
   },
@@ -15,19 +16,22 @@
     "rule": "R2",
     "algorithm": "SHA-3-512",
     "ledger_hash": "e0d7ff03175cfb6f262ec1ce13576b26ab2125bf68ff4ba73e0038c768ad2a44514bb277f85c8737968bf040c411a277752967b60dfd39ae451244fd83ed6ad4",
-    "printed_hash": "e0d7ff03175cfb6f262ec1ce13576b26ab2125bf68ff4ba73e0038c768ad2a44514bb277f85c8737968bf040c411a277752967b60dfd39ae451244fd83ed6ad4",
-    "extraction_method": "download_link_data_address",
-    "printed_hash_equals_ledger_hash": true,
-    "preimage_sha3_512": "e0d7ff03175cfb6f262ec1ce13576b26ab2125bf68ff4ba73e0038c768ad2a44514bb277f85c8737968bf040c411a277752967b60dfd39ae451244fd83ed6ad4",
-    "canonical_rebuild_sha3_512": "e0d7ff03175cfb6f262ec1ce13576b26ab2125bf68ff4ba73e0038c768ad2a44514bb277f85c8737968bf040c411a277752967b60dfd39ae451244fd83ed6ad4",
-    "raw_bytes_match": true,
-    "canonical_rebuild_match": true,
-    "outcome": "match"
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
   },
-  "hash_checked_at": "2026-11-10T21:07:36Z",
+  "hash_checked_at": "2026-12-13T18:19:53Z",
   "card_facts": {
-    "printed_hash": "e0d7ff03175cfb6f262ec1ce13576b26ab2125bf68ff4ba73e0038c768ad2a44514bb277f85c8737968bf040c411a277752967b60dfd39ae451244fd83ed6ad4",
-    "committed_printed": "2026-05-07 07:01 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-05-20 07:40 UTC",
     "timeline": [
       {
@@ -81,11 +85,20 @@
       "https://github.com/advisories/GHSA-v7jp-vmx6-5429",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-41401"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
   "notes": [
-    "The card's 'Patch released' date (2026-03-26) is earlier than its 'Discovered or logged' date (2026-03-29)."
+    "The card's 'Patch released' date (2026-03-26) is earlier than its 'Discovered or logged' date (2026-03-29).",
+    "Parts not found on the card: provenance hash."
   ],
+  "card_hints": {
+    "mentions_of_preimage": 0,
+    "data_addresses": 0,
+    "download_links": 0,
+    "visible_preimage_blocks": 0
+  },
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

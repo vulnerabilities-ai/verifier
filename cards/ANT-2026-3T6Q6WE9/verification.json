@@ -4,10 +4,11 @@
   "finding_id": "ANT-2026-3T6Q6WE9",
   "hash": "03a3494a051fb870e1c4e9308bbc8f12aa9e012449d4e3ab1eeb4d80cc1ed9a95a79f5d291d26ebe3b0f6b56dd40a4d65758c35da8fef2853bf57343077022cd",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
   "card": {
-    "stored_at": "cards/ANT-2026-3T6Q6WE9/card.html",
-    "sha256": "a38634574d7f13f33f8264d3a6f40e09a9f57616a9d831f320ce48acc8b4cb45",
-    "fetched_utc": "2026-11-10T21:04:45Z",
+    "stored_at": "cards/ANT-2026-3T6Q6WE9/card.T181702Z.html",
+    "sha256": "bd8220a60c5caf9068eb2ab78265e50d48df2badf622d5a56d5774edc7696b1c",
+    "fetched_utc": "2026-12-13T18:17:02Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-3T6Q6WE9",
     "source": "fetched"
   },
@@ -15,19 +16,22 @@
     "rule": "R2",
     "algorithm": "SHA-3-512",
     "ledger_hash": "03a3494a051fb870e1c4e9308bbc8f12aa9e012449d4e3ab1eeb4d80cc1ed9a95a79f5d291d26ebe3b0f6b56dd40a4d65758c35da8fef2853bf57343077022cd",
-    "printed_hash": "03a3494a051fb870e1c4e9308bbc8f12aa9e012449d4e3ab1eeb4d80cc1ed9a95a79f5d291d26ebe3b0f6b56dd40a4d65758c35da8fef2853bf57343077022cd",
-    "extraction_method": "download_link_data_address",
-    "printed_hash_equals_ledger_hash": true,
-    "preimage_sha3_512": "03a3494a051fb870e1c4e9308bbc8f12aa9e012449d4e3ab1eeb4d80cc1ed9a95a79f5d291d26ebe3b0f6b56dd40a4d65758c35da8fef2853bf57343077022cd",
-    "canonical_rebuild_sha3_512": "03a3494a051fb870e1c4e9308bbc8f12aa9e012449d4e3ab1eeb4d80cc1ed9a95a79f5d291d26ebe3b0f6b56dd40a4d65758c35da8fef2853bf57343077022cd",
-    "raw_bytes_match": true,
-    "canonical_rebuild_match": true,
-    "outcome": "match"
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
   },
-  "hash_checked_at": "2026-11-10T21:04:45Z",
+  "hash_checked_at": "2026-12-13T18:17:02Z",
   "card_facts": {
-    "printed_hash": "03a3494a051fb870e1c4e9308bbc8f12aa9e012449d4e3ab1eeb4d80cc1ed9a95a79f5d291d26ebe3b0f6b56dd40a4d65758c35da8fef2853bf57343077022cd",
-    "committed_printed": "2026-05-07 07:01 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 20:03 UTC",
     "timeline": [
       {
@@ -74,11 +78,20 @@
     "outside_links": [
       "https://github.com/mpv-player/mpv/commit/e757931859c9e0df7910ef39c1125b191367e060"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
   "notes": [
-    "The card's 'Patch released' date (2026-03-23) is earlier than its 'Discovered or logged' date (2026-03-29)."
+    "The card's 'Patch released' date (2026-03-23) is earlier than its 'Discovered or logged' date (2026-03-29).",
+    "Parts not found on the card: provenance hash."
   ],
+  "card_hints": {
+    "mentions_of_preimage": 0,
+    "data_addresses": 0,
+    "download_links": 0,
+    "visible_preimage_blocks": 0
+  },
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

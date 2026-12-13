@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-7R9KHDAS · cloudflare/circl</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-7R9KHDAS · cloudflare/circl</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  authenticity-not-verified
+  <span class="sev-badge sev-critical">critical</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-7R9KHDAS: CIRCL sign/bls: universal signature forgery in KeyG2SigG1 via G1-infinity point</h1>
+<p>In the KeyG2SigG1 configuration of github.com/cloudflare/circl/sign/bls, bls.Verify and bls.VerifyAggregate decode the attacker-supplied signature into a G1 point without rejecting the identity. That point is fed, alongside the honest H(m), into ProdPairFrac, whose batch-affinization helper (affinize) has no z=0 handling: one identity input zeroes the running z-product, Fp.Inv(0) silently returns 0, and every G1 input — including H(m) — is mapped to the off-curve point (0,0,1). The Miller loop on such points produces values confined to Fp2, and the final exponentiation sends any nonzero Fp2 element to 1, so the pairing-product check passes. The attacker therefore needs only the constant 0xC0 || 0x00×47 to forge single or aggregate signatures over arbitrary messages and honest keys.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> cloudflare/circl<br>
+<strong>Location:</strong> <code>sign/bls/bls.go:301-306, 363-432; root cause in ecc/bls12381/g1.go:401-425 (affinize)</code>  </p>
+<h2>Technical Details</h2>
+<p>Verify validates the public key but never checks that the decoded signature point is non-identity; affinize (g1.go:401-425) then batch-inverts z-coordinates with no zero guard, and ff.Fp.Inv computes x^(p-2) so Inv(0)=0, collapsing all affinized outputs to (0,0,1). With every G1 input degenerate, the Miller-loop line values lose their w-terms, the accumulator stays in Fp2, and EasyExponentiation's (p^6-1)(p^2+1) exponent annihilates any nonzero Fp2 element to the GT identity, making res.IsIdentity() true.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Construct sig = 0xC0 followed by 47 zero bytes (compressed G1 point-at-infinity).</li>
+<li>Submit sig alongside any chosen message to a verifier using bls.Verify[bls.KeyG2SigG1] with the victim's genuine public key.</li>
+<li>Verifier decodes sig to the G1 identity, affinize zeroes all G1 inputs, pairing product evaluates to GT identity, Verify returns true.</li>
+<li>For aggregates, submit the same 48-byte constant as aggSig with any list of (pk_i, m_i); VerifyAggregate returns true.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>In sign/bls/bls.go, after SetBytes on the signature in both Verify and VerifyAggregate, reject the point if it is the identity (mirroring pub.Validate()). Additionally harden ecc/bls12381/g1.go affinize to skip z=0 entries (emitting the canonical identity) or fall back to per-point toAffine when the batch z-product is zero, so other ProdPair/ProdPairFrac callers are protected.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-7R9KHDAS.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-7R9KHDAS<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/sign/bls/bls.go b/sign/bls/bls.go</span>
+<span class="diff-h">index 4b64fa93a..7f7b80745 100644</span>
+<span class="diff-h">--- a/sign/bls/bls.go</span>
+<span class="diff-h">+++ b/sign/bls/bls.go</span>
+<span class="diff-h">@@ -41,6 +41,7 @@ import (</span>
+<span class="diff-c"> var (</span>
+<span class="diff-c"> 	ErrInvalid    = errors.New(&quot;bls: invalid BLS instance&quot;)</span>
+<span class="diff-c"> 	ErrInvalidKey = errors.New(&quot;bls: invalid key&quot;)</span>
+<span class="diff-a">+	ErrInvalidSig = errors.New(&quot;bls: invalid signature&quot;)</span>
+<span class="diff-c"> 	ErrKeyGen     = errors.New(&quot;bls: too many unsuccessful key generation tries&quot;)</span>
+<span class="diff-c"> 	ErrShortIKM   = errors.New(&quot;bls: IKM material shorter than 32 bytes&quot;)</span>
+<span class="diff-c"> 	ErrAggregate  = errors.New(&quot;bls: error while aggregating signatures&quot;)</span>
+<span class="diff-h">@@ -64,8 +65,31 @@ type (</span>
+<span class="diff-c"> 	KeyG2SigG1 = G2</span>
+<span class="diff-c"> )</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-func (f *G1) setBytes(b []byte) error { return f.g.SetBytes(b) }</span>
+<span class="diff-d">-func (f *G2) setBytes(b []byte) error { return f.g.SetBytes(b) }</span>
+<span class="diff-a">+func (f *G1) setBytes(b []byte) error {</span>
+<span class="diff-a">+	err := f.g.SetBytes(b)</span>
+<span class="diff-a">+	if err != nil {</span>
+<span class="diff-a">+		return err</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	if f.g.IsIdentity() {</span>
+<span class="diff-a">+		return ErrInvalidSig</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	return nil</span>
+<span class="diff-a">+}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+func (f *G2) setBytes(b []byte) error {</span>
+<span class="diff-a">+	err := f.g.SetBytes(b)</span>
+<span class="diff-a">+	if err != nil {</span>
+<span class="diff-a">+		return err</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	if f.g.IsIdentity() {</span>
+<span class="diff-a">+		return ErrInvalidSig</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	return nil</span>
+<span class="diff-a">+}</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> func (f *G1) hash(msg []byte) { f.g.Hash(msg, []byte(dstG1)) }</span>
+<span class="diff-c"> func (f *G2) hash(msg []byte) { f.g.Hash(msg, []byte(dstG2)) }</span>
+<span class="diff-h">@@ -331,24 +355,26 @@ func Aggregate[K KeyGroup](k K, sigs []Signature) (Signature, error) {</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	switch any(k).(type) {</span>
+<span class="diff-c"> 	case G1:</span>
+<span class="diff-d">-		var P, Q GG.G2</span>
+<span class="diff-a">+		var P GG.G2</span>
+<span class="diff-a">+		var Q G2</span>
+<span class="diff-c"> 		P.SetIdentity()</span>
+<span class="diff-c"> 		for _, sig := range sigs {</span>
+<span class="diff-d">-			if err := Q.SetBytes(sig); err != nil {</span>
+<span class="diff-a">+			if err := Q.setBytes(sig); err != nil {</span>
+<span class="diff-c"> 				return nil, err</span>
+<span class="diff-c"> 			}</span>
+<span class="diff-d">-			P.Add(&amp;P, &amp;Q)</span>
+<span class="diff-a">+			P.Add(&amp;P, &amp;Q.g)</span>
+<span class="diff-c"> 		}</span>
+<span class="diff-c"> 		return P.BytesCompressed(), nil</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	case G2:</span>
+<span class="diff-d">-		var P, Q GG.G1</span>
+<span class="diff-a">+		var P GG.G1</span>
+<span class="diff-a">+		var Q G1</span>
+<span class="diff-c"> 		P.SetIdentity()</span>
+<span class="diff-c"> 		for _, sig := range sigs {</span>
+<span class="diff-d">-			if err := Q.SetBytes(sig); err != nil {</span>
+<span class="diff-a">+			if err := Q.setBytes(sig); err != nil {</span>
+<span class="diff-c"> 				return nil, err</span>
+<span class="diff-c"> 			}</span>
+<span class="diff-d">-			P.Add(&amp;P, &amp;Q)</span>
+<span class="diff-a">+			P.Add(&amp;P, &amp;Q.g)</span>
+<span class="diff-c"> 		}</span>
+<span class="diff-c"> 		return P.BytesCompressed(), nil</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -404,7 +430,7 @@ func VerifyAggregate[K KeyGroup](pubs []*PublicKey[K], msgs [][]byte, aggSig Sig</span>
+<span class="diff-c"> 		}</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 		err := listG2[n].SetBytes(aggSig)</span>
+<span class="diff-d">-		if err != nil {</span>
+<span class="diff-a">+		if err != nil || listG2[n].IsIdentity() {</span>
+<span class="diff-c"> 			return false</span>
+<span class="diff-c"> 		}</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -419,7 +445,7 @@ func VerifyAggregate[K KeyGroup](pubs []*PublicKey[K], msgs [][]byte, aggSig Sig</span>
+<span class="diff-c"> 		}</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 		err := listG1[n].SetBytes(aggSig)</span>
+<span class="diff-d">-		if err != nil {</span>
+<span class="diff-a">+		if err != nil || listG1[n].IsIdentity() {</span>
+<span class="diff-c"> 			return false</span>
+<span class="diff-c"> 		}</span>
+<span class="diff-c"> </span>
+<span class="diff-h">diff --git a/sign/bls/bls_test.go b/sign/bls/bls_test.go</span>
+<span class="diff-h">index c4dd2b714..346ea0467 100644</span>
+<span class="diff-h">--- a/sign/bls/bls_test.go</span>
+<span class="diff-h">+++ b/sign/bls/bls_test.go</span>
+<span class="diff-h">@@ -103,9 +103,14 @@ func testErrors[K bls.KeyGroup](t *testing.T) {</span>
+<span class="diff-c"> 	// Bad public key</span>
+<span class="diff-c"> 	msg := []byte(&quot;hello&quot;)</span>
+<span class="diff-c"> 	sig := bls.Sign[K](priv, msg)</span>
+<span class="diff-d">-	pub = new(bls.PublicKey[K])</span>
+<span class="diff-d">-	test.CheckOk(pub.Validate() == false, &quot;should fail: bad public key&quot;, t)</span>
+<span class="diff-d">-	test.CheckOk(bls.Verify(pub, msg, sig) == false, &quot;should fail: bad signature&quot;, t)</span>
+<span class="diff-a">+	badPub := new(bls.PublicKey[K])</span>
+<span class="diff-a">+	test.CheckOk(badPub.Validate() == false, &quot;should fail: bad public key&quot;, t)</span>
+<span class="diff-a">+	test.CheckOk(bls.Verify(badPub, msg, sig) == false, &quot;should fail: bad public key&quot;, t)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	// Bad Signature equal to G.Identity</span>
+<span class="diff-a">+	badSig := make(bls.Signature, len(sig))</span>
+<span class="diff-a">+	badSig[0] = 0xC0</span>
+<span class="diff-a">+	test.CheckOk(bls.Verify(pub, msg, badSig) == false, &quot;should fail: bad signature&quot;, t)</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	// Bad private key</span>
+<span class="diff-c"> 	priv = new(bls.PrivateKey[K])</span>
+<span class="diff-h">@@ -121,11 +126,18 @@ func testErrors[K bls.KeyGroup](t *testing.T) {</span>
+<span class="diff-c"> 	_, err = bls.Aggregate[K](*new(K), nil)</span>
+<span class="diff-c"> 	test.CheckIsErr(t, err, &quot;should fail: empty signatures&quot;)</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+	// Aggregate badSig</span>
+<span class="diff-a">+	_, err = bls.Aggregate[K](*new(K), []bls.Signature{sig, badSig})</span>
+<span class="diff-a">+	test.CheckIsErr(t, err, &quot;should fail: bad signature&quot;)</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> 	// VerifyAggregate nil</span>
+<span class="diff-c"> 	test.CheckOk(bls.VerifyAggregate([]*bls.PublicKey[K]{}, nil, nil) == false, &quot;should fail: empty keys&quot;, t)</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	// VerifyAggregate empty signature</span>
+<span class="diff-c"> 	test.CheckOk(bls.VerifyAggregate([]*bls.PublicKey[K]{pub}, [][]byte{msg}, nil) == false, &quot;should fail: empty signature&quot;, t)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	// VerifyAggregate bad aggregate signature</span>
+<span class="diff-a">+	test.CheckOk(bls.VerifyAggregate([]*bls.PublicKey[K]{pub}, [][]byte{msg}, badSig) == false, &quot;should fail: bad signature&quot;, t)</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> func testAggregation[K bls.KeyGroup](t *testing.T) {</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/cloudflare/circl/commit/846a67b9095e080facca2445176da3d086b027d8" rel="noopener noreferrer">https://github.com/cloudflare/circl/commit/846a67b9095e080facca2445176da3d086b027d8</a></p>
+
+<div class="marker">ADVISORY</div>
+<p class="kicker"><a href="https://github.com/cloudflare/circl/commit/846a67b9095e" rel="noopener noreferrer">https://github.com/cloudflare/circl/commit/846a67b9095e</a></p>
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-17</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-17</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-17</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-22</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 00:36 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-69D8H6RP · tryghost/ghost</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-69D8H6RP · tryghost/ghost</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  query-injection
+  <span class="sev-badge sev-critical">critical</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-26980">CVE-2026-26980</a>
+  <a class="id-badge" href="https://github.com/advisories/GHSA-w52v-v783-gw97">GHSA-w52v-v783-gw97</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-critical">critical</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-69D8H6RP: Critical Vulnerability (CVSS 9.1) : SQLi from unauthenticated user; arbitrary DB reads</h1>
+<p>Ghost's Content API input serializer (slugFilterOrder in slug-filter-order.js) builds a raw SQL ORDER BY clause using string template literals containing the unsanitized <code>filter</code> query parameter. An attacker with only the public Content API key — which is embedded in the site's HTML as <code>data-key</code> — can craft a <code>filter=...slug:[...]</code> value on the /ghost/api/content/tags/ endpoint that injects arbitrary SQL. Using a boolean/error-based oracle (json(char(123)) on SQLite, SLEEP on MySQL), the attacker can exfiltrate arbitrary database rows bit-by-bit with no authentication. A working PoC extracts the admin email, bcrypt password hash, and Admin API secret in ~2600 requests; the leaked Admin API secret then grants full administrative control (create admin users, upload themes, manage all content).</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> tryghost/ghost<br>
+<strong>Version:</strong> Ghost 6.x through 6.18.2 (latest)<br>
+<strong>Location:</strong> <code>core/server/api/endpoints/utils/serializers/input/utils/slug-filter-order.js (slugFilterOrder)</code>  </p>
+<h2>Technical Details</h2>
+<p>slugFilterOrder takes the <code>filter</code> query parameter from the request and concatenates it into a raw SQL ORDER BY clause via a JavaScript template literal without escaping or parameterization. Because the Content API tags route is reachable with only the publicly-exposed Content API key, any remote visitor can inject SQL subexpressions into the ORDER BY. The PoC uses a CASE expression whose ELSE branch evaluates json('{') — malformed JSON that raises SQLITE_ERROR — turning the endpoint into a boolean oracle for arbitrary subqueries against the users and api_keys tables.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Load the Ghost front-end and extract the Content API key from the <code>data-key</code> attribute in the page source.</li>
+<li>Call /ghost/api/content/tags/?key=KEY&amp;fields=id,slug&amp;limit=1 to obtain a valid tag ID.</li>
+<li>Request /ghost/api/content/tags/?key=KEY&amp;filter=id:TAG_ID,slug:[' OR (SELECT CASE WHEN () THEN 1 ELSE json(char(123)) END) &gt; 0 OR slug=']&amp;limit=all — a TRUE condition returns tag JSON, a FALSE condition returns a SQLITE_ERROR BadRequestError.</li>
+<li>Iterate the boolean oracle over subqueries (e.g. SELECT email/password FROM users, SELECT secret FROM api_keys) to extract values character-by-character; on MySQL substitute a time-based distinguisher such as SLEEP().</li>
+<li>Use the recovered Admin API secret to authenticate to the Admin API and create admin users / upload themes.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-69D8H6RP.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-69D8H6RP<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/ghost/core/core/server/api/endpoints/utils/serializers/input/utils/slug-filter-order.js b/ghost/core/core/server/api/endpoints/utils/serializers/input/utils/slug-filter-order.js</span>
+<span class="diff-h">index 93a900d8e06..94f92ce1227 100644</span>
+<span class="diff-h">--- a/ghost/core/core/server/api/endpoints/utils/serializers/input/utils/slug-filter-order.js</span>
+<span class="diff-h">+++ b/ghost/core/core/server/api/endpoints/utils/serializers/input/utils/slug-filter-order.js</span>
+<span class="diff-h">@@ -3,15 +3,18 @@ const slugFilterOrder = (table, filter) =&gt; {</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     if (orderMatch) {</span>
+<span class="diff-c">         let orderSlugs = orderMatch[1].split(&#x27;,&#x27;);</span>
+<span class="diff-d">-        let order = &#x27;CASE &#x27;;</span>
+<span class="diff-a">+        let caseParts = [];</span>
+<span class="diff-a">+        let bindings = [];</span>
+<span class="diff-c"> </span>
+<span class="diff-c">         orderSlugs.forEach((slug, index) =&gt; {</span>
+<span class="diff-d">-            order += `WHEN \`${table}\`.\`slug\` = &#x27;${slug}&#x27; THEN ${index} `;</span>
+<span class="diff-a">+            caseParts.push(`WHEN \`${table}\`.\`slug\` = ? THEN ?`);</span>
+<span class="diff-a">+            bindings.push(slug.trim(), index);</span>
+<span class="diff-c">         });</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-        order += &#x27;END ASC&#x27;;</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-        return order;</span>
+<span class="diff-a">+        return {</span>
+<span class="diff-a">+            sql: `CASE ${caseParts.join(&#x27; &#x27;)} END ASC`,</span>
+<span class="diff-a">+            bindings</span>
+<span class="diff-a">+        };</span>
+<span class="diff-c">     }</span>
+<span class="diff-c"> };</span>
+<span class="diff-c"> </span>
+<span class="diff-h">diff --git a/ghost/core/core/server/models/base/plugins/crud.js b/ghost/core/core/server/models/base/plugins/crud.js</span>
+<span class="diff-h">index be67979ff26..2eb6045a6d6 100644</span>
+<span class="diff-h">--- a/ghost/core/core/server/models/base/plugins/crud.js</span>
+<span class="diff-h">+++ b/ghost/core/core/server/models/base/plugins/crud.js</span>
+<span class="diff-h">@@ -101,7 +101,12 @@ module.exports = function (Bookshelf) {</span>
+<span class="diff-c">                 options.order = order;</span>
+<span class="diff-c">                 options.eagerLoad = eagerLoad;</span>
+<span class="diff-c">             } else if (options.autoOrder) {</span>
+<span class="diff-d">-                options.orderRaw = options.autoOrder;</span>
+<span class="diff-a">+                if (typeof options.autoOrder === &#x27;object&#x27;) {</span>
+<span class="diff-a">+                    options.orderRaw = options.autoOrder.sql;</span>
+<span class="diff-a">+                    options.orderRawBindings = options.autoOrder.bindings;</span>
+<span class="diff-a">+                } else {</span>
+<span class="diff-a">+                    options.orderRaw = options.autoOrder;</span>
+<span class="diff-a">+                }</span>
+<span class="diff-c">             } else if (this.orderDefaultRaw) {</span>
+<span class="diff-c">                 options.orderRaw = this.orderDefaultRaw(options);</span>
+<span class="diff-c">             } else if (this.orderDefaultOptions) {</span>
+<span class="diff-h">diff --git a/ghost/core/package.json b/ghost/core/package.json</span>
+<span class="diff-h">index dbcdb2e0cef..7369bffd63f 100644</span>
+<span class="diff-h">--- a/ghost/core/package.json</span>
+<span class="diff-h">+++ b/ghost/core/package.json</span>
+<span class="diff-h">@@ -72,7 +72,7 @@</span>
+<span class="diff-c">     &quot;@tryghost/adapter-base-cache&quot;: &quot;0.1.17&quot;,</span>
+<span class="diff-c">     &quot;@tryghost/admin-api-schema&quot;: &quot;4.5.10&quot;,</span>
+<span class="diff-c">     &quot;@tryghost/api-framework&quot;: &quot;1.0.3&quot;,</span>
+<span class="diff-d">-    &quot;@tryghost/bookshelf-plugins&quot;: &quot;0.6.27&quot;,</span>
+<span class="diff-a">+    &quot;@tryghost/bookshelf-plugins&quot;: &quot;0.6.29&quot;,</span>
+<span class="diff-c">     &quot;@tryghost/color-utils&quot;: &quot;0.2.10&quot;,</span>
+<span class="diff-c">     &quot;@tryghost/config-url-helpers&quot;: &quot;1.0.17&quot;,</span>
+<span class="diff-c">     &quot;@tryghost/custom-fonts&quot;: &quot;1.0.2&quot;,</span>
+<span class="diff-h">diff --git a/ghost/core/test/e2e-api/content/tags.test.js b/ghost/core/test/e2e-api/content/tags.test.js</span>
+<span class="diff-h">index 0547e221c7a..83e9ca2db44 100644</span>
+<span class="diff-h">--- a/ghost/core/test/e2e-api/content/tags.test.js</span>
+<span class="diff-h">+++ b/ghost/core/test/e2e-api/content/tags.test.js</span>
+<span class="diff-h">@@ -126,6 +126,20 @@ describe(&#x27;Tags Content API&#x27;, function () {</span>
+<span class="diff-c">         assert(getTag(&#x27;chorizo&#x27;).url.endsWith(&#x27;/tag/chorizo/&#x27;));</span>
+<span class="diff-c">     });</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+    it(&#x27;Can request tags with slug filter ordering&#x27;, async function () {</span>
+<span class="diff-a">+        const res = await request.get(localUtils.API.getApiQuery(`tags/?key=${validKey}&amp;filter=slug:[bacon,chorizo]`))</span>
+<span class="diff-a">+            .set(&#x27;Origin&#x27;, testUtils.API.getURL())</span>
+<span class="diff-a">+            .expect(&#x27;Content-Type&#x27;, /json/)</span>
+<span class="diff-a">+            .expect(&#x27;Cache-Control&#x27;, testUtils.cacheRules.public)</span>
+<span class="diff-a">+            .expect(200);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        const jsonResponse = res.body;</span>
+<span class="diff-a">+        assertExists(jsonResponse.tags);</span>
+<span class="diff-a">+        // Should return tags matching the slug filter, ordered by slug position</span>
+<span class="diff-a">+        assert.equal(jsonResponse.tags[0].slug, &#x27;bacon&#x27;);</span>
+<span class="diff-a">+        assert.equal(jsonResponse.tags[1].slug, &#x27;chorizo&#x27;);</span>
+<span class="diff-a">+    });</span>
+<span class="diff-a">+</span>
+<span class="diff-c">     it(&#x27;Can use single url field and have valid url fields&#x27;, async function () {</span>
+<span class="diff-c">         const res = await request.get(localUtils.API.getApiQuery(`tags/?key=${validKey}&amp;fields=url`))</span>
+<span class="diff-c">             .set(&#x27;Origin&#x27;, testUtils.API.getURL())</span>
+<span class="diff-h">diff --git a/ghost/core/test/unit/api/endpoints/utils/serializers/input/utils/slug-filter-order.test.js b/ghost/core/test/unit/api/endpoints/utils/serializers/input/utils/slug-filter-order.test.js</span>
+<span class="diff-c">new file mode 100644</span>
+<span class="diff-h">index 00000000000..2af9af7726b</span>
+<span class="diff-h">--- /dev/null</span>
+<span class="diff-h">+++ b/ghost/core/test/unit/api/endpoints/utils/serializers/input/utils/slug-filter-order.test.js</span>
+<span class="diff-h">@@ -0,0 +1,30 @@</span>
+<span class="diff-a">+const assert = require(&#x27;node:assert/strict&#x27;);</span>
+<span class="diff-a">+const slugFilterOrder = require(&#x27;../../../../../../../../core/server/api/endpoints/utils/serializers/input/utils/slug-filter-order&#x27;);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+describe(&#x27;Unit: endpoints/utils/serializers/input/utils/slug-filter-order&#x27;, function () {</span>
+<span class="diff-a">+    it(&#x27;returns parameterized sql and bindings for slug filter&#x27;, function () {</span>
+<span class="diff-a">+        const result = slugFilterOrder(&#x27;tags&#x27;, &#x27;slug:[kitchen-sink,bacon,chorizo]&#x27;);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        assert.equal(result.sql, &#x27;CASE WHEN `tags`.`slug` = ? THEN ? WHEN `tags`.`slug` = ? THEN ? WHEN `tags`.`slug` = ? THEN ? END ASC&#x27;);</span>
+<span class="diff-a">+        assert.deepEqual(result.bindings, [&#x27;kitchen-sink&#x27;, 0, &#x27;bacon&#x27;, 1, &#x27;chorizo&#x27;, 2]);</span>
+<span class="diff-a">+    });</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    it(&#x27;returns undefined when filter has no slug array&#x27;, function () {</span>
+<span class="diff-a">+        const result = slugFilterOrder(&#x27;tags&#x27;, &#x27;status:published&#x27;);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        assert.equal(result, undefined);</span>
+<span class="diff-a">+    });</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    it(&#x27;trims whitespace from slug values&#x27;, function () {</span>
+<span class="diff-a">+        const result = slugFilterOrder(&#x27;posts&#x27;, &#x27;slug:[ foo , bar ]&#x27;);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        assert.deepEqual(result.bindings, [&#x27;foo&#x27;, 0, &#x27;bar&#x27;, 1]);</span>
+<span class="diff-a">+    });</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    it(&#x27;handles single slug&#x27;, function () {</span>
+<span class="diff-a">+        const result = slugFilterOrder(&#x27;posts&#x27;, &#x27;slug:[only-one]&#x27;);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        assert.equal(result.sql, &#x27;CASE WHEN `posts`.`slug` = ? THEN ? END ASC&#x27;);</span>
+<span class="diff-a">+        assert.deepEqual(result.bindings, [&#x27;only-one&#x27;, 0]);</span>
+<span class="diff-a">+    });</span>
+<span class="diff-a">+});</span>
+<span class="diff-h">diff --git a/yarn.lock b/yarn.lock</span>
+<span class="diff-h">index 8c1fed2338a..7693d836a04 100644</span>
+<span class="diff-h">--- a/yarn.lock</span>
+<span class="diff-h">+++ b/yarn.lock</span>
+<span class="diff-h">@@ -8699,95 +8699,95 @@</span>
+<span class="diff-c">     json-stable-stringify &quot;1.3.0&quot;</span>
+<span class="diff-c">     lodash &quot;4.17.23&quot;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-&quot;@tryghost/bookshelf-collision@^0.1.48&quot;:</span>
+<span class="diff-d">-  version &quot;0.1.48&quot;</span>
+<span class="diff-d">-  resolved &quot;https://registry.yarnpkg.com/@tryghost/bookshelf-collision/-/bookshelf-collision-0.1.48.tgz#3490c7ac46959e43571b402f3b75aa3b1e7d608b&quot;</span>
+<span class="diff-d">-  integrity sha512-JaOVHE8JJ3aVzCba55erGxNqyC9MHUnJhxPgn/XOb64JYcfU1tR+5VvPfxvQTBy9bIjhmVeedlp1CWdWzpCUxw==</span>
+<span class="diff-a">+&quot;@tryghost/bookshelf-collision@^0.1.49&quot;:</span>
+<span class="diff-a">+  version &quot;0.1.49&quot;</span>
+<span class="diff-a">+  resolved &quot;https://registry.yarnpkg.com/@tryghost/bookshelf-collision/-/bookshelf-collision-0.1.49.tgz#f3e15954446d89ae867e40a1bb488be1d7c65d38&quot;</span>
+<span class="diff-a">+  integrity sha512-WW2+Uk6h7nEL5cW2BOaoDMLZeWuur+PEXV726JpH4vQK9D7UQcHwRQW7CBu+NW6tMbjWkhPPp4q0lBKdoosusQ==</span>
+<span class="diff-c">   dependencies:</span>
+<span class="diff-d">-    &quot;@tryghost/errors&quot; &quot;^1.3.8&quot;</span>
+<span class="diff-a">+    &quot;@tryghost/errors&quot; &quot;^1.3.9&quot;</span>
+<span class="diff-c">     lodash &quot;^4.17.21&quot;</span>
+<span class="diff-c">     moment-timezone &quot;^0.5.33&quot;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-&quot;@tryghost/bookshelf-custom-query@^0.1.30&quot;:</span>
+<span class="diff-d">-  version &quot;0.1.30&quot;</span>
+<span class="diff-d">-  resolved &quot;https://registry.yarnpkg.com/@tryghost/bookshelf-custom-query/-/bookshelf-custom-query-0.1.30.tgz#178cd56db9a86ae20bef3029bdfd229c3f7b7ba2&quot;</span>
+<span class="diff-d">-  integrity sha512-OTExkXpRZ26JXMBNUV9A0MNtQpx3wZvohaAKk/hA8NtjwjX82IXOfG/L78Dex/iolewBZhSKjpC33vnFKvChmA==</span>
+<span class="diff-a">+&quot;@tryghost/bookshelf-custom-query@^0.1.31&quot;:</span>
+<span class="diff-a">+  version &quot;0.1.31&quot;</span>
+<span class="diff-a">+  resolved &quot;https://registry.yarnpkg.com/@tryghost/bookshelf-custom-query/-/bookshelf-custom-query-0.1.31.tgz#9bea3f73168224a42f2bf312ce3e939977ed2085&quot;</span>
+<span class="diff-a">+  integrity sha512-HZs/WnNQpKLG+nkBSbe+wsi1WP+jq56wiIZCnbWTfX3xKFqLh+QRtkmgvJCpyd9iEgexWzodmyIZY3th3sv6wA==</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-&quot;@tryghost/bookshelf-eager-load@^0.1.34&quot;:</span>
+<span class="diff-d">-  version &quot;0.1.34&quot;</span>
+<span class="diff-d">-  resolved &quot;https://registry.yarnpkg.com/@tryghost/bookshelf-eager-load/-/bookshelf-eager-load-0.1.34.tgz#894756cc8a5d7f4d5ef89717947adaddcd6e20c9&quot;</span>
+<span class="diff-d">-  integrity sha512-u7DSnnA+2MBc27B/EiyHx2t2tSQPFCsUHv45A95r/ETRvERZUySb5fKAb9PJlmvpD+qQ3SV7EsW3cERhIBUU6A==</span>
+<span class="diff-a">+&quot;@tryghost/bookshelf-eager-load@^0.1.35&quot;:</span>
+<span class="diff-a">+  version &quot;0.1.35&quot;</span>
+<span class="diff-a">+  resolved &quot;https://registry.yarnpkg.com/@tryghost/bookshelf-eager-load/-/bookshelf-eager-load-0.1.35.tgz#b04e21e94ae9b24fde35194662f8f5d412f2c06a&quot;</span>
+<span class="diff-a">+  integrity sha512-8BkBxnETuoVoK48rlCdlCL0upTWwc1Ku21Wjfafor6kJDOO9DxsLDi/e0fNQxMTqgH0aWdWYDeyNAjHJgiNJJQ==</span>
+<span class="diff-c">   dependencies:</span>
+<span class="diff-d">-    &quot;@tryghost/debug&quot; &quot;^0.1.35&quot;</span>
+<span class="diff-a">+    &quot;@tryghost/debug&quot; &quot;^0.1.36&quot;</span>
+<span class="diff-c">     lodash &quot;^4.17.21&quot;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-&quot;@tryghost/bookshelf-filter@^0.5.23&quot;:</span>
+<span class="diff-d">-  version &quot;0.5.23&quot;</span>
+<span class="diff-d">-  resolved &quot;https://registry.yarnpkg.com/@tryghost/bookshelf-filter/-/bookshelf-filter-0.5.23.tgz#95a77343cb19c4b</span>
+<span class="diff-c">… (truncated)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/TryGhost/Ghost/commit/30868d632b2252b638bc8a4c8ebf73964592ed91" rel="noopener noreferrer">https://github.com/TryGhost/Ghost/commit/30868d632b2252b638bc8a4c8ebf73964592ed91</a></p>
+
+<div class="marker">ADVISORY</div>
+<p class="kicker"><a href="https://github.com/TryGhost/Ghost/security/advisories/GHSA-w52v-v783-gw97" rel="noopener noreferrer">https://github.com/TryGhost/Ghost/security/advisories/GHSA-w52v-v783-gw97</a></p>
+
+<div class="marker">DUPLICATES</div>
+<p class="section-intro">The following finding was found to be a duplicate of this one after publication; this card carries the shared disclosure record. Each original entry remains in the ledger.</p>
+<p class="kicker"><a href="ANT-2026-H5T8XKWR.html">ANT-2026-H5T8XKWR</a></p>
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-02-15</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-02-15</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-02-15</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-02-16</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-03</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-06-03 00:00 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/postgres/postgres/repo/response.T090952Z.json",
       "newly_stored": true,
       "sha256": "1560640a389a9d49bad3f3260a7f5053ffc29e527839be8e2e1eb55d63e3a43c"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:22:08Z",
+      "url": "https://api.github.com/repos/postgres/postgres",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:22:09Z",
+      "final_url": "https://api.github.com/repos/postgres/postgres",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:22:09 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"7fb3e402a2b0f1f5eb090b960969813683690b270c4f6dced9d811d622c83f8e\"",
+        "Last-Modified": "Sun, 13 Dec 2026 18:01:21 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4950",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "50",
+        "X-GitHub-Request-Id": "70F0:169CA2:2B3E8A:7A074A:6B1EE251"
+      },
+      "size_bytes": 6421,
+      "stored_at": "records/github/repos/postgres/postgres/repo/response.T182209Z.json",
+      "newly_stored": true,
+      "sha256": "68d01c37d46c30d20941c2cafe3665139dfa7644627f2dde6872434f3e37596a"
     }
   ]
 }

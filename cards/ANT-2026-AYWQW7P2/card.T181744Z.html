@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-AYWQW7P2 · openssl/openssl</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-AYWQW7P2 · openssl/openssl</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  use-after-free
+  <span class="sev-badge sev-critical">critical</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-45447">CVE-2026-45447</a>
+  <a class="id-badge" href="https://github.com/advisories/GHSA-f684-cpcq-j565">GHSA-f684-cpcq-j565</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-critical">critical</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Calif.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-AYWQW7P2: PKCS7_verify frees caller-owned <code>indata</code> BIO when <code>digestAlgorithms</code> SET is empty</h1>
+<p>In PKCS7_dataInit(), when the attacker-supplied SignedData has an empty md_algs SET (DER <code>31 00</code>), no BIO_f_md filter chain is built and the caller's indata BIO pointer is returned verbatim instead of a library-owned chain. PKCS7_verify()'s unconditional cleanup then calls BIO_free_all() on that pointer, freeing caller-owned memory. Any consumer following the documented SMIME_read_PKCS7 → PKCS7_verify → BIO_free(indata) pattern (including apps/smime.c) then performs a second BIO_free on the freed 128-byte struct bio_st. The second free writes to offset +88 (refcount decrement) and, if the chunk has been reclaimed with suitable contents, dereferences a vtable pointer at offset +8 for an attacker-influenced indirect call. The trigger is valid DER and reachable via an ordinary S/MIME email with a CA-issued certificate.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> openssl/openssl<br>
+<strong>Location:</strong> <code>crypto/pkcs7/pk7_smime.c:349-356 (sink); crypto/pkcs7/pk7_doit.c:304-306,403-406 (root cause)</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: heap-use-after-free, WRITE of size 4 at freed heap address in CRYPTO_DOWN_REF. The empty-SET case leaves <code>out == NULL</code> in PKCS7_dataInit so it returns <code>out = bio</code> (the caller's pointer) directly; PKCS7_verify's cleanup assumes p7bio has a library-owned head and calls BIO_free_all(p7bio), freeing the caller's BIO. The caller's subsequent BIO_free(indata) then atomically decrements <code>a-&gt;references</code> at +88 in freed memory and, if ret hits 0, calls <code>a-&gt;method-&gt;destroy(a)</code> through a function pointer read from offset +8 of the reclaimed chunk.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>==NNN==ERROR: AddressSanitizer: heap-use-after-free on address 0x... at pc ...
+WRITE of size 4 at 0x... thread T0
+    #0 ... in CRYPTO_DOWN_REF include/internal/refcount.h:64
+    #1 ... in BIO_free crypto/bio/bio_lib.c:126
+    #2 ... in smime_main apps/smime.c:732
+freed by thread T0 here:
+    #3 ... in PKCS7_verify crypto/pkcs7/pk7_smime.c:356
+previously allocated by thread T0 here:
+    #4 ... in multi_split crypto/asn1/asn_mime.c:678
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a multipart/signed S/MIME message whose PKCS7 SignedData has md_algs = empty SET (DER 31 00), with a valid signer cert and SignerInfo.</li>
+<li>Deliver the message to the victim (email, gateway, or file fed to <code>openssl smime -verify</code>).</li>
+<li>Victim calls PKCS7_verify; PKCS7_dataInit returns the caller's indata; cleanup BIO_free_all frees it (first free).</li>
+<li>Victim's own BIO_free(indata) runs: CRYPTO_DOWN_REF writes 4 bytes at +88 of the freed/reclaimed chunk.</li>
+<li>If the slot was reclaimed with ref==1 and a fake BIO_METHOD* at +8, execution falls through to a-&gt;method-&gt;destroy(a) — attacker-controlled indirect call.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Either (1) in PKCS7_verify cleanup, add <code>if (p7bio == indata) p7bio = NULL;</code> before BIO_free_all(p7bio); or (2) in PKCS7_dataInit, when no digest filters were pushed and a caller bio was supplied, reject the input or push a BIO_f_null() so the returned chain always has a library-owned head.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-AYWQW7P2.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-AYWQW7P2<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Calif.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/crypto/pkcs7/pk7_smime.c b/crypto/pkcs7/pk7_smime.c</span>
+<span class="diff-h">index 4bf26331c1a05..49129690deb96 100644</span>
+<span class="diff-h">--- a/crypto/pkcs7/pk7_smime.c</span>
+<span class="diff-h">+++ b/crypto/pkcs7/pk7_smime.c</span>
+<span class="diff-h">@@ -221,6 +221,7 @@ int PKCS7_verify(PKCS7 *p7, const STACK_OF(X509) *certs, X509_STORE *store,</span>
+<span class="diff-c">     int i, j = 0, k, ret = 0;</span>
+<span class="diff-c">     BIO *p7bio = NULL;</span>
+<span class="diff-c">     BIO *tmpout = NULL;</span>
+<span class="diff-a">+    BIO *next = NULL;</span>
+<span class="diff-c">     const PKCS7_CTX *p7_ctx;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     if (p7 == NULL) {</span>
+<span class="diff-h">@@ -351,9 +352,11 @@ int PKCS7_verify(PKCS7 *p7, const STACK_OF(X509) *certs, X509_STORE *store,</span>
+<span class="diff-c">         BIO_free(tmpout);</span>
+<span class="diff-c">     X509_STORE_CTX_free(cert_ctx);</span>
+<span class="diff-c">     OPENSSL_free(buf);</span>
+<span class="diff-d">-    if (indata != NULL)</span>
+<span class="diff-d">-        BIO_pop(p7bio);</span>
+<span class="diff-d">-    BIO_free_all(p7bio);</span>
+<span class="diff-a">+    while (p7bio != NULL &amp;&amp; p7bio != indata) {</span>
+<span class="diff-a">+        next = BIO_pop(p7bio);</span>
+<span class="diff-a">+        BIO_free(p7bio);</span>
+<span class="diff-a">+        p7bio = next;</span>
+<span class="diff-a">+    }</span>
+<span class="diff-c">     sk_X509_free(signers);</span>
+<span class="diff-c">     sk_X509_free(untrusted);</span>
+<span class="diff-c">     return ret;</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/openssl/openssl/commit/f4129fbe3cde786d363510069fe297234f99be8f" rel="noopener noreferrer">https://github.com/openssl/openssl/commit/f4129fbe3cde786d363510069fe297234f99be8f</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-28</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-09</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -306,6 +306,34 @@
       "meaning": "The first day of our archive.",
       "source_field": null,
       "label": null
+    },
+    {
+      "name": "ledger_lists_hashes",
+      "type": "boolean",
+      "meaning": "Whether our latest capture of the program's ledger lists commitment hashes. False since revision 45, which lists findings by identifier.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "ledger_entries",
+      "type": "integer",
+      "meaning": "Entries in our latest capture of the program's ledger. Recorded as found.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "last_ledger_with_hashes_captured_utc",
+      "type": "time",
+      "meaning": "When we captured the last ledger that listed commitment hashes. Checks of revealed findings use the hashes from that ledger; our earlier ledger captures are the only commitment record we hold.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "last_ledger_with_hashes_entries",
+      "type": "integer",
+      "meaning": "Entries in that ledger. Recorded as found.",
+      "source_field": null,
+      "label": null
     }
   ]
 }

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-QA1CT79B · artifexsoftware/ghostpdl</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-QA1CT79B · artifexsoftware/ghostpdl</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Trail of Bits. The writeup below is the document the firm sent to the maintainer.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+<div class="report-body" tabindex="0"><h1>Stack and heap buffer overflows (gdevcups, gstype2, gsfunc0, gdevpx)</h1>
+<p>Created attachment 28006
+The analyses and proof-of-concepts for the described findings</p>
+<p>Hi,</p>
+<p>We're writing from Trail of Bits, a security research firm. We found
+6 security issues in Ghostscript and have prepared patches for each
+one. All findings are rated High. Details are below.</p>
+<p>These issues were batched as the set of instructions, format 
+of the proof-of-concept bins, analyses, and other resources are all 
+uniform from our test runs and triage process.</p>
+<h2>FINDINGS</h2>
+<p>#   Bug Class                    Location                    Severity</p>
+<hr>
+<p>1   Heap buffer overflow         cups/gdevcups.c:3141        High
+  2   Heap buffer overflow (OOB    base/gstype2.c:661          High
+      write)
+  3   Stack buffer overflow (OOB   base/gstype2.c:708          High
+      write)
+  4   Stack buffer overflow (OOB   base/gsfunc0.c:1466         High
+      write)
+  5   Heap buffer overflow (OOB    cups/gdevcups.c:4741        High
+      write)
+  6   Heap buffer overflow (OOB    devices/vector/gdevpx.c:2777  High
+      write)</p>
+<h2>REPRODUCTION</h2>
+<p>Each finding includes a proof-of-concept input (poc.bin) and a
+candidate patch (patch.diff). To reproduce any finding:</p>
+<p>Build fuzzers:
+  python3 infra/helper.py build_fuzzers --sanitizer address ghostscript</p>
+<p>Run the PoC (substitute the appropriate fuzzer entrypoint and PoC file):</p>
+<p>Finding 1:
+  python3 infra/helper.py reproduce ghostscript gstoraster_fuzzer poc.bin</p>
+<p>Finding 2:
+  python3 infra/helper.py reproduce ghostscript gs_device_bmpmono_fuzzer poc.bin</p>
+<p>Finding 3:
+  python3 infra/helper.py reproduce ghostscript gs_device_ps2write_fuzzer poc.bin</p>
+<p>Finding 4:
+  python3 infra/helper.py reproduce ghostscript gstoraster_pdf_fuzzer poc.bin</p>
+<p>Finding 5:
+  python3 infra/helper.py reproduce ghostscript gstoraster_fuzzer_all_colors poc.bin</p>
+<p>Finding 6:
+  python3 infra/helper.py reproduce ghostscript gs_device_pxlcolor_fuzzer poc.bin</p>
+<p>To verify a patch, apply the corresponding patch.diff to the
+Ghostscript source tree (commit 5f1a5c6ba3d61f4f95cb793715728927af1900ba),
+rebuild fuzzers, and re-run the PoC. Each patched build should exit
+cleanly with no ASAN report.</p>
+<h2>ATTACHMENTS</h2>
+<p>We have attached a zip containing:</p>
+<ul>
+<li>Full technical details of each finding</li>
+<li>Reproduction steps and proof-of-concept where applicable</li>
+<li>Candidate patch(es) with regression tests</li>
+</ul>
+<h2>BACKGROUND</h2>
+<p>Anthropic is conducting research into the use of large language models
+for automated vulnerability discovery in open source software. As part
+of that work, Anthropic used Claude to scan a set of widely used open
+source projects for security issues. Anthropic then engaged Trail of
+Bits to independently triage, manually validate, and develop patches
+for the findings. Each issue in this report has been reviewed and
+confirmed by human security researchers at Trail of Bits.</p>
+<h2>NEXT STEPS</h2>
+<p>We are disclosing under Anthropic's coordinated vulnerability
+disclosure policy: https://www.anthropic.com/coordinated-vulnerability-disclosure</p>
+<p>Our disclosure timeline is 90 days from the date of
+this submission, with a 14-day extension available if needed.</p>
+<p>We'd like to work with your maintainers to get these issues fixed. We
+are happy to submit PRs or coordinate with your preferred process. Let
+us know if there's a specific security contact you'd like us to work
+with.</p>
+<p>Thanks for your work on Ghostscript.</p>
+<p>— Trail of Bits, in collaboration with Anthropic</p></div>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/cups/gdevcups.c b/cups/gdevcups.c</span>
+<span class="diff-h">index 2b80c346f1..c1e6acf8ea 100644</span>
+<span class="diff-h">--- a/cups/gdevcups.c</span>
+<span class="diff-h">+++ b/cups/gdevcups.c</span>
+<span class="diff-h">@@ -3141,9 +3141,12 @@ cups_put_params(gx_device     *pdev,	/* I - Device info */</span>
+<span class="diff-c">   } \</span>
+<span class="diff-c">   else if (code == 0) \</span>
+<span class="diff-c">   { \</span>
+<span class="diff-a">+    size_t _copylen = stringval.size; \</span>
+<span class="diff-a">+    if (_copylen &gt; sizeof(cups-&gt;header.name) - 1) \</span>
+<span class="diff-a">+      _copylen = sizeof(cups-&gt;header.name) - 1; \</span>
+<span class="diff-c">     strncpy(cups-&gt;header.name, (const char *)(stringval.data),	\</span>
+<span class="diff-d">-            stringval.size); \</span>
+<span class="diff-d">-    cups-&gt;header.name[stringval.size] = &#x27;\0&#x27;; \</span>
+<span class="diff-a">+            _copylen); \</span>
+<span class="diff-a">+    cups-&gt;header.name[_copylen] = &#x27;\0&#x27;; \</span>
+<span class="diff-c">   }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> #define intoption(name, sname, type) \</span>
+<span class="diff-h">@@ -4453,6 +4456,11 @@ cups_set_color_info(gx_device *pdev)	/* I - Device info */</span>
+<span class="diff-c">     cups-&gt;header.cupsBitsPerColor = 8;</span>
+<span class="diff-c"> #endif /* !GX_COLOR_INDEX_TYPE */</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+#ifdef GX_COLOR_INDEX_TYPE</span>
+<span class="diff-a">+  if (cups-&gt;header.cupsBitsPerColor &gt; 16)</span>
+<span class="diff-a">+    cups-&gt;header.cupsBitsPerColor = 16;</span>
+<span class="diff-a">+#endif /* GX_COLOR_INDEX_TYPE */</span>
+<span class="diff-a">+</span>
+<span class="diff-c">   switch (cups-&gt;header.cupsColorSpace)</span>
+<span class="diff-c">   {</span>
+<span class="diff-c">     default :</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/ArtifexSoftware/ghostpdl/commit/6889947c9f71d10114c3db9eb8b3acb8e5e749af" rel="noopener noreferrer">https://github.com/ArtifexSoftware/ghostpdl/commit/6889947c9f71d10114c3db9eb8b3acb8e5e749af</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-29</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-05</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-05</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-22</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 20:03 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/wireshark/wireshark/repo/response.T091001Z.json",
       "newly_stored": true,
       "sha256": "a3c4c42d0f8b56e6b3bf5453584f91b1530466e62bd92a729d8f286a4fb906fe"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:22:17Z",
+      "url": "https://api.github.com/repos/wireshark/wireshark",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:22:18Z",
+      "final_url": "https://api.github.com/repos/wireshark/wireshark",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:22:18 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"107964c0b871c2e76266e177950277432d0386640609bf804fb6484d3b69cec8\"",
+        "Last-Modified": "Sun, 13 Dec 2026 17:47:46 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4941",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "59",
+        "X-GitHub-Request-Id": "1090:2D4411:24F537:689387:6B1EE25A"
+      },
+      "size_bytes": 6581,
+      "stored_at": "records/github/repos/wireshark/wireshark/repo/response.T182218Z.json",
+      "newly_stored": true,
+      "sha256": "27d9937aaa01168bbe69a48612fee39c4e540d9d108eb50d6a6a7e3497eb6dc7"
     }
   ]
 }

@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-2NNMB24E · openssh/openssh-portable</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-2NNMB24E · openssh/openssh-portable</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  unbounded-recursion
+  <span class="sev-badge sev-low">low</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-low">low</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Calif.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-2NNMB24E: stack-overflow in openssh</h1>
+<p>OpenSSH's match_pattern() in match.c performs unbounded recursion when handling wildcard patterns. The function is reachable from ssh-keygen -Y find-principals via sshsig_find_principals -&gt; check_allowed_keys_line -&gt; cert_filter_principals, where it matches certificate principals (from the attacker-supplied signature) against principal patterns (from the attacker-supplied allowed_signers file). By supplying a certificate with a ~400,000-character principal and an allowed_signers entry containing ~200,000 repetitions of '*?', an attacker triggers hundreds of thousands of recursive calls and exhausts the stack. The result is a deterministic crash (DoS) of ssh-keygen.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> openssh/openssh-portable<br>
+<strong>Commit:</strong> <code>9a50a84f55acd8b7</code><br>
+<strong>Location:</strong> <code>match.c:92</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: 'stack-overflow on address 0x7ffe2411fff8 ... in match_pattern /workspace/repo/match.c:92'. Each '<em>' in the pattern causes match_pattern() to recurse while scanning the remaining string; a pattern of the form '</em>?<em>?</em>?...' forces one new recursion level per '*?' pair with no depth cap. When the string is long enough to keep each recursive scan alive, recursion depth is bounded only by pattern length, leading to stack exhaustion.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>Triggering stack overflow in ssh-keygen...
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==54883==ERROR: AddressSanitizer: stack-overflow on address 0x7ffe2411fff8 (pc 0x609d1c707ec3 bp 0x7ffe24120020 sp 0x7ffe24120000 T0)
+    #0 0x609d1c707ec3 in match_pattern /workspace/repo/match.c:92
+    #1 0x609d1c707ec7 in match_pattern /workspace/repo/match.c:92
+    #2 0x609d1c707ec7 in match_pattern /workspace/repo/match.c:92
+    #3 0x609d1c707ec7 in match_pattern /workspace/repo/match.c:92
+    ...
+    #247 0x609d1c707ec7 in match_pattern /workspace/repo/match.c:92
+    #248 0x609d1c707ec7 in match_pattern /workspace/repo/match.c:92
+
+SUMMARY: AddressSanitizer: stack-overflow /workspace/repo/match.c:92 in match_pattern
+==54883==ABORTING
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Generate a CA key and a user key</li>
+<li>Issue a user certificate whose principal is a ~400,000-character string</li>
+<li>Sign arbitrary data with the certificate so the cert is embedded in the .sig</li>
+<li>Create an allowed_signers line of the form '&lt;"*?" x 200000&gt; cert-authority '</li>
+<li>Run ssh-keygen -Y find-principals -s data.sig -f allowed_signers, which calls cert_filter_principals -&gt; match_pattern and recurses until the stack is exhausted</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-2NNMB24E.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-2NNMB24E<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Calif.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-low">low</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/match.c b/match.c</span>
+<span class="diff-h">index 3ef5369310c6..b8f350df17e3 100644</span>
+<span class="diff-h">--- a/match.c</span>
+<span class="diff-h">+++ b/match.c</span>
+<span class="diff-h">@@ -1,4 +1,4 @@</span>
+<span class="diff-d">-/* $OpenBSD: match.c,v 1.45 2024/09/06 02:30:44 djm Exp $ */</span>
+<span class="diff-a">+/* $OpenBSD: match.c,v 1.46 2026/05/31 04:19:16 djm Exp $ */</span>
+<span class="diff-c"> /*</span>
+<span class="diff-c">  * Author: Tatu Ylonen &lt;ylo@cs.hut.fi&gt;</span>
+<span class="diff-c">  * Copyright (c) 1995 Tatu Ylonen &lt;ylo@cs.hut.fi&gt;, Espoo, Finland</span>
+<span class="diff-h">@@ -13,6 +13,7 @@</span>
+<span class="diff-c">  */</span>
+<span class="diff-c"> /*</span>
+<span class="diff-c">  * Copyright (c) 2000 Markus Friedl.  All rights reserved.</span>
+<span class="diff-a">+ * Copyright (c) 2026 Damien Miller.  All rights reserved.</span>
+<span class="diff-c">  *</span>
+<span class="diff-c">  * Redistribution and use in source and binary forms, with or without</span>
+<span class="diff-c">  * modification, are permitted provided that the following conditions</span>
+<span class="diff-h">@@ -49,67 +50,105 @@</span>
+<span class="diff-c"> #include &quot;match.h&quot;</span>
+<span class="diff-c"> #include &quot;misc.h&quot;</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+/*</span>
+<span class="diff-a">+ * Computes the epsilon closure of an NFA set.</span>
+<span class="diff-a">+ * In our wildcard grammar, epsilon transitions only exist for &#x27;*&#x27; wildcards,</span>
+<span class="diff-a">+ * allowing us to transition from state i to i+1 without consuming input.</span>
+<span class="diff-a">+ *</span>
+<span class="diff-a">+ * This function modifies &#x27;states&#x27; in place.</span>
+<span class="diff-a">+ */</span>
+<span class="diff-a">+static void</span>
+<span class="diff-a">+epsilon_closure(char *states, const char *pattern, size_t M)</span>
+<span class="diff-a">+{</span>
+<span class="diff-a">+	size_t i;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	/* only need a forward pass as there are no back jumps in our grammar */</span>
+<span class="diff-a">+	for (i = 0; i &lt; M; i++) {</span>
+<span class="diff-a">+		if (!states[i] || pattern[i] != &#x27;*&#x27;)</span>
+<span class="diff-a">+			continue;</span>
+<span class="diff-a">+		/*</span>
+<span class="diff-a">+		 * State i is active, and pattern[i] is &#x27;*&#x27;, so we can</span>
+<span class="diff-a">+		 * epsilon-transition to i+1.</span>
+<span class="diff-a">+		 */</span>
+<span class="diff-a">+		states[i + 1] = 1;</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+}</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> /*</span>
+<span class="diff-c">  * Returns true if the given string matches the pattern (which may contain ?</span>
+<span class="diff-d">- * and * as wildcards), and zero if it does not match.</span>
+<span class="diff-a">+ * and * as wildcards), and zero if it does not match. Uses an NFA internally.</span>
+<span class="diff-c">  */</span>
+<span class="diff-c"> int</span>
+<span class="diff-c"> match_pattern(const char *s, const char *pattern)</span>
+<span class="diff-c"> {</span>
+<span class="diff-d">-	for (;;) {</span>
+<span class="diff-d">-		/* If at end of pattern, accept if also at end of string. */</span>
+<span class="diff-d">-		if (!*pattern)</span>
+<span class="diff-d">-			return !*s;</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-		if (*pattern == &#x27;*&#x27;) {</span>
+<span class="diff-d">-			/* Skip this and any consecutive asterisks. */</span>
+<span class="diff-d">-			while (*pattern == &#x27;*&#x27;)</span>
+<span class="diff-d">-				pattern++;</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-			/* If at end of pattern, accept immediately. */</span>
+<span class="diff-d">-			if (!*pattern)</span>
+<span class="diff-d">-				return 1;</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-			/* If next character in pattern is known, optimize. */</span>
+<span class="diff-d">-			if (*pattern != &#x27;?&#x27; &amp;&amp; *pattern != &#x27;*&#x27;) {</span>
+<span class="diff-a">+	size_t M;</span>
+<span class="diff-a">+	size_t i;</span>
+<span class="diff-a">+	char *states, *next_states, *tmp;</span>
+<span class="diff-a">+	int active, matched = 0;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	/* trivial case: empty pattern vs empty input */</span>
+<span class="diff-a">+	if ((M = strlen(pattern)) == 0)</span>
+<span class="diff-a">+		return *s == &#x27;\0&#x27;;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	/* A state for each pattern character, plus one final accepting state */</span>
+<span class="diff-a">+	states = xcalloc(M + 1, sizeof(*states));</span>
+<span class="diff-a">+	next_states = xcalloc(M + 1, sizeof(*next_states));</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	/* Initial state: state 0 is active */</span>
+<span class="diff-a">+	states[0] = 1;</span>
+<span class="diff-a">+	/* Other states might be reachable now if the pattern starts with &#x27;*&#x27; */</span>
+<span class="diff-a">+	epsilon_closure(states, pattern, M);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	for (; *s; s++) {</span>
+<span class="diff-a">+		memset(next_states, 0, M + 1);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+		/* Calculate the reachable next states given the input char */</span>
+<span class="diff-a">+		for (i = 0; i &lt; M; i++) {</span>
+<span class="diff-a">+			if (!states[i])</span>
+<span class="diff-a">+				continue;</span>
+<span class="diff-a">+			if (pattern[i] == &#x27;*&#x27;) {</span>
+<span class="diff-a">+				/*</span>
+<span class="diff-a">+				 * &#x27;*&#x27; matches any character, so we can</span>
+<span class="diff-a">+				 * stay in state i</span>
+<span class="diff-a">+				 */</span>
+<span class="diff-a">+				next_states[i] = 1;</span>
+<span class="diff-a">+			} else if (pattern[i] == &#x27;?&#x27; || pattern[i] == *s) {</span>
+<span class="diff-c"> 				/*</span>
+<span class="diff-d">-				 * Look instances of the next character in</span>
+<span class="diff-d">-				 * pattern, and try to match starting from</span>
+<span class="diff-d">-				 * those.</span>
+<span class="diff-a">+				 * &#x27;?&#x27; matches any character, or we have</span>
+<span class="diff-a">+				 * a literal match.</span>
+<span class="diff-c"> 				 */</span>
+<span class="diff-d">-				for (; *s; s++)</span>
+<span class="diff-d">-					if (*s == *pattern &amp;&amp;</span>
+<span class="diff-d">-					    match_pattern(s + 1, pattern + 1))</span>
+<span class="diff-d">-						return 1;</span>
+<span class="diff-d">-				/* Failed. */</span>
+<span class="diff-d">-				return 0;</span>
+<span class="diff-a">+				next_states[i + 1] = 1;</span>
+<span class="diff-c"> 			}</span>
+<span class="diff-d">-			/*</span>
+<span class="diff-d">-			 * Move ahead one character at a time and try to</span>
+<span class="diff-d">-			 * match at each position.</span>
+<span class="diff-d">-			 */</span>
+<span class="diff-d">-			for (; *s; s++)</span>
+<span class="diff-d">-				if (match_pattern(s, pattern))</span>
+<span class="diff-d">-					return 1;</span>
+<span class="diff-d">-			/* Failed. */</span>
+<span class="diff-d">-			return 0;</span>
+<span class="diff-c"> 		}</span>
+<span class="diff-d">-		/*</span>
+<span class="diff-d">-		 * There must be at least one more character in the string.</span>
+<span class="diff-d">-		 * If we are at the end, fail.</span>
+<span class="diff-d">-		 */</span>
+<span class="diff-d">-		if (!*s)</span>
+<span class="diff-d">-			return 0;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-		/* Check if the next character of the string is acceptable. */</span>
+<span class="diff-d">-		if (*pattern != &#x27;?&#x27; &amp;&amp; *pattern != *s)</span>
+<span class="diff-d">-			return 0;</span>
+<span class="diff-a">+		/* Expand the reachable next states with epsilon transitions */</span>
+<span class="diff-a">+		epsilon_closure(next_states, pattern, M);</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-		/* Move to the next character, both in string and in pattern. */</span>
+<span class="diff-d">-		s++;</span>
+<span class="diff-d">-		pattern++;</span>
+<span class="diff-a">+		/* Swap states and next_states */</span>
+<span class="diff-a">+		tmp = states;</span>
+<span class="diff-a">+		states = next_states;</span>
+<span class="diff-a">+		next_states = tmp;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+		/* Check if we have any active pattern states left */</span>
+<span class="diff-a">+		active = 0;</span>
+<span class="diff-a">+		for (i = 0; i &lt;= M; i++) {</span>
+<span class="diff-a">+			if (states[i]) {</span>
+<span class="diff-a">+				active = 1;</span>
+<span class="diff-a">+				break;</span>
+<span class="diff-a">+			}</span>
+<span class="diff-a">+		}</span>
+<span class="diff-a">+		if (!active)</span>
+<span class="diff-a">+			goto out; /* No active states, fail early */</span>
+<span class="diff-c"> 	}</span>
+<span class="diff-d">-	/* NOTREACHED */</span>
+<span class="diff-a">+	/*</span>
+<span class="diff-a">+	 * We matched only if we ended up in the final, accepting state</span>
+<span class="diff-a">+	 * after consuming all the input.</span>
+<span class="diff-a">+	 */</span>
+<span class="diff-a">+	matched = states[M];</span>
+<span class="diff-a">+ out:</span>
+<span class="diff-a">+	free(states);</span>
+<span class="diff-a">+	free(next_states);</span>
+<span class="diff-a">+	return matched;</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> /*</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/openssh/openssh-portable/commit/9d4c0b31f172782def72ccc2fb2dc217d3135e6f" rel="noopener noreferrer">https://github.com/openssh/openssh-portable/commit/9d4c0b31f172782def72ccc2fb2dc217d3135e6f</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-27</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-08</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-09</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-31</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 20:01 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

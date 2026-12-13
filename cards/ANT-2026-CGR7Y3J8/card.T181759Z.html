@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-CGR7Y3J8 · supabase/auth</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-CGR7Y3J8 · supabase/auth</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  session-flaw
+  <span class="sev-badge sev-low">low</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-low">low</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-CGR7Y3J8: OAuth authorization code single-use not enforced atomically</h1>
+<p>In the authorization_code grant handler of the OAuth token endpoint, FindOAuthServerAuthorizationByCode is called outside the transaction with no row lock, and the subsequent tx.Destroy(authorization) at line 416 issues a DELETE that reports success even when zero rows are affected. Two concurrent POST /oauth/token requests carrying the same code can therefore both read the approved row, both pass client_id/PKCE/expiry validation, and both receive tokens. An attacker who already holds a valid code, the PKCE verifier, and client credentials can race the endpoint to mint multiple independent refresh-token sessions from a single code. This violates RFC 6749 §4.1.2 single-use semantics and defeats code-replay detection and any logic assuming one code yields one session.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> supabase/auth<br>
+<strong>Location:</strong> <code>internal/api/oauthserver/handlers.go:416</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>The authorization-code lookup runs outside the transaction with no FOR UPDATE lock, and tx.Destroy uses an unconditional DELETE ... WHERE id=? whose zero-rows-affected case is not checked. Because consumption is not atomic, both racers observe the row as valid and both proceed to token issuance before either delete takes effect. The consent path, by contrast, correctly uses FOR UPDATE SKIP LOCKED.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Obtain a valid authorization code plus its PKCE verifier and client credentials.</li>
+<li>Send two (or more) POST /oauth/token requests with grant_type=authorization_code and the same code concurrently.</li>
+<li>Both requests read the approved authorization row before either deletes it.</li>
+<li>Both requests pass validation and each receives an access/refresh token pair.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Make authorization-code consumption atomic: either SELECT ... FOR UPDATE the authorization row before validating, or perform a conditional DELETE/UPDATE and verify the affected-row count is 1 before issuing tokens.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-CGR7Y3J8.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-CGR7Y3J8<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/internal/api/oauthserver/handlers.go b/internal/api/oauthserver/handlers.go</span>
+<span class="diff-h">index d219e56530..bdf0b9b259 100644</span>
+<span class="diff-h">--- a/internal/api/oauthserver/handlers.go</span>
+<span class="diff-h">+++ b/internal/api/oauthserver/handlers.go</span>
+<span class="diff-h">@@ -394,6 +394,13 @@ func (s *Server) handleAuthorizationCodeGrant(ctx context.Context, w http.Respon</span>
+<span class="diff-c"> 	grantParams.Scopes = &amp;scopes</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	err = db.Transaction(func(tx *storage.Connection) error {</span>
+<span class="diff-a">+		if _, terr := models.FindOAuthServerAuthorizationByIDForUpdate(tx, authorization.AuthorizationID); terr != nil {</span>
+<span class="diff-a">+			if models.IsNotFoundError(terr) {</span>
+<span class="diff-a">+				return apierrors.NewOAuthError(&quot;invalid_grant&quot;, &quot;Invalid authorization code&quot;)</span>
+<span class="diff-a">+			}</span>
+<span class="diff-a">+			return apierrors.NewInternalServerError(&quot;Error locking authorization code&quot;).WithInternalError(terr)</span>
+<span class="diff-a">+		}</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> 		authMethod := models.OAuthProviderAuthorizationCode</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 		// Create audit log entry for OAuth token exchange</span>
+<span class="diff-h">@@ -424,6 +431,9 @@ func (s *Server) handleAuthorizationCodeGrant(ctx context.Context, w http.Respon</span>
+<span class="diff-c"> 		if httpErr, ok := err.(*apierrors.HTTPError); ok {</span>
+<span class="diff-c"> 			return httpErr</span>
+<span class="diff-c"> 		}</span>
+<span class="diff-a">+		if oauthErr, ok := err.(*apierrors.OAuthError); ok {</span>
+<span class="diff-a">+			return oauthErr</span>
+<span class="diff-a">+		}</span>
+<span class="diff-c"> 		return apierrors.NewInternalServerError(&quot;Error exchanging authorization code&quot;).WithInternalError(err)</span>
+<span class="diff-c"> 	}</span>
+<span class="diff-c"> </span>
+<span class="diff-h">diff --git a/internal/api/oauthserver/handlers_replay_test.go b/internal/api/oauthserver/handlers_replay_test.go</span>
+<span class="diff-c">new file mode 100644</span>
+<span class="diff-h">index 0000000000..3c2fa891e6</span>
+<span class="diff-h">--- /dev/null</span>
+<span class="diff-h">+++ b/internal/api/oauthserver/handlers_replay_test.go</span>
+<span class="diff-h">@@ -0,0 +1,65 @@</span>
+<span class="diff-a">+package oauthserver</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+import (</span>
+<span class="diff-a">+	&quot;net/http&quot;</span>
+<span class="diff-a">+	&quot;net/http/httptest&quot;</span>
+<span class="diff-a">+	&quot;sync&quot;</span>
+<span class="diff-a">+	&quot;sync/atomic&quot;</span>
+<span class="diff-a">+	&quot;time&quot;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	&quot;github.com/gofrs/uuid&quot;</span>
+<span class="diff-a">+	&quot;github.com/stretchr/testify/assert&quot;</span>
+<span class="diff-a">+	&quot;github.com/stretchr/testify/require&quot;</span>
+<span class="diff-a">+	&quot;github.com/supabase/auth/internal/api/shared&quot;</span>
+<span class="diff-a">+	&quot;github.com/supabase/auth/internal/models&quot;</span>
+<span class="diff-a">+)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+func (ts *OAuthClientTestSuite) mintApprovedCode(clientID, userID uuid.UUID) string {</span>
+<span class="diff-a">+	auth := models.NewOAuthServerAuthorization(models.NewOAuthServerAuthorizationParams{</span>
+<span class="diff-a">+		ClientID:    clientID,</span>
+<span class="diff-a">+		RedirectURI: &quot;https://example.com/callback&quot;,</span>
+<span class="diff-a">+		Scope:       &quot;profile&quot;,</span>
+<span class="diff-a">+		TTL:         time.Hour,</span>
+<span class="diff-a">+	})</span>
+<span class="diff-a">+	require.NoError(ts.T(), models.CreateOAuthServerAuthorization(ts.DB, auth))</span>
+<span class="diff-a">+	require.NoError(ts.T(), auth.SetUser(ts.DB, userID))</span>
+<span class="diff-a">+	require.NoError(ts.T(), auth.Approve(ts.DB))</span>
+<span class="diff-a">+	return *auth.AuthorizationCode</span>
+<span class="diff-a">+}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+func (ts *OAuthClientTestSuite) TestAuthCodeReplayRace() {</span>
+<span class="diff-a">+	client, _ := ts.createTestOAuthClient()</span>
+<span class="diff-a">+	user := ts.createTestUser(&quot;replay-race@example.com&quot;)</span>
+<span class="diff-a">+	code := ts.mintApprovedCode(client.ID, user.ID)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	const n = 10</span>
+<span class="diff-a">+	start := make(chan struct{})</span>
+<span class="diff-a">+	var wg sync.WaitGroup</span>
+<span class="diff-a">+	var success int32</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	for i := 0; i &lt; n; i++ {</span>
+<span class="diff-a">+		wg.Add(1)</span>
+<span class="diff-a">+		go func() {</span>
+<span class="diff-a">+			defer wg.Done()</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+			req := httptest.NewRequest(http.MethodPost, &quot;/oauth/token&quot;, nil)</span>
+<span class="diff-a">+			ctx := shared.WithOAuthServerClient(req.Context(), client)</span>
+<span class="diff-a">+			req = req.WithContext(ctx)</span>
+<span class="diff-a">+			w := httptest.NewRecorder()</span>
+<span class="diff-a">+			params := &amp;OAuthTokenParams{GrantType: GrantTypeAuthorizationCode, Code: code}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+			&lt;-start</span>
+<span class="diff-a">+			if err := ts.Server.handleAuthorizationCodeGrant(ctx, w, req, params); err == nil {</span>
+<span class="diff-a">+				atomic.AddInt32(&amp;success, 1)</span>
+<span class="diff-a">+			}</span>
+<span class="diff-a">+		}()</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	close(start)</span>
+<span class="diff-a">+	wg.Wait()</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	assert.Equal(ts.T(), int32(1), success, &quot;authorization code must be single-use: expected exactly one successful redemption, got %d&quot;, success)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	_, err := models.FindOAuthServerAuthorizationByCode(ts.DB, code)</span>
+<span class="diff-a">+	assert.True(ts.T(), models.IsNotFoundError(err), &quot;authorization code should be consumed after redemption&quot;)</span>
+<span class="diff-a">+}</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/supabase/auth/commit/bdbf01eb99ac8750bfa6ec06626002673cf5479d" rel="noopener noreferrer">https://github.com/supabase/auth/commit/bdbf01eb99ac8750bfa6ec06626002673cf5479d</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-14</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 14:12 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

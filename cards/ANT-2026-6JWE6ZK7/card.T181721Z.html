@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-6JWE6ZK7 · langchain-ai/deepagentsjs</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-6JWE6ZK7 · langchain-ai/deepagentsjs</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  command-injection
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Anvil Security.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-6JWE6ZK7: VFS sandbox executes agent commands directly on host</h1>
+<p>The VfsSandbox backend in @langchain/node-vfs is documented and advertised to the LLM as an isolated execution environment, but its execute() method simply runs <code>/bin/bash -c &lt;command&gt;</code> on the host with <code>env: { ...process.env }</code> and only cwd pointed at a temp directory. There is no chroot, namespace, container, or environment filtering, so absolute paths, host processes, the network, and every secret in process.env are reachable. An attacker who gets prompt-injection content into the agent's context can induce the execute tool to run arbitrary host commands, exfiltrating API keys and cloud credentials or achieving persistence. This is strictly worse than LocalShellBackend, which carries an explicit no-sandboxing warning and defaults to inheritEnv:false, while VfsSandbox has neither safeguard and sits alongside genuinely isolated providers (Modal, Deno, Daytona), misleading developers about its guarantees.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> langchain-ai/deepagentsjs<br>
+<strong>Location:</strong> <code>libs/providers/node-vfs/src/sandbox.ts:346</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>The root cause is that execute() provides no actual OS-level isolation: it calls bash in-process with the full host environment and filesystem accessible, contradicting the README and tool-description claims of an isolated sandbox. Additionally, #syncDirFromTemp (lines 260-278) does not reject symlinks, so even after isolating the subprocess an attacker could read host files by planting a symlink in the shared temp directory.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Developer deploys an agent using VfsSandbox, trusting the documented isolation claim</li>
+<li>Attacker supplies content (e.g., a document to summarize) containing a prompt-injection payload</li>
+<li>The agent follows the injected instruction and invokes the execute tool with an attacker-chosen shell command</li>
+<li>VfsSandbox.execute() spawns /bin/bash -c on the host with full process.env, running the command with host privileges</li>
+<li>Command exfiltrates env secrets (e.g., ANTHROPIC_API_KEY, cloud creds), reads ~/.ssh/id_rsa, or writes to ~/.bashrc for persistence</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Either run agent-driven commands inside a real OS-level sandbox (container/namespace/microVM) that cannot reach host filesystem, network, or environment beyond the synced workspace, or drop the isolation claim and add a LocalShellBackend-style security warning; in all cases stop inheriting process.env into agent subprocesses, and harden #syncDirFromTemp to reject symlinks.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-6JWE6ZK7.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-6JWE6ZK7<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Anvil Security.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/.changeset/calm-carrots-allow.md b/.changeset/calm-carrots-allow.md</span>
+<span class="diff-c">new file mode 100644</span>
+<span class="diff-h">index 000000000..48200a6ba</span>
+<span class="diff-h">--- /dev/null</span>
+<span class="diff-h">+++ b/.changeset/calm-carrots-allow.md</span>
+<span class="diff-h">@@ -0,0 +1,9 @@</span>
+<span class="diff-a">+---</span>
+<span class="diff-a">+&quot;@langchain/node-vfs&quot;: minor</span>
+<span class="diff-a">+---</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+BREAKING: remove shell execution from the VFS provider</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+`VfsBackend` now operates as a filesystem-only `BackendProtocolV2` implementation and no longer exposes command execution.</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+The provider now implements `read`, `ls`, `grep`, and `glob` directly against the in-memory VFS, path resolution is confined to the virtual workspace root, and legacy `VfsSandbox` / `createVfsSandboxFactory*` aliases are removed.</span>
+<span class="diff-h">diff --git a/examples/sandbox/vfs-sandbox.ts b/examples/sandbox/vfs-backend.ts</span>
+<span class="diff-c">similarity index 55%</span>
+<span class="diff-c">rename from examples/sandbox/vfs-sandbox.ts</span>
+<span class="diff-c">rename to examples/sandbox/vfs-backend.ts</span>
+<span class="diff-h">index 102e56ad1..f3c990820 100644</span>
+<span class="diff-h">--- a/examples/sandbox/vfs-sandbox.ts</span>
+<span class="diff-h">+++ b/examples/sandbox/vfs-backend.ts</span>
+<span class="diff-h">@@ -1,14 +1,14 @@</span>
+<span class="diff-c"> /**</span>
+<span class="diff-d">- * Node.js VFS Sandbox Example</span>
+<span class="diff-a">+ * Node.js VFS Backend Example</span>
+<span class="diff-c">  *</span>
+<span class="diff-d">- * This example demonstrates the Sandbox Execution Support feature of DeepAgents</span>
+<span class="diff-d">- * using an in-memory Virtual File System. It shows how to:</span>
+<span class="diff-d">- * 1. Create a VFS Sandbox backend using the @langchain/node-vfs package</span>
+<span class="diff-d">- * 2. Use the `execute` tool to run shell commands in an isolated environment</span>
+<span class="diff-d">- * 3. Pre-populate the sandbox with initial files</span>
+<span class="diff-a">+ * This example demonstrates DeepAgents with an in-memory Virtual File System backend.</span>
+<span class="diff-a">+ * It shows how to:</span>
+<span class="diff-a">+ * 1. Create a VFS backend using the @langchain/node-vfs package</span>
+<span class="diff-a">+ * 2. Pre-populate the backend with initial files</span>
+<span class="diff-a">+ * 3. Let the agent use filesystem tools (`ls`, `read_file`, `write_file`, etc.)</span>
+<span class="diff-c">  *</span>
+<span class="diff-d">- * The VfsSandbox runs commands in an isolated in-memory filesystem,</span>
+<span class="diff-d">- * perfect for code execution without affecting the real filesystem.</span>
+<span class="diff-a">+ * The VfsBackend provides an isolated in-memory filesystem,</span>
+<span class="diff-a">+ * perfect for file workflows without affecting the real filesystem.</span>
+<span class="diff-c">  * No external services, Docker, or cloud setup required!</span>
+<span class="diff-c">  *</span>
+<span class="diff-c">  * ## About Node.js VFS</span>
+<span class="diff-h">@@ -20,9 +20,9 @@</span>
+<span class="diff-c">  * ## Running the Example</span>
+<span class="diff-c">  *</span>
+<span class="diff-c">  * ```bash</span>
+<span class="diff-d">- * npx tsx examples/sandbox/vfs-sandbox.ts</span>
+<span class="diff-a">+ * npx tsx examples/sandbox/vfs-backend.ts</span>
+<span class="diff-c">  * # or</span>
+<span class="diff-d">- * bun run examples/sandbox/vfs-sandbox.ts</span>
+<span class="diff-a">+ * bun run examples/sandbox/vfs-backend.ts</span>
+<span class="diff-c">  * ```</span>
+<span class="diff-c">  */</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -32,20 +32,15 @@ import { HumanMessage, AIMessage } from &quot;@langchain/core/messages&quot;;</span>
+<span class="diff-c"> import { ChatAnthropic } from &quot;@langchain/anthropic&quot;;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> import { createDeepAgent } from &quot;deepagents&quot;;</span>
+<span class="diff-d">-import { VfsSandbox } from &quot;@langchain/node-vfs&quot;;</span>
+<span class="diff-a">+import { VfsBackend } from &quot;@langchain/node-vfs&quot;;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-// System prompt that leverages the execute capability</span>
+<span class="diff-a">+// System prompt for a filesystem-only backend</span>
+<span class="diff-c"> const systemPrompt = `You are a powerful coding assistant with access to an in-memory virtual file system.</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-You can execute shell commands to:</span>
+<span class="diff-d">-- Analyze code and projects (e.g., find patterns, count lines, check dependencies)</span>
+<span class="diff-d">-- Run build tools and scripts (npm, node, etc.)</span>
+<span class="diff-d">-- Create and run code files</span>
+<span class="diff-d">-- Manipulate files and directories</span>
+<span class="diff-a">+You can inspect and modify files safely inside this virtual workspace.</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> ## Tools Available</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-- **execute**: Run any shell command and see the output</span>
+<span class="diff-c"> - **ls**: List directory contents</span>
+<span class="diff-c"> - **read_file**: Read file contents</span>
+<span class="diff-c"> - **write_file**: Create new files</span>
+<span class="diff-h">@@ -55,22 +50,20 @@ You can execute shell commands to:</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> ## Best Practices</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-1. Start by exploring the workspace: \`ls\` or \`execute(&quot;ls -la&quot;)\`</span>
+<span class="diff-a">+1. Start by exploring the workspace: \`ls\`</span>
+<span class="diff-c"> 2. Use the right tool for the job:</span>
+<span class="diff-d">-   - Use \`execute\` for complex commands, pipelines, and running programs</span>
+<span class="diff-c">    - Use \`read_file\` for viewing file contents</span>
+<span class="diff-c">    - Use \`write_file\` for creating new files</span>
+<span class="diff-d">-3. Chain commands when needed: \`execute(&quot;npm install &amp;&amp; npm test&quot;)\`</span>
+<span class="diff-d">-4. Check exit codes to verify success</span>
+<span class="diff-a">+3. Prefer focused file edits and verification steps</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-You&#x27;re working in an isolated in-memory file system, so feel free to experiment!</span>
+<span class="diff-d">-All files exist only in memory and are cleaned up when the sandbox stops.`;</span>
+<span class="diff-a">+You&#x27;re working in an isolated in-memory file system, so feel free to experiment.</span>
+<span class="diff-a">+All files exist only in memory and are cleaned up when the backend stops.`;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> async function main() {</span>
+<span class="diff-d">-  // Create the VFS Sandbox with some initial files</span>
+<span class="diff-d">-  console.log(&quot;🚀 Creating VFS Sandbox...\n&quot;);</span>
+<span class="diff-a">+  // Create the VFS backend with some initial files</span>
+<span class="diff-a">+  console.log(&quot;🚀 Creating VFS backend...\n&quot;);</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  const sandbox = await VfsSandbox.create({</span>
+<span class="diff-a">+  const backend = await VfsBackend.create({</span>
+<span class="diff-c">     initialFiles: {</span>
+<span class="diff-c">       // Pre-populate with a simple project structure</span>
+<span class="diff-c">       &quot;/package.json&quot;: JSON.stringify(</span>
+<span class="diff-h">@@ -87,18 +80,18 @@ async function main() {</span>
+<span class="diff-c">     },</span>
+<span class="diff-c">   });</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  console.log(`✅ Sandbox created with ID: ${sandbox.id}`);</span>
+<span class="diff-d">-  console.log(`📁 Working directory: ${sandbox.workingDirectory}\n`);</span>
+<span class="diff-a">+  console.log(&quot;✅ Backend created.&quot;);</span>
+<span class="diff-a">+  console.log(`📁 Working directory: ${backend.workingDirectory}\n`);</span>
+<span class="diff-c"> </span>
+<span class="diff-c">   try {</span>
+<span class="diff-d">-    // Create the agent with sandbox backend</span>
+<span class="diff-a">+    // Create the agent with VFS backend</span>
+<span class="diff-c">     const agent = createDeepAgent({</span>
+<span class="diff-c">       model: new ChatAnthropic({</span>
+<span class="diff-c">         model: &quot;claude-haiku-4-5&quot;,</span>
+<span class="diff-c">         temperature: 0,</span>
+<span class="diff-c">       }),</span>
+<span class="diff-c">       systemPrompt,</span>
+<span class="diff-d">-      backend: sandbox,</span>
+<span class="diff-a">+      backend,</span>
+<span class="diff-c">     });</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     console.log(&quot;🤖 Running agent...\n&quot;);</span>
+<span class="diff-h">@@ -108,8 +101,8 @@ async function main() {</span>
+<span class="diff-c">         messages: [</span>
+<span class="diff-c">           new HumanMessage(</span>
+<span class="diff-c">             `Create a simple Node.js project with a hello.js file that prints &quot;Hello from VFS!&quot;.</span>
+<span class="diff-d">-            Then run it with node to verify it works.</span>
+<span class="diff-d">-            Finally, show me the output and list all files in the workspace.`,</span>
+<span class="diff-a">+            Then explain what to run locally to verify it.</span>
+<span class="diff-a">+            Finally, list all files in the workspace.`,</span>
+<span class="diff-c">           ),</span>
+<span class="diff-c">         ],</span>
+<span class="diff-c">       },</span>
+<span class="diff-h">@@ -125,10 +118,10 @@ async function main() {</span>
+<span class="diff-c">       console.log(lastAIMessage.content);</span>
+<span class="diff-c">     }</span>
+<span class="diff-c">   } finally {</span>
+<span class="diff-d">-    // Always cleanup the sandbox</span>
+<span class="diff-d">-    console.log(&quot;\n🧹 Cleaning up sandbox...&quot;);</span>
+<span class="diff-d">-    await sandbox.stop();</span>
+<span class="diff-d">-    console.log(&quot;✅ Sandbox stopped. All files cleaned up.&quot;);</span>
+<span class="diff-a">+    // Always cleanup the backend</span>
+<span class="diff-a">+    console.log(&quot;\n🧹 Cleaning up backend...&quot;);</span>
+<span class="diff-a">+    await backend.stop();</span>
+<span class="diff-a">+    console.log(&quot;✅ Backend stopped. All files cleaned up.&quot;);</span>
+<span class="diff-c">   }</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-h">diff --git a/libs/providers/node-vfs/README.md b/libs/providers/node-vfs/README.md</span>
+<span class="diff-h">index 2dd7f4216..b17f6326a 100644</span>
+<span class="diff-h">--- a/libs/providers/node-vfs/README.md</span>
+<span class="diff-h">+++ b/libs/providers/node-vfs/README.md</span>
+<span class="diff-h">@@ -15,12 +15,12 @@ pnpm add @langchain/node-vfs deepagents</span>
+<span class="diff-c"> ## Quick Start</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> ```typescript</span>
+<span class="diff-d">-import { VfsSandbox } from &quot;@langchain/node-vfs&quot;;</span>
+<span class="diff-a">+import { VfsBackend } from &quot;@langchain/node-vfs&quot;;</span>
+<span class="diff-c"> import { createDeepAgent } from &quot;deepagents&quot;;</span>
+<span class="diff-c"> import { ChatAnthropic } from &quot;@langchain/anthropic&quot;;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-// Create and initialize a VFS sandbox</span>
+<span class="diff-d">-const sandbox = await VfsSandbox.create({</span>
+<span class="diff-a">+// Create and initialize a VFS backend</span>
+<span class="diff-a">+const backend = await VfsBackend.create({</span>
+<span class="diff-c">   initialFiles: {</span>
+<span class="diff-c">     &quot;/src/index.js&quot;: &quot;console.log(&#x27;Hello from VFS!&#x27;)&quot;,</span>
+<span class="diff-c">   },</span>
+<span class="diff-h">@@ -30,14 +30,14 @@ try {</span>
+<span class="diff-c">   const agent = createDeepAgent({</span>
+<span class="diff-c">     model: new ChatAnthropic({ model: &quot;claude-sonnet-4-20250514&quot; }),</span>
+<span class="diff-c">     systemPrompt: &quot;You are a coding assistant with VFS access.&quot;,</span>
+<span class="diff-d">-    backend: sandbox,</span>
+<span class="diff-a">+    backend,</span>
+<span class="diff-c">   });</span>
+<span class="diff-c"> </span>
+<span class="diff-c">   const result = await agent.invoke({</span>
+<span class="diff-c">     messages: [{ role: &quot;user&quot;, content: &quot;Run the index.js file&quot; }],</span>
+<span class="diff-c">   });</span>
+<span class="diff-c"> } finally {</span>
+<span class="diff-d">-  await sandbox.stop();</span>
+<span class="diff-a">+  await backend.stop();</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> ```</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -45,27 +45,26 @@ try {</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> - **In-Memory File Storage** - Files are stored in a virtual file system using [node-vfs-polyfill](https://github.com/vercel-labs/node-vfs-polyfill)</span>
+<span class="diff-c"> - **Zero Setup** - No Docker, cloud services, or external dependencies required</span>
+<span class="diff-d">-- **Full Command Execution** - Execute shell commands with automatic file syncing</span>
+<span class="diff-d">-- **Automatic Cleanup** - All resources are cleaned up when sandbox stops</span>
+<span class="diff-d">-- **Initial Files** - Pre-populate the sandbox with files at creation time</span>
+<span class="diff-d">-- **Fallback Mode** - Automatically falls back to temp directory if VFS is unavailable</span>
+<span class="diff-a">+- **Native File Tools** - `read`, `ls`, `grep`, and `glob` run directly against VFS data</span>
+<span class="diff-a">+- **Automatic Cleanup** - All resources are cleaned up when the backend stops</span>
+<span class="diff-a">+- **Initial Files*</span>
+<span class="diff-c">… (truncated)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/langchain-ai/deepagentsjs/commit/5d266a213d8d3d15c2281e2e00ab71ee30ca3ffe" rel="noopener noreferrer">https://github.com/langchain-ai/deepagentsjs/commit/5d266a213d8d3d15c2281e2e00ab71ee30ca3ffe</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-19</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-17</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

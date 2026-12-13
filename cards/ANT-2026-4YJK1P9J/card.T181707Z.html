@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-4YJK1P9J · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-4YJK1P9J · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-4YJK1P9J: Heap-buffer-overflow in dhav.c:286</h1>
+<p>While opening a DHAV container, dhav_read_header() calls get_duration(), which allocates a 1 MiB scan buffer (dhav.c:264) and then reads a 4-byte value at an offset that lands 16 bytes past the end of that buffer (dhav.c:286). The offset appears to be derived from attacker-controlled file contents and is not bounds-checked against the allocated buffer size. An attacker who can supply a DHAV file to any FFmpeg-based pipeline can trigger this out-of-bounds read, leading to a crash or potential disclosure of adjacent heap memory.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg<br>
+<strong>Location:</strong> <code>dhav.c:286</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "READ of size 4 at 0x714313098810 ... 16 bytes after 1048576-byte region". get_duration() allocates a fixed 1 MiB buffer via av_malloc and later dereferences a 4-byte word at an index computed from file data without verifying it stays within the buffer, resulting in a heap OOB read just past the allocation.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1615271022
+INFO: Loaded 1 modules   (117549 inline 8-bit counters): 117549 [0x605c5bb75fc8, 0x605c5bb92af5), 
+INFO: Loaded 1 PC tables (117549 PCs): 117549 [0x605c5bb92af8,0x605c5bd5ddc8), 
+/out/ffmpeg_dem_DHAV_fuzzer: Running 1 inputs 1 time(s) each.
+Running: /tmp/poc
+EXIT_CODE:1
+
+
+=== ASAN Report ===
+=================================================================
+==27==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x714313098810 at pc 0x605c5b1d027f bp 0x7ffe7dca1550 sp 0x7ffe7dca1548
+READ of size 4 at 0x714313098810 thread T0
+    #0 0x605c5b1d027e in get_duration /src/ffmpeg/libavformat/dhav.c:286:12
+    #1 0x605c5b1d027e in dhav_read_header /src/ffmpeg/libavformat/dhav.c:332:22
+    #2 0x605c5b1ae54c in avformat_open_input /src/ffmpeg/libavformat/demux.c:323:20
+    #3 0x605c5b121917 in LLVMFuzzerTestOneInput /src/ffmpeg/tools/target_dem_fuzzer.c:199:11
+    #4 0x605c5afbea7d in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) /src/llvm-project/compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    #5 0x605c5afa97f2 in fuzzer::RunOneTest(fuzzer::Fuzzer*, char const*, unsigned long) /src/llvm-project/compiler-rt/lib/fuzzer/FuzzerDriver.cpp:329:6
+    #6 0x605c5afaf6c0 in fuzzer::FuzzerDriver(int*, char***, int (*)(unsigned char const*, unsigned long)) /src/llvm-project/compiler-rt/lib/fuzzer/FuzzerDriver.cpp:865:9
+    #7 0x605c5afdb1f2 in main /src/llvm-project/compiler-rt/lib/fuzzer/FuzzerMain.cpp:20:10
+    [... 13 more frames — full trace in crash.log]
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a DHAV file whose trailer/size fields cause get_duration() to compute an index beyond the 1 MiB scan buffer</li>
+<li>Deliver the file to the target (upload, attachment, stream)</li>
+<li>Target calls avformat_open_input(), which invokes dhav_read_header() -&gt; get_duration()</li>
+<li>4-byte read occurs 16 bytes past the heap allocation</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-4YJK1P9J.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-4YJK1P9J<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libavformat/dhav.c b/libavformat/dhav.c</span>
+<span class="diff-h">index 598780e8b86f1..82e2783461586 100644</span>
+<span class="diff-h">--- a/libavformat/dhav.c</span>
+<span class="diff-h">+++ b/libavformat/dhav.c</span>
+<span class="diff-h">@@ -280,7 +280,7 @@ static int64_t get_duration(AVFormatContext *s)</span>
+<span class="diff-c">         }</span>
+<span class="diff-c">     }</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    if (pos &lt; buffer_pos || pos + 20 &gt; buffer_pos + buffer_size)</span>
+<span class="diff-a">+    if (pos &lt; buffer_pos || pos - buffer_pos &gt; buffer_size - 20)</span>
+<span class="diff-c">         goto fail;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     date = AV_RL32(buffer + (pos - buffer_pos) + 16);</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/FFmpeg/FFmpeg/commit/50e65074f5cca638d6dd4cf9db4b6dcf4f0a863e" rel="noopener noreferrer">https://github.com/FFmpeg/FFmpeg/commit/50e65074f5cca638d6dd4cf9db4b6dcf4f0a863e</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-06</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-12</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 23:05 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

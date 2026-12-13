@@ -4,10 +4,11 @@
   "finding_id": "ANT-2026-BVDWY3J9",
   "hash": "2951c8f71d48a5d735c0f9c0eff8637af8f27d50c0a9178e3078ed8d31db2643694b2804836ea3b5e6a60e82ba4dd5b9873053ec12b43b365f695fe2848f9f5a",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
   "card": {
-    "stored_at": "cards/ANT-2026-BVDWY3J9/card.html",
-    "sha256": "07809850fd63e5f00eb1559ecd42bdfd776d6f0bef68547a97927fedc8147997",
-    "fetched_utc": "2026-11-10T21:05:37Z",
+    "stored_at": "cards/ANT-2026-BVDWY3J9/card.T181754Z.html",
+    "sha256": "8c8e26fe9a8e470f26aa0409504d729ac694dbc70b4d7507ddbf8b7caf252689",
+    "fetched_utc": "2026-12-13T18:17:54Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-BVDWY3J9",
     "source": "fetched"
   },
@@ -15,19 +16,22 @@
     "rule": "R2",
     "algorithm": "SHA-3-512",
     "ledger_hash": "2951c8f71d48a5d735c0f9c0eff8637af8f27d50c0a9178e3078ed8d31db2643694b2804836ea3b5e6a60e82ba4dd5b9873053ec12b43b365f695fe2848f9f5a",
-    "printed_hash": "2951c8f71d48a5d735c0f9c0eff8637af8f27d50c0a9178e3078ed8d31db2643694b2804836ea3b5e6a60e82ba4dd5b9873053ec12b43b365f695fe2848f9f5a",
-    "extraction_method": "download_link_data_address",
-    "printed_hash_equals_ledger_hash": true,
-    "preimage_sha3_512": "2951c8f71d48a5d735c0f9c0eff8637af8f27d50c0a9178e3078ed8d31db2643694b2804836ea3b5e6a60e82ba4dd5b9873053ec12b43b365f695fe2848f9f5a",
-    "canonical_rebuild_sha3_512": "2951c8f71d48a5d735c0f9c0eff8637af8f27d50c0a9178e3078ed8d31db2643694b2804836ea3b5e6a60e82ba4dd5b9873053ec12b43b365f695fe2848f9f5a",
-    "raw_bytes_match": true,
-    "canonical_rebuild_match": true,
-    "outcome": "match"
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
   },
-  "hash_checked_at": "2026-11-10T21:05:37Z",
+  "hash_checked_at": "2026-12-13T18:17:54Z",
   "card_facts": {
-    "printed_hash": "2951c8f71d48a5d735c0f9c0eff8637af8f27d50c0a9178e3078ed8d31db2643694b2804836ea3b5e6a60e82ba4dd5b9873053ec12b43b365f695fe2848f9f5a",
-    "committed_printed": "2026-05-18 01:00 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-18 14:12 UTC",
     "timeline": [
       {
@@ -74,9 +78,19 @@
     "outside_links": [
       "https://github.com/supabase/auth/commit/26adce254d2119a59e72454364a079d88b43a00f"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash."
+  ],
+  "card_hints": {
+    "mentions_of_preimage": 0,
+    "data_addresses": 0,
+    "download_links": 0,
+    "visible_preimage_blocks": 0
+  },
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

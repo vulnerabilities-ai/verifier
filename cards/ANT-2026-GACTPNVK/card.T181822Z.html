@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-GACTPNVK · wireshark/wireshark</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-GACTPNVK · wireshark/wireshark</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  use-after-free
+  <span class="sev-badge sev-low">low</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-76890">CVE-2026-76890</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-low">low</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-GACTPNVK: sharkd iograph error path leaks stack-array listeners</h1>
+<p>sharkd_session_process_iograph() declares <code>struct sharkd_iograph graphs[10]</code> on the stack and registers each as a tap listener. If a later graph in the same request has an invalid filter or field, the function emits an error and returns without removing the listeners already registered for earlier valid graphs, leaving the global tap_listener_queue holding pointers into a dead stack frame. On the next request that triggers retap/redissection, the io-stat packet callback runs with a dangling tapdata pointer, reads garbage fields, and calls g_realloc on stack garbage before writing back into the reused frame. A connected sharkd client fully controls the graphN/filterN JSON strings needed to trigger this, yielding memory corruption and a plausible path to RCE.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> wireshark/wireshark<br>
+<strong>Location:</strong> <code>sharkd_session.c:4758</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>The error path at lines 4758–4765 returns immediately when graph-&gt;error is set, but listener removal (remove_tap_listener at line 4818) is only reached on the success path after the loop. Because register_tap_listener stores the address of the stack-local graph struct (tap.c:576–608) into the global tap_listener_queue, any subsequent retap invokes sharkd_iograph_packet on freed stack memory, where it dereferences graph-&gt;interval/num_items/space_items and calls g_realloc(graph-&gt;items, ...) on whatever now occupies that slot.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Send {"req":"iograph","graph0":"packets","graph1":"packets","filter1":"!!invalid!!"} — graph0 registers &amp;graphs[0]; graph1's filter fails compilation and the handler returns early without cleanup.</li>
+<li>Send any request that calls sharkd_retap() (e.g. {"req":"iograph","graph0":"bytes"}, or tap/follow/download-rtp).</li>
+<li>tap_push_tapped_queue invokes sharkd_iograph_packet with tapdata pointing at reused stack memory, calling g_realloc on garbage and writing into the current frame.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Remove all successfully-registered tap listeners before any early return — restructure to a single exit point with unconditional cleanup, or validate all graph inputs before registering any listener.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-GACTPNVK.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-GACTPNVK<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/sharkd_session.c b/sharkd_session.c</span>
+<span class="diff-h">index 610967eef7d..481119fc69f 100644</span>
+<span class="diff-h">--- a/sharkd_session.c</span>
+<span class="diff-h">+++ b/sharkd_session.c</span>
+<span class="diff-h">@@ -4680,10 +4680,9 @@ sharkd_session_process_iograph(char *buf, const jsmntok_t *tokens, int count)</span>
+<span class="diff-c">     const char *tok_interval = json_find_attr(buf, tokens, count, &quot;interval&quot;);</span>
+<span class="diff-c">     const char *tok_interval_units = json_find_attr(buf, tokens, count, &quot;interval_units&quot;);</span>
+<span class="diff-c">     struct sharkd_iograph graphs[10];</span>
+<span class="diff-d">-    bool is_any_ok = false;</span>
+<span class="diff-d">-    int graph_count;</span>
+<span class="diff-a">+    unsigned graph_count;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    int i;</span>
+<span class="diff-a">+    unsigned i;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     /* default: 1000ms = one per second */</span>
+<span class="diff-c">     uint32_t interval = 1000;</span>
+<span class="diff-h">@@ -4721,7 +4720,7 @@ sharkd_session_process_iograph(char *buf, const jsmntok_t *tokens, int count)</span>
+<span class="diff-c">         interval_us = 1000000 * interval;</span>
+<span class="diff-c">     }</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    for (i = graph_count = 0; i &lt; (int) G_N_ELEMENTS(graphs); i++)</span>
+<span class="diff-a">+    for (i = graph_count = 0; i &lt; G_N_ELEMENTS(graphs); i++)</span>
+<span class="diff-c">     {</span>
+<span class="diff-c">         struct sharkd_iograph *graph = &amp;graphs[graph_count];</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -4791,8 +4790,6 @@ sharkd_session_process_iograph(char *buf, const jsmntok_t *tokens, int count)</span>
+<span class="diff-c">         if (!graph-&gt;error)</span>
+<span class="diff-c">             graph-&gt;error = register_tap_listener(&quot;frame&quot;, graph, tok_filter, TL_REQUIRES_PROTO_TREE, NULL, sharkd_iograph_packet, NULL, NULL);</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-        graph_count++;</span>
+<span class="diff-d">-</span>
+<span class="diff-c">         if (graph-&gt;error)</span>
+<span class="diff-c">         {</span>
+<span class="diff-c">             sharkd_json_error(</span>
+<span class="diff-h">@@ -4800,15 +4797,14 @@ sharkd_session_process_iograph(char *buf, const jsmntok_t *tokens, int count)</span>
+<span class="diff-c">                     &quot;%s&quot;, graph-&gt;error-&gt;str</span>
+<span class="diff-c">                     );</span>
+<span class="diff-c">             g_string_free(graph-&gt;error, TRUE);</span>
+<span class="diff-d">-            return;</span>
+<span class="diff-a">+            goto cleanup;</span>
+<span class="diff-c">         }</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-        if (graph-&gt;error == NULL)</span>
+<span class="diff-d">-            is_any_ok = true;</span>
+<span class="diff-a">+        graph_count++;</span>
+<span class="diff-c">     }</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     /* retap only if we have at least one ok */</span>
+<span class="diff-d">-    if (is_any_ok)</span>
+<span class="diff-a">+    if (graph_count)</span>
+<span class="diff-c">         sharkd_retap();</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     sharkd_json_result_prologue(rpcid);</span>
+<span class="diff-h">@@ -4853,12 +4849,19 @@ sharkd_session_process_iograph(char *buf, const jsmntok_t *tokens, int count)</span>
+<span class="diff-c">         }</span>
+<span class="diff-c">         json_dumper_end_object(&amp;dumper);</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-        remove_tap_listener(graph);</span>
+<span class="diff-d">-        g_free(graph-&gt;items);</span>
+<span class="diff-c">     }</span>
+<span class="diff-c">     sharkd_json_array_close();</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     sharkd_json_result_epilogue();</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+cleanup:</span>
+<span class="diff-a">+    for (i = 0; i &lt; graph_count; i++)</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        struct sharkd_iograph *graph = &amp;graphs[i];</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        remove_tap_listener(graph);</span>
+<span class="diff-a">+        g_free(graph-&gt;items);</span>
+<span class="diff-a">+    }</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> /**</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/wireshark/wireshark/commit/d43d89d201b18f1c6d77460e52b4e6b5a4ec68f8" rel="noopener noreferrer">https://github.com/wireshark/wireshark/commit/d43d89d201b18f1c6d77460e52b4e6b5a4ec68f8</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-02</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-06</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-12</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-12</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-09-28</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-09-28 20:38 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

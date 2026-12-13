@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-6YNNSAA0 · supabase/supabase</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-6YNNSAA0 · supabase/supabase</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  ssrf
+  <span class="sev-badge sev-low">low</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-low">low</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-6YNNSAA0: Image-generation function fetches arbitrary caller URL with service-role in scope</h1>
+<p>The openai-image-generation example edge function reads <code>imageUrl</code> from the request body, fetches it with <code>fetch(imageUrl)</code>, and uploads the resulting blob to a Storage bucket using the service-role key. Nothing restricts the URL to OpenAI's CDN, so an authenticated caller can point it at cloud metadata endpoints, VPC-internal services reachable from the edge egress, or arbitrarily large files. The attacker can then read the exfiltrated response body from the Storage bucket, or abuse the fetch loop to inflate the deployer's storage costs. The only gate is <code>verify_jwt = true</code>, so any holder of a valid project JWT (anon sign-up or user account) can trigger it.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> supabase/supabase<br>
+<strong>Location:</strong> <code>examples/edge-functions/supabase/functions/openai-image-generation/index.ts:44</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>The root cause is trusting a client-supplied URL as if it were the server-generated OpenAI result: the handler does <code>const img = await fetch(imageUrl); const blob = await img.blob();</code> on an unvalidated <code>imageUrl</code> taken directly from the JSON body, with no hostname allow-list, scheme check, or size cap, while running with service-role privileges.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Authenticate to the target Supabase project to obtain a valid JWT</li>
+<li>Invoke the openai-image-generation function with body {"imageUrl":"http://169.254.169.254/latest/meta-data/iam/security-credentials/"} (or another internal URL)</li>
+<li>Function fetches the URL server-side and uploads the response blob to the <code>images</code> Storage bucket under a predictable path</li>
+<li>Download the stored object from the bucket to read the internal response; optionally repeat with multi-GB URLs to inflate storage costs</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Call OpenAI server-side and consume the returned URL without ever accepting a URL from the client; alternatively, validate that <code>new URL(imageUrl).hostname</code> is in an allow-list of OpenAI CDN hosts and the scheme is <code>https</code> before fetching, and cap the downloaded size.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-6YNNSAA0.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-6YNNSAA0<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/examples/ai/aws_bedrock_image_gen/supabase/config.toml b/examples/ai/aws_bedrock_image_gen/supabase/config.toml</span>
+<span class="diff-h">index de3c5ea0f71a7..5d8dd5e76b507 100644</span>
+<span class="diff-h">--- a/examples/ai/aws_bedrock_image_gen/supabase/config.toml</span>
+<span class="diff-h">+++ b/examples/ai/aws_bedrock_image_gen/supabase/config.toml</span>
+<span class="diff-h">@@ -13,7 +13,7 @@ file_size_limit = &quot;50MiB&quot;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> [functions.image_gen]</span>
+<span class="diff-c"> enabled = true</span>
+<span class="diff-d">-verify_jwt = true</span>
+<span class="diff-a">+verify_jwt = false</span>
+<span class="diff-c"> # import_map = &quot;./functions/image_gen/deno.json&quot;</span>
+<span class="diff-c"> # Uncomment to specify a custom file path to the entrypoint.</span>
+<span class="diff-c"> # Supported file extensions are: .ts, .js, .mjs, .jsx, .tsx</span>
+<span class="diff-h">diff --git a/examples/ai/aws_bedrock_image_gen/supabase/functions/image_gen/index.ts b/examples/ai/aws_bedrock_image_gen/supabase/functions/image_gen/index.ts</span>
+<span class="diff-h">index e20b971cfd5b3..b3b596daa1ed7 100644</span>
+<span class="diff-h">--- a/examples/ai/aws_bedrock_image_gen/supabase/functions/image_gen/index.ts</span>
+<span class="diff-h">+++ b/examples/ai/aws_bedrock_image_gen/supabase/functions/image_gen/index.ts</span>
+<span class="diff-h">@@ -1,82 +1,77 @@</span>
+<span class="diff-c"> // AWS SDK issue: https://github.com/aws/aws-sdk-js-v3/issues/6134</span>
+<span class="diff-c"> // We need to mock the file system for the AWS SDK to work.</span>
+<span class="diff-c"> import { prepareVirtualFile } from &#x27;https://deno.land/x/mock_file@v1.1.2/mod.ts&#x27;</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-import { BedrockRuntimeClient, InvokeModelCommand } from &#x27;npm:@aws-sdk/client-bedrock-runtime&#x27;</span>
+<span class="diff-d">-import { createClient } from &#x27;npm:@supabase/supabase-js&#x27;</span>
+<span class="diff-d">-import { decode } from &#x27;npm:base64-arraybuffer&#x27;</span>
+<span class="diff-a">+import { BedrockRuntimeClient, InvokeModelCommand } from &#x27;npm:@aws-sdk/client-bedrock-runtime@^3&#x27;</span>
+<span class="diff-a">+import { withSupabase } from &#x27;npm:@supabase/server@^1&#x27;</span>
+<span class="diff-a">+import { decode } from &#x27;npm:base64-arraybuffer@^1&#x27;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> console.log(&#x27;Hello from Amazon Bedrock!&#x27;)</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-Deno.serve(async (req) =&gt; {</span>
+<span class="diff-d">-  prepareVirtualFile(&#x27;./aws/config&#x27;)</span>
+<span class="diff-d">-  prepareVirtualFile(&#x27;./aws/credentials&#x27;)</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-  const client = new BedrockRuntimeClient({</span>
+<span class="diff-d">-    region: &#x27;us-west-2&#x27;,</span>
+<span class="diff-d">-    credentials: {</span>
+<span class="diff-d">-      accessKeyId: Deno.env.get(&#x27;AWS_ACCESS_KEY_ID&#x27;) ?? &#x27;&#x27;,</span>
+<span class="diff-d">-      secretAccessKey: Deno.env.get(&#x27;AWS_SECRET_ACCESS_KEY&#x27;) ?? &#x27;&#x27;,</span>
+<span class="diff-d">-      sessionToken: Deno.env.get(&#x27;AWS_SESSION_TOKEN&#x27;) ?? &#x27;&#x27;,</span>
+<span class="diff-d">-    },</span>
+<span class="diff-d">-  })</span>
+<span class="diff-a">+// Called with a publishable key on the `apikey` header. Deploy with verify_jwt = false.</span>
+<span class="diff-a">+export default {</span>
+<span class="diff-a">+  fetch: withSupabase({ auth: &#x27;publishable&#x27; }, async (req, ctx) =&gt; {</span>
+<span class="diff-a">+    prepareVirtualFile(&#x27;./aws/config&#x27;)</span>
+<span class="diff-a">+    prepareVirtualFile(&#x27;./aws/credentials&#x27;)</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  const { prompt, seed } = await req.json()</span>
+<span class="diff-d">-  console.log(prompt)</span>
+<span class="diff-d">-  const input = {</span>
+<span class="diff-d">-    contentType: &#x27;application/json&#x27;,</span>
+<span class="diff-d">-    accept: &#x27;*/*&#x27;,</span>
+<span class="diff-d">-    modelId: &#x27;amazon.titan-image-generator-v1&#x27;,</span>
+<span class="diff-d">-    body: JSON.stringify({</span>
+<span class="diff-d">-      taskType: &#x27;TEXT_IMAGE&#x27;,</span>
+<span class="diff-d">-      textToImageParams: { text: prompt },</span>
+<span class="diff-d">-      imageGenerationConfig: {</span>
+<span class="diff-d">-        numberOfImages: 1,</span>
+<span class="diff-d">-        quality: &#x27;standard&#x27;,</span>
+<span class="diff-d">-        cfgScale: 8.0,</span>
+<span class="diff-d">-        height: 512,</span>
+<span class="diff-d">-        width: 512,</span>
+<span class="diff-d">-        seed: seed ?? 0,</span>
+<span class="diff-a">+    const client = new BedrockRuntimeClient({</span>
+<span class="diff-a">+      region: &#x27;us-west-2&#x27;,</span>
+<span class="diff-a">+      credentials: {</span>
+<span class="diff-a">+        accessKeyId: Deno.env.get(&#x27;AWS_ACCESS_KEY_ID&#x27;) ?? &#x27;&#x27;,</span>
+<span class="diff-a">+        secretAccessKey: Deno.env.get(&#x27;AWS_SECRET_ACCESS_KEY&#x27;) ?? &#x27;&#x27;,</span>
+<span class="diff-a">+        sessionToken: Deno.env.get(&#x27;AWS_SESSION_TOKEN&#x27;) ?? &#x27;&#x27;,</span>
+<span class="diff-c">       },</span>
+<span class="diff-d">-    }),</span>
+<span class="diff-d">-  }</span>
+<span class="diff-a">+    })</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    const { prompt, seed } = await req.json()</span>
+<span class="diff-a">+    console.log(prompt)</span>
+<span class="diff-a">+    const input = {</span>
+<span class="diff-a">+      contentType: &#x27;application/json&#x27;,</span>
+<span class="diff-a">+      accept: &#x27;*/*&#x27;,</span>
+<span class="diff-a">+      modelId: &#x27;amazon.titan-image-generator-v1&#x27;,</span>
+<span class="diff-a">+      body: JSON.stringify({</span>
+<span class="diff-a">+        taskType: &#x27;TEXT_IMAGE&#x27;,</span>
+<span class="diff-a">+        textToImageParams: { text: prompt },</span>
+<span class="diff-a">+        imageGenerationConfig: {</span>
+<span class="diff-a">+          numberOfImages: 1,</span>
+<span class="diff-a">+          quality: &#x27;standard&#x27;,</span>
+<span class="diff-a">+          cfgScale: 8.0,</span>
+<span class="diff-a">+          height: 512,</span>
+<span class="diff-a">+          width: 512,</span>
+<span class="diff-a">+          seed: seed ?? 0,</span>
+<span class="diff-a">+        },</span>
+<span class="diff-a">+      }),</span>
+<span class="diff-a">+    }</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  const command = new InvokeModelCommand(input)</span>
+<span class="diff-d">-  const response = await client.send(command)</span>
+<span class="diff-d">-  console.log(response)</span>
+<span class="diff-a">+    const command = new InvokeModelCommand(input)</span>
+<span class="diff-a">+    const response = await client.send(command)</span>
+<span class="diff-a">+    console.log(response)</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  if (response.$metadata.httpStatusCode === 200) {</span>
+<span class="diff-d">-    const { body, $metadata } = response</span>
+<span class="diff-a">+    if (response.$metadata.httpStatusCode === 200) {</span>
+<span class="diff-a">+      const { body, $metadata } = response</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    const textDecoder = new TextDecoder(&#x27;utf-8&#x27;)</span>
+<span class="diff-d">-    const jsonString = textDecoder.decode(body.buffer)</span>
+<span class="diff-d">-    const parsedData = JSON.parse(jsonString)</span>
+<span class="diff-d">-    console.log(parsedData)</span>
+<span class="diff-d">-    const image = parsedData.images[0]</span>
+<span class="diff-d">-    const SUPABASE_SECRET_KEYS = JSON.parse(Deno.env.get(&#x27;SUPABASE_SECRET_KEYS&#x27;)!)</span>
+<span class="diff-d">-    const supabaseClient = createClient(</span>
+<span class="diff-d">-      // Supabase API URL - env var exported by default.</span>
+<span class="diff-d">-      Deno.env.get(&#x27;SUPABASE_URL&#x27;)!,</span>
+<span class="diff-d">-      // Supabase API SECRET KEY - env var exported by default.</span>
+<span class="diff-d">-      SUPABASE_SECRET_KEYS[&#x27;default&#x27;]!</span>
+<span class="diff-d">-    )</span>
+<span class="diff-a">+      const textDecoder = new TextDecoder(&#x27;utf-8&#x27;)</span>
+<span class="diff-a">+      const jsonString = textDecoder.decode(body.buffer)</span>
+<span class="diff-a">+      const parsedData = JSON.parse(jsonString)</span>
+<span class="diff-a">+      console.log(parsedData)</span>
+<span class="diff-a">+      const image = parsedData.images[0]</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    const { data: upload, error: uploadError } = await supabaseClient.storage</span>
+<span class="diff-d">-      .from(&#x27;images&#x27;)</span>
+<span class="diff-d">-      .upload(`${$metadata.requestId ?? &#x27;&#x27;}.png`, decode(image), {</span>
+<span class="diff-d">-        contentType: &#x27;image/png&#x27;,</span>
+<span class="diff-d">-        cacheControl: &#x27;3600&#x27;,</span>
+<span class="diff-d">-        upsert: false,</span>
+<span class="diff-d">-      })</span>
+<span class="diff-d">-    if (!upload) {</span>
+<span class="diff-d">-      return Response.json(uploadError)</span>
+<span class="diff-a">+      const { data: upload, error: uploadError } = await ctx.supabaseAdmin.storage</span>
+<span class="diff-a">+        .from(&#x27;images&#x27;)</span>
+<span class="diff-a">+        .upload(`${$metadata.requestId ?? &#x27;&#x27;}.png`, decode(image), {</span>
+<span class="diff-a">+          contentType: &#x27;image/png&#x27;,</span>
+<span class="diff-a">+          cacheControl: &#x27;3600&#x27;,</span>
+<span class="diff-a">+          upsert: false,</span>
+<span class="diff-a">+        })</span>
+<span class="diff-a">+      if (!upload) {</span>
+<span class="diff-a">+        return Response.json(uploadError)</span>
+<span class="diff-a">+      }</span>
+<span class="diff-a">+      const { data } = ctx.supabaseAdmin.storage.from(&#x27;images&#x27;).getPublicUrl(upload.path!)</span>
+<span class="diff-a">+      return Response.json(data)</span>
+<span class="diff-c">     }</span>
+<span class="diff-d">-    const { data } = supabaseClient.storage.from(&#x27;images&#x27;).getPublicUrl(upload.path!)</span>
+<span class="diff-d">-    return Response.json(data)</span>
+<span class="diff-d">-  }</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  return Response.json(response)</span>
+<span class="diff-d">-})</span>
+<span class="diff-a">+    return Response.json(response)</span>
+<span class="diff-a">+  }),</span>
+<span class="diff-a">+}</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> /* To invoke locally:</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -85,7 +80,7 @@ Deno.serve(async (req) =&gt; {</span>
+<span class="diff-c">   3. Make an HTTP request:</span>
+<span class="diff-c"> </span>
+<span class="diff-c">   curl -i --location --request POST &#x27;http://127.0.0.1:54321/functions/v1/image_gen&#x27; \</span>
+<span class="diff-d">-    --header &#x27;Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0&#x27; \</span>
+<span class="diff-a">+    --header &#x27;apikey: &lt;SUPABASE_PUBLISHABLE_KEY&gt;&#x27; \</span>
+<span class="diff-c">     --header &#x27;Content-Type: application/json&#x27; \</span>
+<span class="diff-c">     --data &#x27;{&quot;prompt&quot;:&quot;A beautiful picture of a bird&quot;}&#x27;</span>
+<span class="diff-c"> */</span>
+<span class="diff-h">diff --git a/examples/ai/edge-functions/README.md b/examples/ai/edge-functions/README.md</span>
+<span class="diff-h">index 64800461b9b10..7d8665bd0e775 100644</span>
+<span class="diff-h">--- a/examples/ai/edge-functions/README.md</span>
+<span class="diff-h">+++ b/examples/ai/edge-functions/README.md</span>
+<span class="diff-h">@@ -7,7 +7,7 @@ Since Supabase Edge Runtime [v1.36.0](https://github.com/supabase/edge-runtime/r</span>
+<span class="diff-c"> This demo consists of three parts:</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 1. A [`generate-embedding`](./supabase/functions/generate-embedding/index.ts) database webhook edge function which generates embeddings when a content row is added (or updated) in the [`public.embeddings`](./supabase/migrations/20240408072601_embeddings.sql) table.</span>
+<span class="diff-d">-2. A [`query_embeddings` Postgres function](./supabase/migrations/20240410031515_vector-search.sql) which allows us to perform similarity search from an egde function via [Remote Procedure Call (RPC)](https://supabase.com/docs/guides/database/functions?language=js).</span>
+<span class="diff-a">+2. A [`query_embeddings` Postgres function](./supabase/migrations/20240410031515_vector-search.sql) which allows us to perform similarity search from an edge function via [Remote Procedure Call (RPC)](https://supabase.com/docs/guides/database/functions?language=js).</span>
+<span class="diff-c"> 3. A [`search` edge function](./supabase/functions/search/index.ts) which generates the embedding for the search term, performs the similarity search via RPC function call, and returns the result.</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> ## Deploy</span>
+<span class="diff-h">@@ -24,7 +24,7 @@ Run a search via curl POST request:</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> ```bash</span>
+<span class="diff-c"> curl -i --location --request POST &#x27;https://&lt;PROJECT-REF&gt;.supabase.co/functions/v1/search&#x27; \</span>
+<span class="diff-d">-    --header &#x27;apikey: &lt;SUPABASE_PUBLISHABLE_KEY&gt;&#x27; \</span>
+<span class="diff-a">+    --header &#x27;apikey: &lt;SUPABASE_SECRET_KEY&gt;&#x27; \</span>
+<span class="diff-c">     --header &#x27;Content-Type: application/json&#x27; \</span>
+<span class="diff-c">     --data &#x27;{&quot;search&quot;:&quot;vehicles&quot;}&#x27;</span>
+<span class="diff-c"> ```</span>
+<span class="diff-c">dif</span>
+<span class="diff-c">… (truncated)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/supabase/supabase/commit/d5fde192d573fe27a9e11122d5e7a2d0d0fd160a" rel="noopener noreferrer">https://github.com/supabase/supabase/commit/d5fde192d573fe27a9e11122d5e7a2d0d0fd160a</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-26</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 14:12 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

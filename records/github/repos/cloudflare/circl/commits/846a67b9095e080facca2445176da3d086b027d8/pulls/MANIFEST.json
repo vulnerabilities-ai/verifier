@@ -69,6 +69,28 @@
       "stored_at": "records/github/repos/cloudflare/circl/commits/846a67b9095e080facca2445176da3d086b027d8/pulls/response.T091454Z.json",
       "newly_stored": true,
       "sha256": "555108c94f24e9841eb76446e188d57defa4c5aed3bf34ed5477dd15ef36c795"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:27:10Z",
+      "url": "https://api.github.com/repos/cloudflare/circl/commits/846a67b9095e080facca2445176da3d086b027d8/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:27:11Z",
+      "final_url": "https://api.github.com/repos/cloudflare/circl/commits/846a67b9095e080facca2445176da3d086b027d8/pulls",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:27:11 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"566c521ad24f3067619d933f6831fa7c6a8baacf35222665bf244ab0df53269c\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4694",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "306",
+        "X-GitHub-Request-Id": "B10F:202501:47C407:CCC6AC:6B1EE37F"
+      },
+      "size_bytes": 17587,
+      "stored_at": "records/github/repos/cloudflare/circl/commits/846a67b9095e080facca2445176da3d086b027d8/pulls/response.T182711Z.json",
+      "newly_stored": true,
+      "sha256": "50c968043e9330b9d6f94a4c34563deea1390abcf180dacb10675b4ee11174aa"
     }
   ]
 }
