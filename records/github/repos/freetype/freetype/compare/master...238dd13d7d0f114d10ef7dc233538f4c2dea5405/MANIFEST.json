@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/freetype/freetype/compare/master...238dd13d7d0f114d10ef7dc233538f4c2dea5405/response.T093433Z.json",
       "newly_stored": true,
       "sha256": "dc8576ba80f2cd560884eb9ba55ae73de4e126b4fe7aa5d15386f285ac23bfd9"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:45:00Z",
+      "url": "https://api.github.com/repos/freetype/freetype/compare/master...238dd13d7d0f114d10ef7dc233538f4c2dea5405",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:45:01Z",
+      "final_url": "https://api.github.com/repos/freetype/freetype/compare/master...238dd13d7d0f114d10ef7dc233538f4c2dea5405",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:45:01 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"19e4a960ba34fdea4aac2b6d9965d23f70d635d1e074271344a755bbe3da361f\"",
+        "Last-Modified": "Sun, 13 Dec 2026 01:06:29 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4450",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "550",
+        "X-GitHub-Request-Id": "B853:27379:29B6408:7701302:6B1EE7AD"
+      },
+      "size_bytes": 7596,
+      "stored_at": "records/github/repos/freetype/freetype/compare/master...238dd13d7d0f114d10ef7dc233538f4c2dea5405/response.T184501Z.json",
+      "newly_stored": true,
+      "sha256": "03cab4dec3e4f94a71b1688defbda175def9587dfade00f66a3538a1918ffeca"
     }
   ]
 }

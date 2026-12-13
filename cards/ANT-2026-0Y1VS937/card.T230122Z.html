@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-0Y1VS937 · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-0Y1VS937 · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-0Y1VS937: Heap underflow in H.264 xchg_mb_border via slice_num/sentinel collision</h1>
+<p>In FFmpeg's H.264 decoder, slice_table (h264dec.h) is a uint16_t array memset to 0xFFFF as a 'no slice' sentinel, while slice_num = ++h-&gt;current_slice is an uncapped int. At slice 65535, slice_num == 0xFFFF, so comparisons against the never-written spare slice_table entries (one per row, mb_stride = mb_width + 1) spuriously match. This defeats the deblock_topleft check in h264_mb.c:532 and the topleft/top guards in h264_mvpred.h:564, leaving deblock_top and deblock_topleft true at mb_x == 0. xchg_mb_border then computes top_border_m1 = sl-&gt;top_borders[top_idx][sl-&gt;mb_x - 1] (index -1, 96 bytes below the allocation) and performs AV_SWAP64 at offsets -88, -72, -56 — three 8-byte OOB writes whose values are decoded pixel data (src_y - 7) and thus attacker-controlled via DCT coefficients. Trigger requires disable_deblocking_filter_idc = 2 in the slice header, which the attacker sets.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg<br>
+<strong>Version:</strong> all releases since the original 2003 H.264 decoder commit through current master (f73849887c)<br>
+<strong>Location:</strong> <code>libavcodec/h264_mb.c:561 (xchg_mb_border)</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: 'heap-buffer-overflow ... READ of size 8 at 0x51b000008528 ... located 88 bytes before 1460-byte region' at h264_mb.c:561. ASan reports the read first, but XCHG is AV_SWAP64 ({tmp=b; b=a; a=tmp}), so a non-instrumented build unconditionally performs the paired write as well. Root cause: the 0xFFFF sentinel in a uint16_t slice_table is reachable by the unbounded int slice_num, turning 'is this macroblock in my slice?' guards into tautologies for spare entries and bypassing the mb_x &gt; 0 protection path.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>==160422==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x51b000008528
+READ of size 8 at 0x51b000008528 thread T0
+    #0 xchg_mb_border libavcodec/h264_mb.c:561:13
+    #1 hl_decode_mb_simple_8 libavcodec/h264_mb_template.c:155:17
+0x51b000008528 is located 88 bytes before 1460-byte region
+SUMMARY: AddressSanitizer: heap-buffer-overflow libavcodec/h264_mb.c:561:13
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft an H.264 picture with ~65536 slices so that ++h-&gt;current_slice reaches 0xFFFF.</li>
+<li>Set disable_deblocking_filter_idc = 2 so the deblock_topleft check consults slice_table instead of mb_x &gt; 0.</li>
+<li>On the 0xFFFF-th slice, spare slice_table entries (still 0xFFFF) compare equal to slice_num; guards in h264_mb.c:532 and h264_mvpred.h:564 fail open.</li>
+<li>At mb_x = 0, xchg_mb_border indexes top_borders[top_idx][-1] and executes XCHG/AV_SWAP64 at base-88, base-72, base-56.</li>
+<li>Choose DCT coefficients so decoded src_y pixels — the values swapped in — are attacker-chosen bytes.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>In h264_slice_init (libavcodec/h264_slice.c), reject the slice before incrementing when h-&gt;current_slice &gt;= 0xFFFE, returning AVERROR_INVALIDDATA so slice_num can never equal the 0xFFFF sentinel. Patch/PR provided.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-0Y1VS937.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-0Y1VS937<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libavcodec/h264_slice.c b/libavcodec/h264_slice.c</span>
+<span class="diff-h">index 69f70c90bb0de..0ce8e46c72b4a 100644</span>
+<span class="diff-h">--- a/libavcodec/h264_slice.c</span>
+<span class="diff-h">+++ b/libavcodec/h264_slice.c</span>
+<span class="diff-h">@@ -1979,6 +1979,12 @@ static int h264_slice_init(H264Context *h, H264SliceContext *sl,</span>
+<span class="diff-c">                           h-&gt;ps.pps-&gt;chroma_qp_index_offset[1]) +</span>
+<span class="diff-c">                    6 * (h-&gt;ps.sps-&gt;bit_depth_luma - 8);</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+    // slice_table is uint16_t initialized to 0xFFFF as a sentinel.</span>
+<span class="diff-a">+    if (h-&gt;current_slice &gt;= 0xFFFE) {</span>
+<span class="diff-a">+        av_log(h-&gt;avctx, AV_LOG_ERROR, &quot;Too many slices (%d)\n&quot;, h-&gt;current_slice + 1);</span>
+<span class="diff-a">+        return AVERROR_PATCHWELCOME;</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-c">     sl-&gt;slice_num       = ++h-&gt;current_slice;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     if (sl-&gt;slice_num)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/FFmpeg/FFmpeg/commit/39e1969303a0b9ec5fb5f5eb643bf7a5b69c0a89" rel="noopener noreferrer">https://github.com/FFmpeg/FFmpeg/commit/39e1969303a0b9ec5fb5f5eb643bf7a5b69c0a89</a></p>
+
+<div class="marker">ADVISORY</div>
+<p class="kicker"><a href="https://github.com/FFmpeg/FFmpeg/releases/tag/n8.1" rel="noopener noreferrer">https://github.com/FFmpeg/FFmpeg/releases/tag/n8.1</a></p>
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-13</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-13</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-13</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-16</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 23:39 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-RSSMAMA7",
   "hash": "3d2166ecae422707fc5deddb8399d45cfe7100af81f11c4db5e69c322ab9e357919f53f646abd59e37131b10cd08784ab37185431b9cfd803d3bc0f26297cddf",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "3d2166ecae422707fc5deddb8399d45cfe7100af81f11c4db5e69c322ab9e357919f53f646abd59e37131b10cd08784ab37185431b9cfd803d3bc0f26297cddf",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-RSSMAMA7/card.html",
-    "sha256": "57d81d9603e88931e342126c5cf55e22c3765748b0b476815344affdc02a76ec",
-    "fetched_utc": "2026-11-10T21:07:17Z",
+    "stored_at": "cards/ANT-2026-RSSMAMA7/card.T230414Z.html",
+    "sha256": "3e0df5a53e3ec6e6df4638bbb131a52ce77e523520210398dd40fbc02b22708a",
+    "fetched_utc": "2026-12-13T23:04:14Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-RSSMAMA7",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:07:17Z",
   "card_facts": {
-    "printed_hash": "3d2166ecae422707fc5deddb8399d45cfe7100af81f11c4db5e69c322ab9e357919f53f646abd59e37131b10cd08784ab37185431b9cfd803d3bc0f26297cddf",
-    "committed_printed": "2026-04-05 23:37 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-05-20 07:40 UTC",
     "timeline": [
       {
@@ -77,9 +94,17 @@
       "https://github.com/wolfSSL/wolfssl/commit/1faddd640",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-5479"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-RSSMAMA7/card.T230414Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-RSSMAMA7/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:07:17Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-RSSMAMA7/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

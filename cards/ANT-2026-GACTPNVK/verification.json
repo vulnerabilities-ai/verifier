@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-GACTPNVK",
   "hash": "ab180bc6dad222dd8d350da26913a397d4ed975e56370475735de8b0eaf7643f9df293cb10754ccd26af8a4fdf0452eaaf04f98a01c8dbabbd3efd0af47a4785",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "ab180bc6dad222dd8d350da26913a397d4ed975e56370475735de8b0eaf7643f9df293cb10754ccd26af8a4fdf0452eaaf04f98a01c8dbabbd3efd0af47a4785",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-GACTPNVK/card.html",
-    "sha256": "18861c00ac61f00343c608d28d5aa6362b854cf235be6d25ebbc84b738ad72be",
-    "fetched_utc": "2026-11-10T21:06:05Z",
+    "stored_at": "cards/ANT-2026-GACTPNVK/card.T230302Z.html",
+    "sha256": "9ce1ad5e790e95ac69727eba95345285818a5c0021904720d13f5668ee2d8580",
+    "fetched_utc": "2026-12-13T23:03:02Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-GACTPNVK",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:06:05Z",
   "card_facts": {
-    "printed_hash": "ab180bc6dad222dd8d350da26913a397d4ed975e56370475735de8b0eaf7643f9df293cb10754ccd26af8a4fdf0452eaaf04f98a01c8dbabbd3efd0af47a4785",
-    "committed_printed": "2026-07-22 07:34 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-09-28 20:38 UTC",
     "timeline": [
       {
@@ -77,9 +94,17 @@
       "https://github.com/wireshark/wireshark/commit/d43d89d201b18f1c6d77460e52b4e6b5a4ec68f8",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-76890"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-GACTPNVK/card.T230302Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-GACTPNVK/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:06:05Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-GACTPNVK/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

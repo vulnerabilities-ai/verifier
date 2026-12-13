@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-5BD488PV · graphicsmagick/graphicsmagick</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-5BD488PV · graphicsmagick/graphicsmagick</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-5BD488PV: Stack-buffer-overflow in locale.c:257</h1>
+<p>GraphicsMagick's LOCALE coder parses XML configuration files in ReadConfigureFile() (coders/locale.c). When handling a  element, the value of the name attribute is copied into a fixed-size 2053-byte stack buffer <code>message</code> (frame offsets [4480, 6533)) without a length check. A crafted 2081-byte XML file containing a  attribute of ~2053 characters overflows this buffer at line 257, producing a deterministic ASAN stack-buffer-overflow write. The overflow is reached from <code>gm convert</code> via ReadImage -&gt; ReadLOCALEImage -&gt; ReadConfigureFile, so any workflow that processes attacker-supplied files with the LOCALE coder is affected.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> graphicsmagick/graphicsmagick<br>
+<strong>Location:</strong> <code>locale.c:257</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "stack-buffer-overflow ... WRITE of size 1" past the end of the 2053-byte <code>message</code> stack variable at frame offset 6533 in ReadConfigureFile (coders/locale.c:257). The parser does not bound the copy of the <code>name</code> attribute against the fixed buffer size, so an attribute value ≥2053 bytes writes past the buffer end on the stack.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>The PoC (2081-byte XML file) triggers a deterministic stack-buffer-overflow in GraphicsMagick's LOCALE coder. The XML contains a `&lt;message&gt;` element with a `name` attribute consisting of ~2053 'A' characters, which overflows the fixed-size `message` stack buffer (2053 bytes, offsets [4480, 6533)) in `ReadConfigureFile()` at `coders/locale.c:257`.
+
+All 3 reproduction runs in a fresh `graphicsmagick:latest` container produced identical ASAN reports:
+- Error: `stack-buffer-overflow on address ... at pc ... in ReadConfigureFile coders/locale.c:257`
+- Write of size 1 overflowing the `message` variable at stack offset 6533
+- Exit code: 1 (ASAN abort)
+- Full call chain through project code: `ReadConfigureFile` -&gt; `ReadLOCALEImage` -&gt; `ReadImage` -&gt; `ConvertImageCommand` -&gt; `main`
+
+No OOM, timeout, or non-project crashes. The bug is a genuine stack buffer overflow in GraphicsMagick's locale configuration file parser.
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Create a ~2KB XML file containing a  element whose name attribute is ≥2053 bytes (e.g. repeated 'A').</li>
+<li>Have the target run <code>gm convert</code> (or equivalent ReadImage entry point) on the file so the LOCALE coder is selected.</li>
+<li>ReadConfigureFile() copies the oversized attribute into the 2053-byte stack buffer <code>message</code>, writing past its end at locale.c:257.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-5BD488PV.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-5BD488PV<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-31</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-31</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 10:06 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

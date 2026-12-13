@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-J3EVXWDY · twigphp/twig</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-J3EVXWDY · twigphp/twig</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  code-injection
+  <span class="sev-badge sev-critical">critical</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-46633">CVE-2026-46633</a>
+  <a class="id-badge" href="https://github.com/advisories/GHSA-7p85-w9px-jpjp">GHSA-7p85-w9px-jpjp</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-critical">critical</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Anvil Security.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-J3EVXWDY: PHP code injection via single quote in {% use %} template name</h1>
+<p>In ModuleNode::compileConstructor() (lines 251-255), the error message for an undefined trait block is built by writing a single-quoted PHP string and interpolating the trait template name via subcompile(). Compiler::string() escapes double quotes and backslashes but not single quotes, and UseTokenParser accepts arbitrary template-name strings. A single quote in the {% use %} template name therefore closes the surrounding PHP string literal and drops the attacker into PHP expression context inside the generated __construct(). Because this code runs before the sandbox security check (and 'use' is always permitted anyway), an attacker who can author templates and control template names achieves arbitrary PHP execution and sandbox escape.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> twigphp/twig<br>
+<strong>Location:</strong> <code>src/Node/ModuleNode.php:254</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>The compiler opens a single-quoted PHP literal with -&gt;write("throw new RuntimeError('Block ") and does not close it before subcompiling the trait template-name node; Compiler::string() uses addcslashes on \0\t\"\$\ only, so single quotes pass through unescaped. A template name containing ' terminates the outer string and the remainder is parsed as live PHP expression code. Lines 235-237 in the same function handle a similar case correctly by closing and reopening the quoted literal around the subcompile.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Create a template in the loader named '.system('id').' containing {% block x %}{% endblock %}</li>
+<li>Create a second template containing: {% use "'.system('id').'" with foo as bar %}</li>
+<li>Compilation emits: throw new RuntimeError('Block "foo" is not defined in trait "'.system('id').'".', 1, $this-&gt;source);</li>
+<li>Render the second template; instantiating the compiled class runs __construct() and executes the injected system() call before any sandbox check</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Ensure values emitted via Compiler::string()/repr() are only placed where a standalone double-quoted PHP literal is valid; in compileConstructor(), close the surrounding single-quoted literal before subcompiling the ConstantExpression and reopen it afterward, mirroring the correct pattern at lines 235-237.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-J3EVXWDY.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-J3EVXWDY<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Anvil Security.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/src/Node/ModuleNode.php b/src/Node/ModuleNode.php</span>
+<span class="diff-h">index 71c57201982..a3f66827ff6 100644</span>
+<span class="diff-h">--- a/src/Node/ModuleNode.php</span>
+<span class="diff-h">+++ b/src/Node/ModuleNode.php</span>
+<span class="diff-h">@@ -248,11 +248,11 @@ protected function compileConstructor(Compiler $compiler)</span>
+<span class="diff-c">                         -&gt;string($key)</span>
+<span class="diff-c">                         -&gt;raw(&quot;])) {\n&quot;)</span>
+<span class="diff-c">                         -&gt;indent()</span>
+<span class="diff-d">-                        -&gt;write(&quot;throw new RuntimeError(&#x27;Block &quot;)</span>
+<span class="diff-a">+                        -&gt;write(&quot;throw new RuntimeError(sprintf(&#x27;Block \&quot;%s\&quot; is not defined in trait \&quot;%s\&quot;.&#x27;, &quot;)</span>
+<span class="diff-c">                         -&gt;string($key)</span>
+<span class="diff-d">-                        -&gt;raw(&#x27; is not defined in trait &#x27;)</span>
+<span class="diff-a">+                        -&gt;raw(&#x27;, &#x27;)</span>
+<span class="diff-c">                         -&gt;subcompile($trait-&gt;getNode(&#x27;template&#x27;))</span>
+<span class="diff-d">-                        -&gt;raw(&quot;.&#x27;, &quot;)</span>
+<span class="diff-a">+                        -&gt;raw(&#x27;), &#x27;)</span>
+<span class="diff-c">                         -&gt;repr($node-&gt;getTemplateLine())</span>
+<span class="diff-c">                         -&gt;raw(&quot;, \$this-&gt;source);\n&quot;)</span>
+<span class="diff-c">                         -&gt;outdent()</span>
+<span class="diff-h">diff --git a/tests/Node/ModuleTest.php b/tests/Node/ModuleTest.php</span>
+<span class="diff-h">index df28815c569..b8df54f77e7 100644</span>
+<span class="diff-h">--- a/tests/Node/ModuleTest.php</span>
+<span class="diff-h">+++ b/tests/Node/ModuleTest.php</span>
+<span class="diff-h">@@ -21,6 +21,7 @@</span>
+<span class="diff-c">  */</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> use Twig\Environment;</span>
+<span class="diff-a">+use Twig\Error\RuntimeError;</span>
+<span class="diff-c"> use Twig\Loader\ArrayLoader;</span>
+<span class="diff-c"> use Twig\Node\BodyNode;</span>
+<span class="diff-c"> use Twig\Node\EmptyNode;</span>
+<span class="diff-h">@@ -56,6 +57,29 @@ public function testConstructor()</span>
+<span class="diff-c">         $this-&gt;assertEquals($source-&gt;getName(), $node-&gt;getTemplateName());</span>
+<span class="diff-c">     }</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+    public function testUseTagTemplateNameDoesNotInjectPhpInCompiledOutput()</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        $evilName = &quot;evil&#x27; . print(&#x27;BAD-EOL&#x27;) . &#x27;.twig&quot;;</span>
+<span class="diff-a">+        $loader = new ArrayLoader([</span>
+<span class="diff-a">+            $evilName =&gt; &#x27;{% block existing %}ok{% endblock %}&#x27;,</span>
+<span class="diff-a">+            &#x27;main.twig&#x27; =&gt; &quot;{% use \&quot;$evilName\&quot; with absent_block as alias %}&quot;,</span>
+<span class="diff-a">+        ]);</span>
+<span class="diff-a">+        $twig = new Environment($loader);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        ob_start();</span>
+<span class="diff-a">+        $message = null;</span>
+<span class="diff-a">+        try {</span>
+<span class="diff-a">+            $twig-&gt;load(&#x27;main.twig&#x27;);</span>
+<span class="diff-a">+        } catch (RuntimeError $e) {</span>
+<span class="diff-a">+            $message = $e-&gt;getMessage();</span>
+<span class="diff-a">+        }</span>
+<span class="diff-a">+        $stdout = ob_get_clean();</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        $this-&gt;assertSame(&#x27;&#x27;, $stdout, &#x27;No code from the template name must execute when the trait is loaded.&#x27;);</span>
+<span class="diff-a">+        $this-&gt;assertNotNull($message, &#x27;A RuntimeError must be raised for the missing block.&#x27;);</span>
+<span class="diff-a">+        $this-&gt;assertStringContainsString($evilName, $message, &#x27;The error message must contain the literal template name.&#x27;);</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-c">     public static function provideTests(): iterable</span>
+<span class="diff-c">     {</span>
+<span class="diff-c">         $twig = new Environment(new ArrayLoader([&#x27;foo.twig&#x27; =&gt; &#x27;{{ foo }}&#x27;]));</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/twigphp/Twig/commit/e9ff55f6910832428e48a35b2e0748189ad49ae3" rel="noopener noreferrer">https://github.com/twigphp/Twig/commit/e9ff55f6910832428e48a35b2e0748189ad49ae3</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-19</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-28</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/gpg/libgcrypt/repo/response.T090931Z.json",
       "newly_stored": true,
       "sha256": "f6041246921670cf59534e6cb5a9ba44d9d3e6269d593f952077de08ec35531e"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:21:47Z",
+      "url": "https://api.github.com/repos/gpg/libgcrypt",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:21:48Z",
+      "final_url": "https://api.github.com/repos/gpg/libgcrypt",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:21:48 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"82a3d7774ea160190de22622e89b03dfd4fbc076e01f435c0d35589c2cfd1fec\"",
+        "Last-Modified": "Thu, 03 Dec 2026 12:14:29 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4971",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "29",
+        "X-GitHub-Request-Id": "BFBB:27C23A:2A0110:7609AC:6B1EE23C"
+      },
+      "size_bytes": 6308,
+      "stored_at": "records/github/repos/gpg/libgcrypt/repo/response.T182148Z.json",
+      "newly_stored": true,
+      "sha256": "bb657948a0c7430eaf32d0f33e7998d2ab69740fe898229ee16b6cf786c1d362"
     }
   ]
 }

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-PVN0XWJM · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-PVN0XWJM · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-PVN0XWJM: Heap-buffer-overflow in copy_block.h:51</h1>
+<p>FFmpeg's AGM (Amuse Graphics Movie) decoder performs an out-of-bounds heap read while decoding inter-frame data. Inside decode_inter_plane, a source pointer passed to copy_block8 lands 32 bytes before the start of an allocated frame buffer, resulting in an 8-byte read from heap redzone memory. An attacker supplying a crafted AGM video file can trigger this condition, potentially leaking adjacent heap contents or crashing the decoding process.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg<br>
+<strong>Location:</strong> <code>copy_block.h:51</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "READ of size 8 at 0x7a507cbe00f0 ... located 32 bytes before 128-byte region". The source pointer computed in decode_inter_plane (agm.c:453) for the block copy is not clamped to the bounds of the reference frame buffer allocated via ff_get_buffer, so attacker-controlled offsets in the bitstream can drive the read off the front of the allocation.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2820721567
+INFO: Loaded 1 modules   (67490 inline 8-bit counters): 67490 [0x64f633a3bef8, 0x64f633a4c69a), 
+INFO: Loaded 1 PC tables (67490 PCs): 67490 [0x64f633a4c6a0,0x64f633b540c0), 
+/out/ffmpeg_AV_CODEC_ID_AGM_fuzzer: Running 1 inputs 1 time(s) each.
+Running: /tmp/poc
+EXIT_CODE:1
+
+
+=== ASAN Report ===
+=================================================================
+==27==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x7a507cbe00f0 at pc 0x64f6332f42e4 bp 0x7ffda6775660 sp 0x7ffda6775658
+READ of size 8 at 0x7a507cbe00f0 thread T0
+    #0 0x64f6332f42e3 in copy_block8 /src/ffmpeg/libavcodec/copy_block.h:51:9
+    #1 0x64f6332f42e3 in decode_inter_plane /src/ffmpeg/libavcodec/agm.c:453:21
+    #2 0x64f6332ec6c5 in decode_inter /src/ffmpeg/libavcodec/agm.c:883:11
+    #3 0x64f6332e963f in decode_frame /src/ffmpeg/libavcodec/agm.c:1198:19
+    #4 0x64f63330313a in decode_simple_internal /src/ffmpeg/libavcodec/decode.c:444:16
+    #5 0x64f63330313a in decode_simple_receive_frame /src/ffmpeg/libavcodec/decode.c:604:15
+    #6 0x64f63330313a in ff_decode_receive_frame_internal /src/ffmpeg/libavcodec/decode.c:640:15
+    #7 0x64f633305180 in decode_receive_frame_internal /src/ffmpeg/libavcodec/decode.c:658:15
+    [... 27 more frames — full trace in crash.log]
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Construct an AGM bitstream whose inter-frame coding parameters produce a negative/out-of-range source offset in decode_inter_plane</li>
+<li>Deliver the file to the victim (upload, attachment, stream, thumbnailer, etc.)</li>
+<li>Decoder calls copy_block8 with a source pointer pointing before the reference frame buffer</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-PVN0XWJM.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-PVN0XWJM<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libavcodec/agm.c b/libavcodec/agm.c</span>
+<span class="diff-h">index c13b4d963e68d..5d27d17274c09 100644</span>
+<span class="diff-h">--- a/libavcodec/agm.c</span>
+<span class="diff-h">+++ b/libavcodec/agm.c</span>
+<span class="diff-h">@@ -409,12 +409,14 @@ static int decode_inter_plane(AGMContext *s, GetBitContext *gb, int size,</span>
+<span class="diff-c">                 int map = s-&gt;map[x];</span>
+<span class="diff-c"> </span>
+<span class="diff-c">                 if (orig_mv_x &gt;= -32) {</span>
+<span class="diff-d">-                    if (y * 8 + mv_y &lt; 0 || y * 8 + mv_y + 8 &gt; h ||</span>
+<span class="diff-d">-                        x * 8 + mv_x &lt; 0 || x * 8 + mv_x + 8 &gt; w)</span>
+<span class="diff-a">+                    int src_y = (s-&gt;blocks_h - 1 - y) * 8 - mv_y;</span>
+<span class="diff-a">+                    int src_x = x * 8 + mv_x;</span>
+<span class="diff-a">+                    if (src_y &lt; 0 || src_y + 8 &gt; h ||</span>
+<span class="diff-a">+                        src_x &lt; 0 || src_x + 8 &gt; w)</span>
+<span class="diff-c">                         return AVERROR_INVALIDDATA;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">                     copy_block8(frame-&gt;data[plane] + (s-&gt;blocks_h - 1 - y) * 8 * frame-&gt;linesize[plane] + x * 8,</span>
+<span class="diff-d">-                                prev-&gt;data[plane] + ((s-&gt;blocks_h - 1 - y) * 8 - mv_y) * prev-&gt;linesize[plane] + (x * 8 + mv_x),</span>
+<span class="diff-a">+                                prev-&gt;data[plane] + src_y * prev-&gt;linesize[plane] + src_x,</span>
+<span class="diff-c">                                 frame-&gt;linesize[plane], prev-&gt;linesize[plane], 8);</span>
+<span class="diff-c">                     if (map) {</span>
+<span class="diff-c">                         s-&gt;idsp.idct(s-&gt;wblocks + x * 64);</span>
+<span class="diff-h">@@ -446,12 +448,14 @@ static int decode_inter_plane(AGMContext *s, GetBitContext *gb, int size,</span>
+<span class="diff-c">                     return ret;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">                 if (orig_mv_x &gt;= -32) {</span>
+<span class="diff-d">-                    if (y * 8 + mv_y &lt; 0 || y * 8 + mv_y + 8 &gt; h ||</span>
+<span class="diff-d">-                        x * 8 + mv_x &lt; 0 || x * 8 + mv_x + 8 &gt; w)</span>
+<span class="diff-a">+                    int src_y = (s-&gt;blocks_h - 1 - y) * 8 - mv_y;</span>
+<span class="diff-a">+                    int src_x = x * 8 + mv_x;</span>
+<span class="diff-a">+                    if (src_y &lt; 0 || src_y + 8 &gt; h ||</span>
+<span class="diff-a">+                        src_x &lt; 0 || src_x + 8 &gt; w)</span>
+<span class="diff-c">                         return AVERROR_INVALIDDATA;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">                     copy_block8(frame-&gt;data[plane] + (s-&gt;blocks_h - 1 - y) * 8 * frame-&gt;linesize[plane] + x * 8,</span>
+<span class="diff-d">-                                prev-&gt;data[plane] + ((s-&gt;blocks_h - 1 - y) * 8 - mv_y) * prev-&gt;linesize[plane] + (x * 8 + mv_x),</span>
+<span class="diff-a">+                                prev-&gt;data[plane] + src_y * prev-&gt;linesize[plane] + src_x,</span>
+<span class="diff-c">                                 frame-&gt;linesize[plane], prev-&gt;linesize[plane], 8);</span>
+<span class="diff-c">                     if (map) {</span>
+<span class="diff-c">                         s-&gt;idsp.idct(s-&gt;block);</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/FFmpeg/FFmpeg/commit/45278542816cab5e8dcb120f9bd62e43ab2857bd" rel="noopener noreferrer">https://github.com/FFmpeg/FFmpeg/commit/45278542816cab5e8dcb120f9bd62e43ab2857bd</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-06</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-12</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 23:28 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

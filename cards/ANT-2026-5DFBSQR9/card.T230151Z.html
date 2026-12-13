@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-5DFBSQR9 · freebsd/freebsd-src</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-5DFBSQR9 · freebsd/freebsd-src</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  use-after-free
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-5398">CVE-2026-5398</a>
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-6386">CVE-2026-6386</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-high">high</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-5DFBSQR9: Local privilege escalation via tty_drop_ctty t_session UAF + pmap_pkru_update_range PDPE walk</h1>
+<p>In sys/kern/tty.c, tty_drop_ctty() clears the session→tty pointers and decrements the refcount but never clears tp-&gt;t_session; because s_ttyp is already NULL, sess_release() skips tty_rel_sess(), so when the session struct is freed tp-&gt;t_session is left dangling. Closing the pty master later walks tty_rel_gone → ttydisc_modem → tty_signal_sessleader, which dereferences tp-&gt;t_session-&gt;s_leader and ultimately calls knote() on a klist inside that pointer — an attacker-controllable indirect call. Separately, pmap_pkru_update_range() in sys/amd64/amd64/pmap.c checks X86_PG_V but not PG_PS on PDPEs, so a 1GB SHM_LARGEPAGE mapping causes the kernel to treat a gigabyte of user data as page-table entries, yielding an arbitrary-physical-page read/partial-write and an address oracle for the user page's DMAP kernel VA. Chaining the two gives a nobody-level local attacker a known-address gigabyte of controlled kernel-visible memory plus a control-flow hijack, demonstrated end-to-end to uid=0 on stock 14.4-RELEASE.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> freebsd/freebsd-src<br>
+<strong>Version:</strong> FreeBSD 14.4-RELEASE GENERIC amd64 (tested); still present on main and releng/15.0; tty bug introduced in 1b50b999f9b5 (2019-11-30), pmap bug in e7a9df16e65 (2019-02-20)<br>
+<strong>Location:</strong> <code>tty_drop_ctty() in sys/kern/tty.c; pmap_pkru_update_range() in sys/amd64/amd64/pmap.c</code>  </p>
+<h2>Technical Details</h2>
+<p>Bug 1: tty_drop_ctty() sets session-&gt;s_ttyp/s_ttyvp/s_ttydp = NULL and decrements t_sessioncnt but does not set tp-&gt;t_session = NULL; the normal cleanup path (sess_release → tty_rel_sess) is gated on s_ttyp being non-NULL, so it never runs and the tty retains a pointer into a freed malloc-128 session struct. Bug 2: at the PDPE level pmap_pkru_update_range() tests only (*pdpe &amp; X86_PG_V) and falls through to pmap_pdpe_to_pde(); for a 1GB superpage the PDPE has PG_PS set and its frame-number field is the physical base of user data, which the kernel then dereferences and rewrites (bits [62:59]) as if it were a page directory and page tables.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>(Oracle) shm_open2(SHM_ANON, …, SHM_LARGEPAGE) with lp_psind=2, ftruncate to 1GB, mmap at a 1GB-aligned VA; write a fake PDE and sentinel into the page; call sysarch(AMD64_SET_PKRU) on a 4KB sub-range and probe candidate physical bases until the sentinel's bits [62:59] change, revealing the page's physical address and thus its DMAP kernel VA.</li>
+<li>Build fake struct proc / knlist / knote / filterops and a ROP stack inside the 1GB page at the now-known kernel virtual address.</li>
+<li>posix_openpt() for a pty master, open the slave, clear CLOCAL on the slave.</li>
+<li>Fork; child does setsid(), re-opens the slave, ioctl(TIOCSCTTY), ioctl(TIOCNOTTY), _exit(0) — freeing the session while tp-&gt;t_session still points at it.</li>
+<li>Refill the freed malloc-128 session slot (AF_UNIX bind() with a sized sockaddr_un, raced against the close on a second CPU) so that the bytes at offset 8 (s_leader) point to the fake proc.</li>
+<li>Close the pty master: ttydev_close → tty_rel_gone → ttydisc_modem(tp,0) → tty_signal_sessleader → dereference stale tp-&gt;t_session-&gt;s_leader → PROC_LOCK → kern_psignal → tdsendsignal → knote(p-&gt;p_klist,…) → attacker-controlled kn-&gt;kn_fop-&gt;f_event(kn,…) → stack pivot → ROP → root.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>tty: in tty_drop_ctty(), after SESS_UNLOCK(session) and while still holding the tty lock, add <code>tp-&gt;t_session = NULL;</code> before decrementing t_sessioncnt. pmap: in pmap_pkru_update_range(), after the existing X86_PG_V check on *pdpe, add an <code>if ((*pdpe &amp; PG_PS) != 0)</code> branch that updates the PKU bits on the PDPE itself and <code>continue</code>s to the next 1GB region instead of descending — mirroring the existing PDE-level PG_PS handling. Patches for both are included in the report.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-5DFBSQR9.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-5DFBSQR9<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-19</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-19</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-19</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-21</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-02</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-06-02 18:00 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

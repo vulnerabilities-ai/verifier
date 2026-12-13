@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-KC1Y51NF · openmeterio/openmeter</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-KC1Y51NF · openmeterio/openmeter</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  query-injection
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-8462">CVE-2026-8462</a>
+  <a class="id-badge" href="https://github.com/advisories/GHSA-wc3v-3457-c8cm">GHSA-wc3v-3457-c8cm</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-medium">medium</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Anvil Security.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-KC1Y51NF: SQL injection in ClickHouse JSONPath validation</h1>
+<p>The meter create/update HTTP handlers validate user-supplied <code>valueProperty</code> and <code>groupBy</code> JSONPaths by building <code>SELECT JSON_VALUE('{}', '&lt;path&gt;')</code> with <code>fmt.Sprintf</code> and executing it against ClickHouse. The value is passed through <code>sqlbuilder.Escape</code>, which only doubles <code>$</code> and does not escape single quotes, so an attacker can break out of the string literal. This validation runs on the raw request body before Go-side input validation, and the OpenAPI schema imposes no pattern restriction on <code>valueProperty</code>. Because the query runs against the shared <code>om_events</code> table without tenant scoping, an authenticated tenant can inject arbitrary ClickHouse SQL and read every other tenant's usage events.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> openmeterio/openmeter<br>
+<strong>Location:</strong> <code>openmeter/streaming/clickhouse/utils_query.go:15</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p><code>sqlbuilder.Escape</code> (huandu/go-sqlbuilder) only replaces <code>$</code> with <code>$$</code> for placeholder protection and performs no SQL string-literal escaping, so single quotes in the JSONPath terminate the literal and inject SQL. A correct escaper, <code>escapeJSONPathLiteral</code> (meter_query.go:484-509), exists and is used everywhere else but was omitted at this call site.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Send POST /api/v1/meters with body {"slug":"m","aggregation":"SUM","eventType":"e","valueProperty":"$.a'), throwIf((SELECT count() FROM openmeter.om_events WHERE namespace='victim-ns' AND subject='target')&gt;0) --"}</li>
+<li>Server builds SELECT JSON_VALUE('{}', '$.a'), throwIf(...) --') and executes it via ClickHouse.Exec</li>
+<li>Observe HTTP 200 vs 500 as a boolean oracle, or use sleep() for time-based blind extraction, or url() for out-of-band exfiltration</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Pass user-supplied JSONPath strings to ClickHouse as bound parameters, or escape them with a ClickHouse-aware string-literal escaper (e.g. the existing <code>escapeJSONPathLiteral</code>) before interpolation; never let them influence query structure.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-KC1Y51NF.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-KC1Y51NF<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Anvil Security.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/openmeter/streaming/clickhouse/utils_query.go b/openmeter/streaming/clickhouse/utils_query.go</span>
+<span class="diff-h">index 078f7af103..35360e0e31 100644</span>
+<span class="diff-h">--- a/openmeter/streaming/clickhouse/utils_query.go</span>
+<span class="diff-h">+++ b/openmeter/streaming/clickhouse/utils_query.go</span>
+<span class="diff-h">@@ -1,20 +1,13 @@</span>
+<span class="diff-c"> package clickhouse</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-import (</span>
+<span class="diff-d">-	&quot;fmt&quot;</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-	&quot;github.com/huandu/go-sqlbuilder&quot;</span>
+<span class="diff-d">-)</span>
+<span class="diff-a">+import &quot;github.com/huandu/go-sqlbuilder&quot;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> type validateJsonPathQuery struct {</span>
+<span class="diff-c"> 	jsonPath string</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+// See: https://github.com/huandu/go-sqlbuilder#freestyle-builder</span>
+<span class="diff-c"> func (d validateJsonPathQuery) toSQL() (string, []interface{}) {</span>
+<span class="diff-d">-	sb := sqlbuilder.ClickHouse.NewSelectBuilder()</span>
+<span class="diff-d">-	sb.Select(fmt.Sprintf(&quot;JSON_VALUE(&#x27;{}&#x27;, &#x27;%s&#x27;)&quot;, sqlbuilder.Escape(d.jsonPath)))</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-	sql, args := sb.Build()</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-	return sql, args</span>
+<span class="diff-a">+	return sqlbuilder.Buildf(&quot;SELECT JSON_VALUE(&#x27;{}&#x27;, %v)&quot;, d.jsonPath).</span>
+<span class="diff-a">+		BuildWithFlavor(sqlbuilder.ClickHouse)</span>
+<span class="diff-c"> }</span>
+<span class="diff-h">diff --git a/openmeter/streaming/clickhouse/utils_query_test.go b/openmeter/streaming/clickhouse/utils_query_test.go</span>
+<span class="diff-c">new file mode 100644</span>
+<span class="diff-h">index 0000000000..84bd22b138</span>
+<span class="diff-h">--- /dev/null</span>
+<span class="diff-h">+++ b/openmeter/streaming/clickhouse/utils_query_test.go</span>
+<span class="diff-h">@@ -0,0 +1,18 @@</span>
+<span class="diff-a">+package clickhouse</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+import (</span>
+<span class="diff-a">+	&quot;testing&quot;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	&quot;github.com/stretchr/testify/assert&quot;</span>
+<span class="diff-a">+)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+func Test_ValidateJsonPathQuery(t *testing.T) {</span>
+<span class="diff-a">+	query, args := validateJsonPathQuery{</span>
+<span class="diff-a">+		jsonPath: &quot;$.foo.bar&quot;,</span>
+<span class="diff-a">+	}.toSQL()</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	assert.Equal(t, `SELECT JSON_VALUE(&#x27;{}&#x27;, ?)`, query)</span>
+<span class="diff-a">+	assert.Equal(t, []interface{}{</span>
+<span class="diff-a">+		&quot;$.foo.bar&quot;,</span>
+<span class="diff-a">+	}, args)</span>
+<span class="diff-a">+}</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/openmeterio/openmeter/commit/6ce29e743165890c10346f4c71d5bf79f1ecaf6f" rel="noopener noreferrer">https://github.com/openmeterio/openmeter/commit/6ce29e743165890c10346f4c71d5bf79f1ecaf6f</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-19</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

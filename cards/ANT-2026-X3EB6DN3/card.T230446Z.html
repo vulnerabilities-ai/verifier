@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-X3EB6DN3 · libexpat/libexpat</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-X3EB6DN3 · libexpat/libexpat</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-56132">CVE-2026-56132</a>
+  <a class="id-badge" href="https://github.com/advisories/GHSA-425r-vwq2-26qv">GHSA-425r-vwq2-26qv</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-medium">medium</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Trail of Bits.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-X3EB6DN3: Heap-buffer-overflow in doProlog at xmlparse.c:5957 via deeply nested DTD with external entity interaction</h1>
+<p>The bug sits in libexpat's doProlog function in xmlparse.c, triggered when a crafted XML document combines an external entity containing a deeply nested ELEMENT content model (~32 levels) with a main DTD having even deeper nesting (~64+ levels). The external entity sub-parser reallocates m_groupConnector based on its own nesting level, but when control returns to the main parser with deeper nesting, the bounds check at line 5906 (m_prologState.level &gt;= m_groupSize) fails to account for the cross-context buffer state. An attacker controls the XML document structure and nesting depths. The result is a 4-byte write of zero past the 264-byte heap buffer, potentially corrupting adjacent heap metadata or objects for code execution or denial of service.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> libexpat/libexpat<br>
+<strong>Location:</strong> <code>xmlparse.c:5957, doProlog()</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN reports a WRITE of size 4 exactly at the boundary of the 264-byte heap region allocated via expat_realloc. The root cause is that parser-&gt;m_groupConnector[parser-&gt;m_prologState.level] = 0 at line 5957 writes past the buffer end because the size check at line 5906 doesn't correctly synchronize m_groupSize between the parent parser and the external entity sub-parser — the sub-parser's reallocation doesn't propagate properly when the main parser resumes with deeper nesting.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>INFO: found LLVMFuzzerCustomMutator (0x5f8e8389b200). Disabling -len_control by default.
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 441415985
+INFO: Loaded 1 modules   (9447 inline 8-bit counters): 9447 [0x5f8e83c31538, 0x5f8e83c33a1f), 
+INFO: Loaded 1 PC tables (9447 PCs): 9447 [0x5f8e83c33a20,0x5f8e83c58890), 
+/out/xml_lpm_fuzzer: Running 1 inputs 1 time(s) each.
+Running: /tmp/poc
+EXIT_CODE:1
+
+
+=== ASAN Report ===
+=================================================================
+==27==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x6e7de3de1048 at pc 0x5f8e838c7592 bp 0x7ffe6d51ea30 sp 0x7ffe6d51ea28
+WRITE of size 4 at 0x6e7de3de1048 thread T0
+    #0 0x5f8e838c7591 in doProlog /src/expat/expat/lib/xmlparse.c:5957:42
+    #1 0x5f8e838bc444 in prologProcessor /src/expat/expat/lib/xmlparse.c:5189:10
+    #2 0x5f8e838bc444 in prologInitProcessor /src/expat/expat/lib/xmlparse.c:4991:10
+    #3 0x5f8e838b9765 in callProcessor /src/expat/expat/lib/xmlparse.c:1293:11
+    #4 0x5f8e838b9046 in XML_ParseBuffer /src/expat/expat/lib/xmlparse.c:2494:25
+    #5 0x5f8e8389bed5 in Parse /src/expat/expat/fuzz/xml_lpm_fuzzer.cpp:117:28
+    #6 0x5f8e8389bed5 in TestOneProtoInput /src/expat/expat/fuzz/xml_lpm_fuzzer.cpp:437:14
+    #7 0x5f8e8389bed5 in LLVMFuzzerTestOneInput /src/expat/expat/fuzz/xml_lpm_fuzzer.cpp:414:1
+    [... 27 more frames — full trace in crash.log]
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Construct an external entity definition containing an ELEMENT content model with ~32 levels of nested parentheses</li>
+<li>Construct a main document DTD with ~64+ levels of nested parentheses that references the external entity via %e;</li>
+<li>Deliver the crafted XML to the target parser</li>
+<li>External entity sub-parser reallocates m_groupConnector to fit its nesting depth</li>
+<li>Control returns to main parser; deeper nesting bypasses the stale size check at line 5906</li>
+<li>Write at line 5957 overflows the 264-byte buffer by 4 bytes</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-X3EB6DN3.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-X3EB6DN3<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Trail of Bits.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/expat/lib/xmlparse.c b/expat/lib/xmlparse.c</span>
+<span class="diff-h">index 28d991b581..056c724305 100644</span>
+<span class="diff-h">--- a/expat/lib/xmlparse.c</span>
+<span class="diff-h">+++ b/expat/lib/xmlparse.c</span>
+<span class="diff-h">@@ -424,6 +424,7 @@ typedef struct {</span>
+<span class="diff-c">   unsigned scaffCount;</span>
+<span class="diff-c">   int scaffLevel;</span>
+<span class="diff-c">   int *scaffIndex;</span>
+<span class="diff-a">+  size_t scaffIndexSize;</span>
+<span class="diff-c"> } DTD;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> enum EntityType {</span>
+<span class="diff-h">@@ -5920,36 +5921,18 @@ doProlog(XML_Parser parser, const ENCODING *enc, const char *s, const char *end,</span>
+<span class="diff-c">     case XML_ROLE_GROUP_OPEN:</span>
+<span class="diff-c">       if (parser-&gt;m_prologState.level &gt;= parser-&gt;m_groupSize) {</span>
+<span class="diff-c">         if (parser-&gt;m_groupSize) {</span>
+<span class="diff-d">-          {</span>
+<span class="diff-d">-            /* Detect and prevent integer overflow */</span>
+<span class="diff-d">-            if (parser-&gt;m_groupSize &gt; SIZE_MAX / 2) {</span>
+<span class="diff-d">-              return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-d">-            }</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-            char *const new_connector = REALLOC(</span>
+<span class="diff-d">-                parser, parser-&gt;m_groupConnector, parser-&gt;m_groupSize *= 2);</span>
+<span class="diff-d">-            if (new_connector == NULL) {</span>
+<span class="diff-d">-              parser-&gt;m_groupSize /= 2;</span>
+<span class="diff-d">-              return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-d">-            }</span>
+<span class="diff-d">-            parser-&gt;m_groupConnector = new_connector;</span>
+<span class="diff-a">+          /* Detect and prevent integer overflow */</span>
+<span class="diff-a">+          if (parser-&gt;m_groupSize &gt; SIZE_MAX / 2) {</span>
+<span class="diff-a">+            return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-c">           }</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-          if (dtd-&gt;scaffIndex) {</span>
+<span class="diff-d">-            /* Detect and prevent integer overflow. */</span>
+<span class="diff-d">-            if (parser-&gt;m_groupSize &gt; SIZE_MAX / sizeof(int)) {</span>
+<span class="diff-d">-              parser-&gt;m_groupSize /= 2;</span>
+<span class="diff-d">-              return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-d">-            }</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-            int *const new_scaff_index = REALLOC(</span>
+<span class="diff-d">-                parser, dtd-&gt;scaffIndex, parser-&gt;m_groupSize * sizeof(int));</span>
+<span class="diff-d">-            if (new_scaff_index == NULL) {</span>
+<span class="diff-d">-              parser-&gt;m_groupSize /= 2;</span>
+<span class="diff-d">-              return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-d">-            }</span>
+<span class="diff-d">-            dtd-&gt;scaffIndex = new_scaff_index;</span>
+<span class="diff-a">+          char *const new_connector = REALLOC(parser, parser-&gt;m_groupConnector,</span>
+<span class="diff-a">+                                              parser-&gt;m_groupSize *= 2);</span>
+<span class="diff-a">+          if (new_connector == NULL) {</span>
+<span class="diff-a">+            parser-&gt;m_groupSize /= 2;</span>
+<span class="diff-a">+            return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-c">           }</span>
+<span class="diff-a">+          parser-&gt;m_groupConnector = new_connector;</span>
+<span class="diff-c">         } else {</span>
+<span class="diff-c">           parser-&gt;m_groupConnector = MALLOC(parser, parser-&gt;m_groupSize = 32);</span>
+<span class="diff-c">           if (! parser-&gt;m_groupConnector) {</span>
+<span class="diff-h">@@ -5964,6 +5947,21 @@ doProlog(XML_Parser parser, const ENCODING *enc, const char *s, const char *end,</span>
+<span class="diff-c">         if (myindex &lt; 0)</span>
+<span class="diff-c">           return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-c">         assert(dtd-&gt;scaffIndex != NULL);</span>
+<span class="diff-a">+        if ((size_t)dtd-&gt;scaffLevel &gt;= dtd-&gt;scaffIndexSize) {</span>
+<span class="diff-a">+          /* Detect and prevent integer overflow */</span>
+<span class="diff-a">+          if (dtd-&gt;scaffIndexSize &gt; SIZE_MAX / 2 / sizeof(int)) {</span>
+<span class="diff-a">+            return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-a">+          }</span>
+<span class="diff-a">+          assert(dtd-&gt;scaffIndexSize &gt; 0);</span>
+<span class="diff-a">+          const size_t new_size = dtd-&gt;scaffIndexSize * 2;</span>
+<span class="diff-a">+          int *const new_scaff_index</span>
+<span class="diff-a">+              = REALLOC(parser, dtd-&gt;scaffIndex, new_size * sizeof(int));</span>
+<span class="diff-a">+          if (new_scaff_index == NULL) {</span>
+<span class="diff-a">+            return XML_ERROR_NO_MEMORY;</span>
+<span class="diff-a">+          }</span>
+<span class="diff-a">+          dtd-&gt;scaffIndex = new_scaff_index;</span>
+<span class="diff-a">+          dtd-&gt;scaffIndexSize = new_size;</span>
+<span class="diff-a">+        }</span>
+<span class="diff-c">         dtd-&gt;scaffIndex[dtd-&gt;scaffLevel] = myindex;</span>
+<span class="diff-c">         dtd-&gt;scaffLevel++;</span>
+<span class="diff-c">         dtd-&gt;scaffold[myindex].type = XML_CTYPE_SEQ;</span>
+<span class="diff-h">@@ -7548,6 +7546,7 @@ dtdCreate(XML_Parser parser) {</span>
+<span class="diff-c"> </span>
+<span class="diff-c">   p-&gt;in_eldecl = XML_FALSE;</span>
+<span class="diff-c">   p-&gt;scaffIndex = NULL;</span>
+<span class="diff-a">+  p-&gt;scaffIndexSize = 0;</span>
+<span class="diff-c">   p-&gt;scaffold = NULL;</span>
+<span class="diff-c">   p-&gt;scaffLevel = 0;</span>
+<span class="diff-c">   p-&gt;scaffSize = 0;</span>
+<span class="diff-h">@@ -7588,6 +7587,7 @@ dtdReset(DTD *p, XML_Parser parser) {</span>
+<span class="diff-c"> </span>
+<span class="diff-c">   FREE(parser, p-&gt;scaffIndex);</span>
+<span class="diff-c">   p-&gt;scaffIndex = NULL;</span>
+<span class="diff-a">+  p-&gt;scaffIndexSize = 0;</span>
+<span class="diff-c">   FREE(parser, p-&gt;scaffold);</span>
+<span class="diff-c">   p-&gt;scaffold = NULL;</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -7767,6 +7767,7 @@ dtdCopy(XML_Parser oldParser, DTD *newDtd, const DTD *oldDtd,</span>
+<span class="diff-c">   newDtd-&gt;scaffSize = oldDtd-&gt;scaffSize;</span>
+<span class="diff-c">   newDtd-&gt;scaffLevel = oldDtd-&gt;scaffLevel;</span>
+<span class="diff-c">   newDtd-&gt;scaffIndex = oldDtd-&gt;scaffIndex;</span>
+<span class="diff-a">+  newDtd-&gt;scaffIndexSize = oldDtd-&gt;scaffIndexSize;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">   return 1;</span>
+<span class="diff-c"> } /* End dtdCopy */</span>
+<span class="diff-h">@@ -8294,6 +8295,7 @@ nextScaffoldPart(XML_Parser parser) {</span>
+<span class="diff-c">     dtd-&gt;scaffIndex = MALLOC(parser, parser-&gt;m_groupSize * sizeof(int));</span>
+<span class="diff-c">     if (! dtd-&gt;scaffIndex)</span>
+<span class="diff-c">       return -1;</span>
+<span class="diff-a">+    dtd-&gt;scaffIndexSize = parser-&gt;m_groupSize;</span>
+<span class="diff-c">     dtd-&gt;scaffIndex[0] = 0;</span>
+<span class="diff-c">   }</span>
+<span class="diff-c"> </span>
+<span class="diff-h">diff --git a/expat/tests/basic_tests.c b/expat/tests/basic_tests.c</span>
+<span class="diff-h">index 03e6064f39..d4dd9adce1 100644</span>
+<span class="diff-h">--- a/expat/tests/basic_tests.c</span>
+<span class="diff-h">+++ b/expat/tests/basic_tests.c</span>
+<span class="diff-h">@@ -4382,6 +4382,37 @@ START_TEST(test_skipped_external_entity) {</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> END_TEST</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+START_TEST(test_scaff_index_shared_across_external_entity_parser) {</span>
+<span class="diff-a">+  const char text[]</span>
+<span class="diff-a">+      = &quot;&lt;!DOCTYPE doc [\n&quot;</span>
+<span class="diff-a">+        &quot;&lt;!ELEMENT a &quot;</span>
+<span class="diff-a">+        &quot;((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((b))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))&gt;\n&quot;</span>
+<span class="diff-a">+        &quot;&lt;!ENTITY % e SYSTEM &#x27;ext&#x27;&gt;\n&quot;</span>
+<span class="diff-a">+        &quot;%e;\n&quot;</span>
+<span class="diff-a">+        &quot;&lt;!ELEMENT c &quot;</span>
+<span class="diff-a">+        &quot;(((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((d)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))&gt;\n&quot;</span>
+<span class="diff-a">+        &quot;]&gt;\n&quot;</span>
+<span class="diff-a">+        &quot;&lt;doc/&gt;&quot;;</span>
+<span class="diff-a">+  ExtOption options[]</span>
+<span class="diff-a">+      = {{XCS(&quot;ext&quot;),</span>
+<span class="diff-a">+          &quot;&lt;!ELEMENT x &quot;</span>
+<span class="diff-a">+          &quot;((((((((((((((((((((((((((((((((y))))))))))))))))))))))))))))))))&gt;&quot;},</span>
+<span class="diff-a">+         {NULL, NULL}};</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+  XML_Parser parser = XML_ParserCreate(NULL);</span>
+<span class="diff-a">+  XML_SetParamEntityParsing(parser, XML_PARAM_ENTITY_PARSING_ALWAYS);</span>
+<span class="diff-a">+  XML_SetUserData(parser, options);</span>
+<span class="diff-a">+  XML_SetExternalEntityRefHandler(parser, external_entity_optioner);</span>
+<span class="diff-a">+  XML_SetElementDeclHandler(parser, dummy_element_decl_handler);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+  if (_XML_Parse_SINGLE_BYTES(parser, text, (int)strlen(text), XML_TRUE)</span>
+<span class="diff-a">+      == XML_STATUS_ERROR)</span>
+<span class="diff-a">+    xml_failure(parser);</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+  XML_ParserFree(parser);</span>
+<span class="diff-a">+}</span>
+<span class="diff-a">+END_TEST</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> /* Test a different form of unknown external entity */</span>
+<span class="diff-c"> START_TEST(test_skipped_null_loaded_ext_entity) {</span>
+<span class="diff-c">   const char *text = &quot;&lt;!DOCTYPE doc SYSTEM &#x27;http://example.org/one.ent&#x27;&gt;\n&quot;</span>
+<span class="diff-h">@@ -6749,6 +6780,8 @@ make_basic_test_case(Suite *s) {</span>
+<span class="diff-c">   tcase_add_test(tc_basic, test_trailing_cr_in_att_value);</span>
+<span class="diff-c">   tcase_add_test(tc_basic, test_standalone_internal_entity);</span>
+<span class="diff-c">   tcase_add_test(tc_basic, test_skipped_external_entity);</span>
+<span class="diff-a">+  tcase_add_test__ifdef_xml_dtd(</span>
+<span class="diff-a">+      tc_basic, test_scaff_index_shared_across_external_entity_parser);</span>
+<span class="diff-c">   tcase_add_test(tc_basic, test_skipped_null_loaded_ext_entity);</span>
+<span class="diff-c">   tcase_add_test(tc_basic, test_skipped_unloaded_ext_entity);</span>
+<span class="diff-c">   tcase_add_test__ifdef_xml_dtd(tc_basic, test_param_entity_with_trailing_cr);</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/libexpat/libexpat/commit/db1a48091b40f6892e622a282eba20752e6860ad" rel="noopener noreferrer">https://github.com/libexpat/libexpat/commit/db1a48091b40f6892e622a282eba20752e6860ad</a></p>
+
+<div class="marker">ADVISORY</div>
+<p class="kicker"><a href="https://github.com/libexpat/libexpat/pull/1272" rel="noopener noreferrer">https://github.com/libexpat/libexpat/pull/1272</a></p>
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-20</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-21</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-20</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

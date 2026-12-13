@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-BT210RQ0 · libtom/libtomcrypt</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-BT210RQ0 · libtom/libtomcrypt</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  weak-crypto
+  <span class="sev-badge sev-critical">critical</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-BT210RQ0: libtomcrypt AES-SIV: universal forgery and plaintext recovery when called without AD</h1>
+<p>In src/encauth/siv/siv.c, s_siv_S2V() (and the equivalent check in siv_memory()) treats the caller supplying zero AD components — or an empty first AD string — as the RFC 5297 n=0 case and returns CMAC(K1, ) without reading the plaintext. In SIV the plaintext is always the last S2V input, so n is at least 1 and that branch should be unreachable. The resulting V is a per-key constant, so every message under a key gets the same 16-byte authentication tag and the same CTR keystream. An attacker who observes a single ciphertext can therefore forge arbitrary ciphertexts that decrypt successfully (V || anything passes the tag check) and recover every other plaintext via the standard fixed-keystream XOR attack, including choosing the plaintext their forgery decrypts to.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> libtom/libtomcrypt<br>
+<strong>Version:</strong> develop branch (post-1.18.2); not present in tagged release 1.18.2<br>
+<strong>Location:</strong> <code>src/encauth/siv/siv.c:162-198 (s_siv_S2V); siv.c:455-458 (siv_memory)</code>  </p>
+<h2>Technical Details</h2>
+<p>The guard <code>if (ad == NULL || adlen == NULL || ad[0] == NULL || adlen[0] == 0)</code> maps "no AD" to S2V's n=0 special case and calls s_siv_S2V_one(), which returns CMAC(K1, ) and ignores <code>in</code>/<code>inlen</code> (the plaintext). RFC 5297's S2V is invoked from SIV with the plaintext as the final string, so n = m+1 ≥ 1 and the n=0 branch must never be taken from SIV-Encrypt/Decrypt. Because V is both the authentication tag and (after masking two bits) the CTR initial counter, a constant V simultaneously destroys integrity (recomputed tag on decrypt is the same constant, so any V || body authenticates) and confidentiality (fixed keystream ⇒ C1 XOR C2 = P1 XOR P2).</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Capture any ciphertext V || C produced under key K with no AD.</li>
+<li>Extract the first 16 bytes as V (constant for K).</li>
+<li>Recover keystream KS = C XOR known/guessed plaintext (or XOR two ciphertext bodies to get P1 XOR P2).</li>
+<li>Forge V || (desired_plaintext XOR KS); receiver recomputes the same constant V and accepts.</li>
+<li>XOR any other captured ciphertext body with KS to recover its plaintext.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>On the no-AD path, treat the input as the n=1 case: initialise D = CMAC(K1, ) and call s_siv_S2V_T over (in, inlen) so the plaintext is folded into V. Apply the same change in siv_memory(). Note this exposes an in-place-buffer aliasing bug in siv_test()'s 1000-iteration round-trip loop (siv.c:706-732), which only passed before because V was constant; the test needs updating.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-BT210RQ0.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-BT210RQ0<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+
+<div class="marker">ADVISORY</div>
+<p class="kicker"><a href="https://github.com/libtom/libtomcrypt/pull/726" rel="noopener noreferrer">https://github.com/libtom/libtomcrypt/pull/726</a></p>
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-17</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-17</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-17</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-22</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 00:36 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

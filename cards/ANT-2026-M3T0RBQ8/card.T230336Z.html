@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-M3T0RBQ8 · torvalds/linux</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-M3T0RBQ8 · torvalds/linux</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-M3T0RBQ8: NFSD: remotely exploitable heap buffer overflow in NFSv4.0 LOCK replay cache</h1>
+<p>The NFSv4.0 seqid replay cache embeds a fixed 112-byte rp_ibuf in struct nfs4_replay (fs/nfsd/state.h), sized only for OPEN responses. When a LOCK is denied due to a conflicting lock, nfsd4_encode_lock_denied() encodes the full conflicting lock owner (attacker-controlled, up to NFS4_OPAQUE_LIMIT = 1024 bytes) into the XDR stream, and nfsd4_encode_operation() then memcpy's the encoded response into rp_ibuf via read_bytes_from_xdr_buf() with no length check. An unauthenticated network attacker reaching an NFSv4.0 export on port 2049 can use two cooperating clients: client A takes a lock with a 1024-byte owner, client B requests a conflicting lock, and the resulting 1056-byte denied response overwrites 944 bytes past rp_ibuf into adjacent nfs4_openowner slab objects. The overflow contents are attacker-controlled (the lock owner opaque), giving a kernel heap write primitive.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> torvalds/linux<br>
+<strong>Version:</strong> Linux 2.6 - 7.0-rc1 (reproduced on 6.18 and 7.0-rc1)<br>
+<strong>Location:</strong> <code>nfsd4_encode_operation() in fs/nfsd/nfs4xdr.c (copy into nfs4_replay.rp_ibuf[NFSD4_REPLAY_ISIZE])</code>  </p>
+<h2>Technical Details</h2>
+<p>KASAN: "BUG: KASAN: slab-out-of-bounds in read_bytes_from_xdr_buf+0x117/0x180 — Write of size 288 at addr ffff888105dda0e0". The root cause is that NFSD4_REPLAY_ISIZE (112) was estimated only from the OPEN response layout and never updated when LOCK support was added; LOCK denied responses embed a variable-length lock_owner opaque bounded only by NFS4_OPAQUE_LIMIT (1024). nfsd4_encode_operation() computes len = xdr-&gt;buf-&gt;len - (op_status_offset + XDR_UNIT) and calls read_bytes_from_xdr_buf(..., so-&gt;so_replay.rp_buf, len) into the 112-byte rp_ibuf without checking len against NFSD4_REPLAY_ISIZE.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>[   64.995143] ==================================================================
+[   65.000196] BUG: KASAN: slab-out-of-bounds in read_bytes_from_xdr_buf+0x117/0x180
+[   65.003396] Write of size 288 at addr ffff888105dda0e0 by task nfsd/138
+[   65.006814] CPU: 1 UID: 0 PID: 138 Comm: nfsd Not tainted 6.19.0-rc8 #2 PREEMPT(voluntary)
+[   65.006821] Call Trace:
+[   65.006824]  &lt;TASK&gt;
+[   65.006826]  dump_stack_lvl+0x66/0xa0
+[   65.006834]  print_report+0xd0/0x660
+[   65.006854]  kasan_report+0xe4/0x120
+[   65.006863]  kasan_check_range+0x105/0x1b0
+[   65.006867]  __asan_memcpy+0x3c/0x60
+[   65.006870]  read_bytes_from_xdr_buf+0x117/0x180
+[   65.006878]  ? nfsd4_lock+0x86c/0x3ce0
+[   65.006886]  ? nfsd4_encode_lock4denied+0x31a/0x400
+[   65.006893]  nfsd4_encode_operation+0x55b/0xd10
+[   65.006898]  nfsd4_proc_compound+0x5c0/0x25b0
+[   65.006911]  nfsd_dispatch+0x24a/0x730
+[   65.006927]  svc_process+0x1523/0x2240
+[   65.006952]  svc_recv+0x17ba/0x22d0
+[   65.006965]  nfsd+0x1f7/0x300
+[   65.006974]  kthread+0x313/0x660
+[   65.006988]  ret_from_fork+0x4c8/0x5d0
+[   65.007011]  ret_from_fork_asm+0x1a/0x30
+[   65.007016]  &lt;/TASK&gt;
+[   65.099372] Allocated by task 138:
+[   65.104128]  __kasan_slab_alloc+0x6e/0x70
+[   65.105908]  kmem_cache_alloc_noprof+0x1d6/0x650
+[   65.107933]  nfsd4_process_open1+0x3c8/0x1020
+[   65.109819]  nfsd4_open+0x3f9/0x3700
+[   65.111385]  nfsd4_proc_compound+0xbfb/0x25b0
+[   65.125790] The buggy address belongs to the object at ffff888105dda000
+[   65.125790]  which belongs to the cache nfs4_openowner of size 400
+[   65.131806] The buggy address is located 224 bytes inside of
+[   65.131806]  allocated 400-byte region [ffff888105dda000, ffff888105dda190)
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Client A: SETCLIENTID + SETCLIENTID_CONFIRM to establish clientid_a</li>
+<li>Client A: OPEN 'lockfile' and OPEN_CONFIRM to obtain open_stateid_a</li>
+<li>Client A: LOCK the file with a 1024-byte lock_owner opaque; lock is granted</li>
+<li>Client B: SETCLIENTID + SETCLIENTID_CONFIRM to establish clientid_b</li>
+<li>Client B: OPEN the same 'lockfile' and OPEN_CONFIRM</li>
+<li>Client B: LOCK the same byte range; server returns NFS4ERR_DENIED and encodes a 1056-byte lock4denied response containing A's 1024-byte owner</li>
+<li>nfsd4_encode_operation() copies the 1056-byte response into the 112-byte rp_ibuf replay cache, overwriting 944 bytes of adjacent slab memory</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-M3T0RBQ8.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-M3T0RBQ8<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/fs/nfsd/nfs4xdr.c b/fs/nfsd/nfs4xdr.c</span>
+<span class="diff-h">index 5172dbd0cb0595..fa16b34fae503b 100644</span>
+<span class="diff-h">--- a/fs/nfsd/nfs4xdr.c</span>
+<span class="diff-h">+++ b/fs/nfsd/nfs4xdr.c</span>
+<span class="diff-h">@@ -6281,9 +6281,14 @@ nfsd4_encode_operation(struct nfsd4_compoundres *resp, struct nfsd4_op *op)</span>
+<span class="diff-c"> 		int len = xdr-&gt;buf-&gt;len - (op_status_offset + XDR_UNIT);</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 		so-&gt;so_replay.rp_status = op-&gt;status;</span>
+<span class="diff-d">-		so-&gt;so_replay.rp_buflen = len;</span>
+<span class="diff-d">-		read_bytes_from_xdr_buf(xdr-&gt;buf, op_status_offset + XDR_UNIT,</span>
+<span class="diff-a">+		if (len &lt;= NFSD4_REPLAY_ISIZE) {</span>
+<span class="diff-a">+			so-&gt;so_replay.rp_buflen = len;</span>
+<span class="diff-a">+			read_bytes_from_xdr_buf(xdr-&gt;buf,</span>
+<span class="diff-a">+						op_status_offset + XDR_UNIT,</span>
+<span class="diff-c"> 						so-&gt;so_replay.rp_buf, len);</span>
+<span class="diff-a">+		} else {</span>
+<span class="diff-a">+			so-&gt;so_replay.rp_buflen = 0;</span>
+<span class="diff-a">+		}</span>
+<span class="diff-c"> 	}</span>
+<span class="diff-c"> status:</span>
+<span class="diff-c"> 	op-&gt;status = nfsd4_map_status(op-&gt;status,</span>
+<span class="diff-h">diff --git a/fs/nfsd/state.h b/fs/nfsd/state.h</span>
+<span class="diff-h">index 6fcbf1e427d4d5..c0ca115c3b74bb 100644</span>
+<span class="diff-h">--- a/fs/nfsd/state.h</span>
+<span class="diff-h">+++ b/fs/nfsd/state.h</span>
+<span class="diff-h">@@ -541,11 +541,18 @@ struct nfs4_client_reclaim {</span>
+<span class="diff-c"> 	struct xdr_netobj	cr_princhash;</span>
+<span class="diff-c"> };</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-/* A reasonable value for REPLAY_ISIZE was estimated as follows:  </span>
+<span class="diff-d">- * The OPEN response, typically the largest, requires </span>
+<span class="diff-d">- *   4(status) + 8(stateid) + 20(changeinfo) + 4(rflags) +  8(verifier) + </span>
+<span class="diff-d">- *   4(deleg. type) + 8(deleg. stateid) + 4(deleg. recall flag) + </span>
+<span class="diff-d">- *   20(deleg. space limit) + ~32(deleg. ace) = 112 bytes </span>
+<span class="diff-a">+/*</span>
+<span class="diff-a">+ * REPLAY_ISIZE is sized for an OPEN response with delegation:</span>
+<span class="diff-a">+ *   4(status) + 8(stateid) + 20(changeinfo) + 4(rflags) +</span>
+<span class="diff-a">+ *   8(verifier) + 4(deleg. type) + 8(deleg. stateid) +</span>
+<span class="diff-a">+ *   4(deleg. recall flag) + 20(deleg. space limit) +</span>
+<span class="diff-a">+ *   ~32(deleg. ace) = 112 bytes</span>
+<span class="diff-a">+ *</span>
+<span class="diff-a">+ * Some responses can exceed this. A LOCK denial includes the conflicting</span>
+<span class="diff-a">+ * lock owner, which can be up to 1024 bytes (NFS4_OPAQUE_LIMIT). Responses</span>
+<span class="diff-a">+ * larger than REPLAY_ISIZE are not cached in rp_ibuf; only rp_status is</span>
+<span class="diff-a">+ * saved. Enlarging this constant increases the size of every</span>
+<span class="diff-a">+ * nfs4_stateowner.</span>
+<span class="diff-c">  */</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> #define NFSD4_REPLAY_ISIZE       112 </span></code></pre></div>
+<p class="kicker"><a href="https://github.com/torvalds/linux/commit/5133b61aaf437e5f25b1b396b14242a6bb0508e2" rel="noopener noreferrer">https://github.com/torvalds/linux/commit/5133b61aaf437e5f25b1b396b14242a6bb0508e2</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-02-23</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-02-23</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-02-23</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-16</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-01</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-07-01 01:10 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

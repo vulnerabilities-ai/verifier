@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-D5W3VWPN · freerdp/freerdp</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-D5W3VWPN · freerdp/freerdp</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-68579">CVE-2026-68579</a>
+  <a class="id-badge" href="https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-m37j-jcr2-8gcc">GHSA-m37j-jcr2-8gcc</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-D5W3VWPN: Windows clipboard stream read ignores caller buffer size</h1>
+<p>The Windows FreeRDP client's IStream::Read implementation for remote clipboard files (CliprdrStream_Read, wf_cliprdr.c:249) calls CopyMemory(pv, clipboard-&gt;req_fdata, clipboard-&gt;req_fsize) where req_fsize is taken directly from the server's CLIPRDR_FILE_CONTENTS_RESPONSE (wf_cliprdr.c:2449, cliprdr_common.c:377) and never compared to the caller's buffer size cb before the copy. The resulting IStream is handed to arbitrary paste consumers (e.g., explorer.exe) via OleSetClipboard and IDataObject::GetData. A malicious RDP server can answer a small FILECONTENTS_RANGE read with an arbitrarily large payload, and the client memcpy()s the entire attacker-controlled payload into the consumer's fixed-size buffer. This yields a scope-changing heap overflow with attacker-controlled content in a process outside the RDP client, enabling code execution.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> freerdp/freerdp<br>
+<strong>Location:</strong> <code>client/Windows/wf_cliprdr.c:249</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>req_fsize is assigned directly from fileContentsResponse-&gt;cbRequested, which is derived from the server-sent PDU dataLen (response-&gt;cbRequested = response-&gt;common.dataLen - 4) with no validation or correlation to the original requested size. The only size comparison (req_fsize &lt; cb at wf_cliprdr.c:256) runs after the CopyMemory and only handles short reads, so an oversized server response is copied in full before any check occurs.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Attacker's RDP server advertises CFSTR_FILEDESCRIPTORW / CFSTR_FILECONTENTS on the shared clipboard</li>
+<li>Victim presses Ctrl+V in Explorer; Explorer obtains the IStream from FreeRDP's IDataObject and calls IStream::Read(pv, 0x1000, &amp;read)</li>
+<li>FreeRDP sends a FILECONTENTS_RANGE request for 0x1000 bytes</li>
+<li>Server replies with a CB_FILECONTENTS_RESPONSE carrying ~0x100000 bytes of attacker data</li>
+<li>wf_cliprdr_server_file_contents_response() sets req_fsize=0x100000; CliprdrStream_Read() CopyMemory()s 1 MiB into Explorer's 4 KiB buffer</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Clamp the bytes copied and reported in CliprdrStream_Read to min(cb, server-returned size), and treat server responses larger than the requested range as a protocol error; retain the requested size from cliprdr_send_request_filecontents() so it can be validated against the response.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-D5W3VWPN.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-D5W3VWPN<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics. The writeup below is the document the firm sent to the maintainer.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+<div class="report-body" tabindex="0"><p>This issue was found using AI and agents, and has been reviewed manually.</p>
+<p>This is a Windows-only issues, but I don't have access to a Window machine so did not create an end-to-end windows reproducer. 
+I left out a harness-based Linux reproducer to as I think auditing the code should be sufficient to identify the vulnerability. Let me know if you need more information from me and I will see if I can extract it.</p>
+<h2>Summary</h2>
+<p>FreeRDP's Windows client exposes clipboard file contents to OLE paste consumers
+(e.g. <code>explorer.exe</code>) through a COM <code>IStream</code>. When the consumer calls
+<code>IStream::Read(pv, cb, …)</code> — <code>pv</code> is its own fixed-size buffer of <code>cb</code> bytes —
+<code>CliprdrStream_Read()</code> asks the RDP server for the data via a
+<code>CB_FILECONTENTS_RANGE</code> request, then copies the server's response into <code>pv</code> using
+the <strong>server-supplied length</strong> (<code>req_fsize</code>), not <code>cb</code>:</p>
+<pre tabindex="0"><code class="language-c">CopyMemory(pv, clipboard-&gt;req_fdata, clipboard-&gt;req_fsize);   // length is server-controlled
+</code></pre>
+<p>A malicious or compromised RDP server answers the bounded request with an
+arbitrarily large <code>CB_FILECONTENTS_RESPONSE</code>; <code>req_fsize</code> becomes the attacker's
+chosen size and the copy overflows the consumer's buffer with attacker-controlled
+content.</p>
+<h2>Affected versions</h2>
+<ul>
+<li><strong>FreeRDP <code>master</code></strong> — HEAD <code>5e8e987b469b60a3bafadf8f5afc40f91c09f458</code>,
+  <code>client/Windows/wf_cliprdr.c:249</code> (<code>CliprdrStream_Read</code>): the copy still uses
+  <code>clipboard-&gt;req_fsize</code> with no clamp to <code>cb</code>. Unpatched.</li>
+<li><strong>FreeRDP 3.x</strong> — present in the released Windows client.</li>
+<li>Appears novel — no GHSA/CVE found for <code>CliprdrStream_Read</code> copying a
+  server-controlled length.</li>
+</ul>
+<h2>Details</h2>
+<p>All line numbers at <code>master</code> HEAD <code>5e8e987b</code>, <code>client/Windows/wf_cliprdr.c</code>.</p>
+<pre tabindex="0"><code class="language-c">// CliprdrStream_Read() :225
+static HRESULT STDMETHODCALLTYPE CliprdrStream_Read(IStream* This, void* pv, ULONG cb,
+                                                    ULONG* pcbRead)
+{
+    ...
+    /* Ask the server for the file contents (bounded request of cb bytes). */
+    ret = cliprdr_send_request_filecontents(clipboard, (void*)This, instance-&gt;m_lIndex,
+                                            FILECONTENTS_RANGE, instance-&gt;m_lOffset.QuadPart, cb);
+    if (ret &lt; 0)
+        return E_FAIL;
+
+    if (clipboard-&gt;req_fdata)
+    {
+        CopyMemory(pv, clipboard-&gt;req_fdata, clipboard-&gt;req_fsize);   // :249  cb is IGNORED
+        free(clipboard-&gt;req_fdata);
+    }
+    ...
+}
+</code></pre>
+<p><code>req_fsize</code> / <code>req_fdata</code> are set by the channel callback
+<code>wf_cliprdr_server_file_contents_response()</code> directly from the server's
+<code>CB_FILECONTENTS_RESPONSE</code> PDU (the <code>CopyMemory</code> of the server payload is around
+<code>:2455</code>). Nothing constrains <code>req_fsize</code> to the <code>cb</code> the consumer passed, so the
+copy at <code>:249</code> writes <code>req_fsize</code> bytes into a <code>cb</code>-byte buffer. <code>cb</code> is the size
+the paste consumer requested (commonly a small, fixed value); <code>req_fsize</code> is
+whatever the server put in the response.</p>
+<p><strong>Reach:</strong> OLE paste consumer → <code>IStream::Read</code> → <code>CliprdrStream_Read</code> →
+<code>cliprdr_send_request_filecontents</code> (server round-trip) → <code>CopyMemory</code> overflow.</p>
+<h2>Impact</h2>
+<p>A malicious/compromised RDP server overflows a fixed-size heap buffer in the OLE
+paste consumer (e.g. <code>explorer.exe</code>) with attacker-controlled bytes when a user
+pastes server-offered clipboard file contents — a classic attacker-content heap
+overflow, in a process outside the RDP client.</p>
+<h2>Suggested fix</h2>
+<p>Clamp the copy to the caller's buffer size, and report only what fits:</p>
+<pre tabindex="0"><code class="language-diff">     if (clipboard-&gt;req_fdata)
+     {
+-        CopyMemory(pv, clipboard-&gt;req_fdata, clipboard-&gt;req_fsize);
++        ULONG n = (clipboard-&gt;req_fsize &lt; cb) ? clipboard-&gt;req_fsize : cb;
++        CopyMemory(pv, clipboard-&gt;req_fdata, n);
+         free(clipboard-&gt;req_fdata);
+     }
+-    *pcbRead = clipboard-&gt;req_fsize;
+-    instance-&gt;m_lOffset.QuadPart += clipboard-&gt;req_fsize;
++    *pcbRead = n;
++    instance-&gt;m_lOffset.QuadPart += n;
+</code></pre>
+<p>(An <code>IStream::Read</code> must never write more than <code>cb</code> bytes into <code>pv</code>; a server
+returning more than requested should be treated as a short read or an error.)</p>
+<h2>References</h2>
+<ul>
+<li><code>client/Windows/wf_cliprdr.c</code> (master <code>5e8e987b</code>) — <code>CliprdrStream_Read</code>
+  (<code>:225</code>, overflowing <code>CopyMemory</code> at <code>:249</code>), server file-contents response
+  handler (<code>CopyMemory</code> of the server payload near <code>:2455</code>).</li>
+<li>CWE-787 (Out-of-bounds Write), CWE-120, CWE-130.</li>
+</ul>
+<h2>Attribution</h2>
+<p>This issue was found using AI and agents, and has been reviewed manually. Please
+credit <strong>Claude</strong> and <strong>Ada Logics</strong> — found by Anthropic using agents to study the
+security of open-source projects, with Ada Logics validating and reporting. Let us
+know if you need any more information.</p>
+<h2>Disclosure</h2>
+<p>We follow coordinated disclosure policy here:
+https://www.anthropic.com/coordinated-vulnerability-disclosure (90 day deadline).</p></div>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/client/Windows/wf_cliprdr.c b/client/Windows/wf_cliprdr.c</span>
+<span class="diff-h">index 70895ba3999c..c0a6feea6f3d 100644</span>
+<span class="diff-h">--- a/client/Windows/wf_cliprdr.c</span>
+<span class="diff-h">+++ b/client/Windows/wf_cliprdr.c</span>
+<span class="diff-h">@@ -225,25 +225,27 @@ static ULONG STDMETHODCALLTYPE CliprdrStream_Release(IStream* This)</span>
+<span class="diff-c"> static HRESULT STDMETHODCALLTYPE CliprdrStream_Read(IStream* This, void* pv, ULONG cb,</span>
+<span class="diff-c">                                                     ULONG* pcbRead)</span>
+<span class="diff-c"> {</span>
+<span class="diff-d">-	int ret;</span>
+<span class="diff-c"> 	CliprdrStream* instance = (CliprdrStream*)This;</span>
+<span class="diff-d">-	wfClipboard* clipboard;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	if (!pv || !pcbRead || !instance)</span>
+<span class="diff-c"> 		return E_INVALIDARG;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-	clipboard = (wfClipboard*)instance-&gt;m_pData;</span>
+<span class="diff-a">+	wfClipboard* clipboard = (wfClipboard*)instance-&gt;m_pData;</span>
+<span class="diff-c"> 	*pcbRead = 0;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	if (instance-&gt;m_lOffset.QuadPart &gt;= instance-&gt;m_lSize.QuadPart)</span>
+<span class="diff-c"> 		return S_FALSE;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-	ret = cliprdr_send_request_filecontents(clipboard, (void*)This, instance-&gt;m_lIndex,</span>
+<span class="diff-d">-	                                        FILECONTENTS_RANGE, instance-&gt;m_lOffset.QuadPart, cb);</span>
+<span class="diff-a">+	const int ret =</span>
+<span class="diff-a">+	    cliprdr_send_request_filecontents(clipboard, (void*)This, instance-&gt;m_lIndex,</span>
+<span class="diff-a">+	                                      FILECONTENTS_RANGE, instance-&gt;m_lOffset.QuadPart, cb);</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	if (ret &lt; 0)</span>
+<span class="diff-c"> 		return E_FAIL;</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+	if (clipboard-&gt;req_fsize &gt; cb)</span>
+<span class="diff-a">+		return E_FAIL;</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> 	if (clipboard-&gt;req_fdata)</span>
+<span class="diff-c"> 	{</span>
+<span class="diff-c"> 		CopyMemory(pv, clipboard-&gt;req_fdata, clipboard-&gt;req_fsize);</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/FreeRDP/FreeRDP/commit/680426e58a986b6fd0f1c352624f813708fc3432" rel="noopener noreferrer">https://github.com/FreeRDP/FreeRDP/commit/680426e58a986b6fd0f1c352624f813708fc3432</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-02</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-16</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-22</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-22</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-09-28</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-09-28 21:38 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-Y9HESEM8 · supabase/supabase</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-Y9HESEM8 · supabase/supabase</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  broken-authorization
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-medium">medium</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-Y9HESEM8: AI data-sharing opt-in bypassed by mismatched org and project</h1>
+<p>In apps/studio/pages/api/ai/sql/generate-v4.ts (and similarly in pages/api/ai/code/complete.ts), the handler reads orgSlug and projectRef as independent body parameters. It computes aiOptInLevel solely from getOrgAIDetails({orgSlug}) and then enables schema/log/data-reading tools that execute against projectRef. Because the server never checks that projectRef is owned by orgSlug's organization, a user who belongs to two orgs can supply a permissive org's slug alongside a restricted org's project. Additionally, the HIPAA/sensitive-project downgrade to 'disabled' is enforced only client-side; the server fetches those flags but uses them only for tracing. The result is that schema, logs, and row data from an opted-out or HIPAA-governed project can be sent to OpenAI.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> supabase/supabase<br>
+<strong>Location:</strong> <code>apps/studio/pages/api/ai/sql/generate-v4.ts:130</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>Root cause is a missing ownership check: aiOptInLevel is derived from the orgSlug parameter independently of the projectRef parameter that the AI tools actually query, so the authorization decision and the resource accessed are decoupled. The server also fails to replicate the client-side useOrgAiOptInLevel logic that forces opt-in to 'disabled' for HIPAA orgs with sensitive projects, leaving that control enforceable only in the browser.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Identify Org A with aiOptInLevel 'schema_and_log_and_data' and Org B with opt-in 'disabled' (or HIPAA add-on + sensitive project).</li>
+<li>POST to /api/ai/sql/generate-v4 with body {orgSlug: 'org-a', projectRef: '', connectionString: '', messages: [...]}.</li>
+<li>Server reads Org A's full-data opt-in and enables list_tables / get_logs / execute_sql tools.</li>
+<li>Tools execute against Org B's project using the user's token, and the resulting schema, logs, and row data are included in the prompt sent to OpenAI.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>On the server, resolve the owning organization from projectRef (ignore or validate the client-supplied orgSlug) and derive aiOptInLevel from that org; additionally, enforce the HIPAA add-on / sensitive-project downgrade to 'disabled' server-side before enabling any data-accessing tools.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-Y9HESEM8.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-Y9HESEM8<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/apps/studio/lib/ai/ai-details.test.ts b/apps/studio/lib/ai/ai-details.test.ts</span>
+<span class="diff-h">index 6102aaf445dc1..56e4b61b3a2b9 100644</span>
+<span class="diff-h">--- a/apps/studio/lib/ai/ai-details.test.ts</span>
+<span class="diff-h">+++ b/apps/studio/lib/ai/ai-details.test.ts</span>
+<span class="diff-h">@@ -1,6 +1,6 @@</span>
+<span class="diff-c"> import { beforeEach, describe, expect, it, vi } from &#x27;vitest&#x27;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-import { getOrgAIDetails, getProjectAIDetails } from &#x27;./ai-details&#x27;</span>
+<span class="diff-a">+import { getAIDetails } from &#x27;./ai-details&#x27;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> vi.mock(&#x27;@/data/organizations/organizations-query&#x27;, () =&gt; ({</span>
+<span class="diff-c">   getOrganizations: vi.fn(),</span>
+<span class="diff-h">@@ -32,10 +32,14 @@ vi.mock(&#x27;@/data/entitlements/entitlements-query&#x27;, () =&gt; ({</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> const AUTH = &#x27;Bearer token&#x27;</span>
+<span class="diff-c"> const HEADERS = { &#x27;Content-Type&#x27;: &#x27;application/json&#x27;, Authorization: AUTH }</span>
+<span class="diff-a">+const ORG_SLUG = &#x27;test-org&#x27;</span>
+<span class="diff-a">+const PROJECT_REF = &#x27;test-project&#x27;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-describe(&#x27;getOrgAIDetails&#x27;, () =&gt; {</span>
+<span class="diff-a">+describe(&#x27;getAIDetails&#x27;, () =&gt; {</span>
+<span class="diff-c">   let mockGetOrganizations: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-c">   let mockGetOrgSubscription: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-a">+  let mockGetProjectDetail: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-a">+  let mockGetProjectSettings: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-c">   let mockGetAiOptInLevel: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-c">   let mockSubscriptionHasHipaaAddon: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-c">   let mockCheckEntitlement: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-h">@@ -45,6 +49,8 @@ describe(&#x27;getOrgAIDetails&#x27;, () =&gt; {</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     const orgsQuery = await import(&#x27;@/data/organizations/organizations-query&#x27;)</span>
+<span class="diff-c">     const subscriptionQuery = await import(&#x27;@/data/subscriptions/org-subscription-query&#x27;)</span>
+<span class="diff-a">+    const projectQuery = await import(&#x27;@/data/projects/project-detail-query&#x27;)</span>
+<span class="diff-a">+    const settingsQuery = await import(&#x27;@/data/config/project-settings-v2-query&#x27;)</span>
+<span class="diff-c">     const aiHook = await import(&#x27;@/hooks/misc/useOrgOptedIntoAi&#x27;)</span>
+<span class="diff-c">     const subscriptionUtils =</span>
+<span class="diff-c">       await import(&#x27;@/components/interfaces/Billing/Subscription/Subscription.utils&#x27;)</span>
+<span class="diff-h">@@ -52,22 +58,33 @@ describe(&#x27;getOrgAIDetails&#x27;, () =&gt; {</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     mockGetOrganizations = vi.mocked(orgsQuery.getOrganizations)</span>
+<span class="diff-c">     mockGetOrgSubscription = vi.mocked(subscriptionQuery.getOrgSubscription)</span>
+<span class="diff-a">+    mockGetProjectDetail = vi.mocked(projectQuery.getProjectDetail)</span>
+<span class="diff-a">+    mockGetProjectSettings = vi.mocked(settingsQuery.getProjectSettings)</span>
+<span class="diff-c">     mockGetAiOptInLevel = vi.mocked(aiHook.getAiOptInLevel)</span>
+<span class="diff-c">     mockSubscriptionHasHipaaAddon = vi.mocked(subscriptionUtils.subscriptionHasHipaaAddon)</span>
+<span class="diff-c">     mockCheckEntitlement = vi.mocked(entitlementsQuery.checkEntitlement)</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+    mockGetOrganizations.mockResolvedValue([</span>
+<span class="diff-a">+      { id: 1, slug: ORG_SLUG, plan: { id: &#x27;pro&#x27; }, opt_in_tags: [] },</span>
+<span class="diff-a">+    ])</span>
+<span class="diff-a">+    mockGetProjectDetail.mockResolvedValue({</span>
+<span class="diff-a">+      ref: PROJECT_REF,</span>
+<span class="diff-a">+      region: &#x27;us-east-1&#x27;,</span>
+<span class="diff-a">+      organization_id: 1,</span>
+<span class="diff-a">+    })</span>
+<span class="diff-a">+    mockGetProjectSettings.mockResolvedValue({ is_sensitive: false })</span>
+<span class="diff-c">     mockGetOrgSubscription.mockResolvedValue({ addons: [] })</span>
+<span class="diff-c">     mockSubscriptionHasHipaaAddon.mockReturnValue(false)</span>
+<span class="diff-c">     mockCheckEntitlement.mockResolvedValue({ hasAccess: false })</span>
+<span class="diff-d">-  })</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-  it(&#x27;returns org-level fields&#x27;, async () =&gt; {</span>
+<span class="diff-d">-    mockGetOrganizations.mockResolvedValue([</span>
+<span class="diff-d">-      { id: 1, slug: &#x27;test-org&#x27;, plan: { id: &#x27;pro&#x27; }, opt_in_tags: [] },</span>
+<span class="diff-d">-    ])</span>
+<span class="diff-c">     mockGetAiOptInLevel.mockReturnValue(&#x27;schema&#x27;)</span>
+<span class="diff-a">+  })</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    const result = await getOrgAIDetails({ orgSlug: &#x27;test-org&#x27;, authorization: AUTH })</span>
+<span class="diff-a">+  it(&#x27;returns the resolved posture when the project belongs to the org&#x27;, async () =&gt; {</span>
+<span class="diff-a">+    const result = await getAIDetails({</span>
+<span class="diff-a">+      orgSlug: ORG_SLUG,</span>
+<span class="diff-a">+      projectRef: PROJECT_REF,</span>
+<span class="diff-a">+      authorization: AUTH,</span>
+<span class="diff-a">+    })</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     expect(result).toEqual({</span>
+<span class="diff-c">       aiOptInLevel: &#x27;schema&#x27;,</span>
+<span class="diff-h">@@ -75,132 +92,199 @@ describe(&#x27;getOrgAIDetails&#x27;, () =&gt; {</span>
+<span class="diff-c">       hasHipaaAddon: false,</span>
+<span class="diff-c">       orgId: 1,</span>
+<span class="diff-c">       planId: &#x27;pro&#x27;,</span>
+<span class="diff-a">+      region: &#x27;us-east-1&#x27;,</span>
+<span class="diff-a">+      isSensitive: false,</span>
+<span class="diff-c">     })</span>
+<span class="diff-c">   })</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  it(&#x27;returns hasAccessToAdvanceModel true when entitlement grants access&#x27;, async () =&gt; {</span>
+<span class="diff-d">-    mockGetOrganizations.mockResolvedValue([</span>
+<span class="diff-d">-      { id: 1, slug: &#x27;test-org&#x27;, plan: { id: &#x27;pro&#x27; }, opt_in_tags: [] },</span>
+<span class="diff-d">-    ])</span>
+<span class="diff-d">-    mockGetAiOptInLevel.mockReturnValue(&#x27;schema&#x27;)</span>
+<span class="diff-d">-    mockCheckEntitlement.mockResolvedValue({ hasAccess: true })</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-    const result = await getOrgAIDetails({ orgSlug: &#x27;test-org&#x27;, authorization: AUTH })</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-    expect(result.hasAccessToAdvanceModel).toBe(true)</span>
+<span class="diff-d">-  })</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-  it(&#x27;returns hasHipaaAddon from subscription&#x27;, async () =&gt; {</span>
+<span class="diff-d">-    mockGetOrganizations.mockResolvedValue([</span>
+<span class="diff-d">-      { id: 1, slug: &#x27;test-org&#x27;, plan: { id: &#x27;enterprise&#x27; }, opt_in_tags: [] },</span>
+<span class="diff-d">-    ])</span>
+<span class="diff-d">-    mockGetAiOptInLevel.mockReturnValue(&#x27;schema&#x27;)</span>
+<span class="diff-d">-    mockSubscriptionHasHipaaAddon.mockReturnValue(true)</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-    const result = await getOrgAIDetails({ orgSlug: &#x27;test-org&#x27;, authorization: AUTH })</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-    expect(result.hasHipaaAddon).toBe(true)</span>
+<span class="diff-d">-  })</span>
+<span class="diff-d">-</span>
+<span class="diff-c">   it(&#x27;calls getAiOptInLevel with the matched org opt_in_tags&#x27;, async () =&gt; {</span>
+<span class="diff-c">     const opt_in_tags = [&#x27;AI_SQL_GENERATOR_OPT_IN&#x27;]</span>
+<span class="diff-c">     mockGetOrganizations.mockResolvedValue([</span>
+<span class="diff-d">-      { id: 1, slug: &#x27;test-org&#x27;, plan: { id: &#x27;pro&#x27; }, opt_in_tags },</span>
+<span class="diff-a">+      { id: 1, slug: ORG_SLUG, plan: { id: &#x27;pro&#x27; }, opt_in_tags },</span>
+<span class="diff-c">     ])</span>
+<span class="diff-d">-    mockGetAiOptInLevel.mockReturnValue(&#x27;schema&#x27;)</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    await getOrgAIDetails({ orgSlug: &#x27;test-org&#x27;, authorization: AUTH })</span>
+<span class="diff-a">+    await getAIDetails({ orgSlug: ORG_SLUG, projectRef: PROJECT_REF, authorization: AUTH })</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     expect(mockGetAiOptInLevel).toHaveBeenCalledWith(opt_in_tags)</span>
+<span class="diff-c">   })</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  it(&#x27;forwards authorization headers to all fetches&#x27;, async () =&gt; {</span>
+<span class="diff-d">-    mockGetOrganizations.mockResolvedValue([</span>
+<span class="diff-d">-      { id: 1, slug: &#x27;test-org&#x27;, plan: { id: &#x27;pro&#x27; }, opt_in_tags: [] },</span>
+<span class="diff-d">-    ])</span>
+<span class="diff-d">-    mockGetAiOptInLevel.mockReturnValue(&#x27;schema&#x27;)</span>
+<span class="diff-a">+  it(&#x27;returns hasAccessToAdvanceModel true when the entitlement grants access&#x27;, async () =&gt; {</span>
+<span class="diff-a">+    mockCheckEntitlement.mockResolvedValue({ hasAccess: true })</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    await getOrgAIDetails({ orgSlug: &#x27;test-org&#x27;, authorization: AUTH })</span>
+<span class="diff-a">+    const result = await getAIDetails({</span>
+<span class="diff-a">+      orgSlug: ORG_SLUG,</span>
+<span class="diff-a">+      projectRef: PROJECT_REF,</span>
+<span class="diff-a">+      authorization: AUTH,</span>
+<span class="diff-a">+    })</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    expect(mockGetOrganizations).toHaveBeenCalledWith({ headers: HEADERS })</span>
+<span class="diff-d">-    expect(mockGetOrgSubscription).toHaveBeenCalledWith({ orgSlug: &#x27;test-org&#x27; }, undefined, HEADERS)</span>
+<span class="diff-a">+    expect(result.hasAccessToAdvanceModel).toBe(true)</span>
+<span class="diff-c">   })</span>
+<span class="diff-c"> </span>
+<span class="diff-c">   it(&#x27;finds the correct org when multiple orgs are returned&#x27;, async () =&gt; {</span>
+<span class="diff-c">     mockGetOrganizations.mockResolvedValue([</span>
+<span class="diff-c">       { id: 1, slug: &#x27;org-1&#x27;, plan: { id: &#x27;free&#x27; }, opt_in_tags: [] },</span>
+<span class="diff-d">-      { id: 2, slug: &#x27;test-org&#x27;, plan: { id: &#x27;pro&#x27; }, opt_in_tags: [] },</span>
+<span class="diff-a">+      { id: 2, slug: ORG_SLUG, plan: { id: &#x27;pro&#x27; }, opt_in_tags: [] },</span>
+<span class="diff-c">     ])</span>
+<span class="diff-d">-    mockGetAiOptInLevel.mockReturnValue(&#x27;schema&#x27;)</span>
+<span class="diff-a">+    mockGetProjectDetail.mockResolvedValue({</span>
+<span class="diff-a">+      ref: PROJECT_REF,</span>
+<span class="diff-a">+      region: &#x27;us-east-1&#x27;,</span>
+<span class="diff-a">+      organization_id: 2,</span>
+<span class="diff-a">+    })</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    const result = await getOrgAIDetails({ orgSlug: &#x27;test-org&#x27;, authorization: AUTH })</span>
+<span class="diff-a">+    const result = await getAIDetails({</span>
+<span class="diff-a">+      orgSlug: ORG_SLUG,</span>
+<span class="diff-a">+      projectRef: PROJECT_REF,</span>
+<span class="diff-a">+      authorization: AUTH,</span>
+<span class="diff-a">+    })</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     expect(result.orgId).toBe(2)</span>
+<span class="diff-c">     expect(result.planId).toBe(&#x27;pro&#x27;)</span>
+<span class="diff-c">   })</span>
+<span class="diff-d">-})</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-describe(&#x27;getProjectAIDetails&#x27;, () =&gt; {</span>
+<span class="diff-d">-  let mockGetProjectDetail: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-d">-  let mockGetProjectSettings: ReturnType&lt;typeof vi.fn&gt;</span>
+<span class="diff-a">+  it(&#x27;forwards authorization headers to all fetches&#x27;, async () =&gt; {</span>
+<span class="diff-a">+    await getAIDetails({ orgSlug: ORG_SLUG, projectRef: PROJECT_REF, authorization: AUTH })</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-  beforeEach(async () =&gt; {</span>
+<span class="diff-d">-    vi.clearAllMocks()</span>
+<span class="diff-a">+    expect(mockGetOrganizations).toHaveBeenCalledWith({ headers: HEADERS })</span>
+<span class="diff-a">+    expect(mockGetOrgSubscription).toHaveBeenCalledWith({ orgSlug: ORG_SLUG }, undefined, HEADERS)</span>
+<span class="diff-a">+    expect(mockCheckEntitlement).toHaveBeenCalledWith(</span>
+<span class="diff-a">+      ORG_SLUG,</span>
+<span class="diff-a">+      &#x27;assistant.advance_model&#x27;,</span>
+<span class="diff-a">+      undefined,</span>
+<span class="diff-a">+      HEADERS</span>
+<span class="diff-a">+    )</span>
+<span class="diff-a">+    expect(mockGetProjectDetail).toHaveBeenCalledWith(</span>
+<span class="diff-a">+      { ref: PROJECT_REF, skipWake: true },</span>
+<span class="diff-a">+      undefined,</span>
+<span class="diff-a">+      HEADERS</span>
+<span class="diff-a">+    )</span>
+<span class="diff-a">+    expect(mockGetProjectSettings).toHaveBeenCalledWith(</span>
+<span class="diff-a">+      { projectRef: PROJECT_REF },</span>
+<span class="diff-a">+      undefined,</span>
+<span class="diff-a">+      HEADERS</span>
+<span class="diff-a">+    )</span>
+<span class="diff-a">+  })</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    const projectQuery = await import(&#x27;@/data/projects/project-detail-query&#x27;)</span>
+<span class="diff-d">-    const settingsQuery = await import(&#x27;@/data/config/project-settings-v2-query&#x27;)</span>
+<span class="diff-a">+  describe(&#x27;when the project does not belong to the org&#x27;, () =&gt; {</span>
+<span class="diff-a">+    beforeEach((</span>
+<span class="diff-c">… (truncated)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/supabase/supabase/commit/b04d14856ab0c3db99cbf98389baa18fb4467450" rel="noopener noreferrer">https://github.com/supabase/supabase/commit/b04d14856ab0c3db99cbf98389baa18fb4467450</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-10</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 14:11 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

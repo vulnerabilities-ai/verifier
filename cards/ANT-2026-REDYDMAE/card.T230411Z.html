@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-REDYDMAE · supabase/supabase</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-REDYDMAE · supabase/supabase</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  xss
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-medium">medium</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-REDYDMAE: DOM-based XSS via javascript: scheme in URL hostname check</h1>
+<p>The isVercelUrl() helper checks only that new URL(url).hostname === 'vercel.com' and never inspects the protocol. Because non-special schemes like javascript: parse an authority after //, a URL such as javascript://vercel.com/%0a yields hostname 'vercel.com' and passes validation. The attacker-controlled <code>next</code> query parameter flows through this check to window.location.href in three Vercel integration pages (choose-project.tsx:85/142 and new-project.tsx:246). Assigning a javascript: URL to location.href executes the decoded body after the %0a newline in the Studio origin, and the app's CSP permits 'unsafe-inline' so it does not block the navigation. An attacker who lures an authenticated admin to a crafted link and gets one click on the 'Skip' button gains arbitrary JS execution in the victim's dashboard session.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> supabase/supabase<br>
+<strong>Location:</strong> <code>apps/studio/components/interfaces/Integrations/Vercel/VercelIntegration.utils.ts:3</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>Root cause is a protocol-blind URL allowlist: validating only <code>new URL(url).hostname</code> is insufficient because the WHATWG URL parser will populate hostname for non-special schemes when the input contains <code>//authority</code>. Thus <code>new URL('javascript://vercel.com/%0aalert(1)').hostname === 'vercel.com'</code> is true, the check passes, and the javascript: URL is later assigned to window.location.href, where the browser treats <code>//vercel.com/</code> as a JS line comment and executes everything after the %0a newline.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a URL to /dashboard/integrations/vercel//marketplace/choose-project with next=javascript%3A%2F%2Fvercel.com%2F%250a</li>
+<li>Deliver the link to an authenticated Studio user</li>
+<li>Victim loads the page; isVercelUrl() approves the next value because hostname === 'vercel.com'</li>
+<li>Victim clicks 'Skip', triggering window.location.href = next</li>
+<li>Browser executes the javascript: body after the %0a newline in the Studio origin</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>URL validators that gate navigation must enforce a protocol allowlist (http/https) in addition to hostname checks; hostname-only validation of new URL() output is bypassable via non-special schemes like javascript:.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-REDYDMAE.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-REDYDMAE<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/apps/studio/components/interfaces/Integrations/Vercel/VercelIntegration.utils.ts b/apps/studio/components/interfaces/Integrations/Vercel/VercelIntegration.utils.ts</span>
+<span class="diff-h">index cf4a7f0c93bf5..3c55db6f9e6aa 100644</span>
+<span class="diff-h">--- a/apps/studio/components/interfaces/Integrations/Vercel/VercelIntegration.utils.ts</span>
+<span class="diff-h">+++ b/apps/studio/components/interfaces/Integrations/Vercel/VercelIntegration.utils.ts</span>
+<span class="diff-h">@@ -1,6 +1,7 @@</span>
+<span class="diff-c"> export function isVercelUrl(url: string): boolean {</span>
+<span class="diff-c">   try {</span>
+<span class="diff-d">-    return new URL(url).hostname === &#x27;vercel.com&#x27;</span>
+<span class="diff-a">+    const u = new URL(url)</span>
+<span class="diff-a">+    return u.protocol === &#x27;https:&#x27; &amp;&amp; u.hostname === &#x27;vercel.com&#x27;</span>
+<span class="diff-c">   } catch {</span>
+<span class="diff-c">     // If the URL is invalid, return false</span>
+<span class="diff-c">     return false</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/supabase/supabase/commit/1097fcaa2f4e7954f7636eb8bbdc04c8060affc0" rel="noopener noreferrer">https://github.com/supabase/supabase/commit/1097fcaa2f4e7954f7636eb8bbdc04c8060affc0</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-21</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 14:11 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-3ZHWVDTX · kjur/jsrsasign</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-3ZHWVDTX · kjur/jsrsasign</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  authenticity-not-verified
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-3ZHWVDTX: [security] off-by-one DSA signature validation error; different than CVE-2026-45{99,01,02}</h1>
+<p>In jsrsasign's DSA verification (src/dsa-2.0.js:238-248), the FIPS 186-4 requirement 0 &lt; s &lt; q is implemented with a non-strict upper bound, so s = q is accepted. jsbn's <code>modInverse</code> returns 0 rather than throwing when the input is non-invertible, so w = s^-1 mod q becomes 0, forcing u1 = u2 = 0 and v = (g^0 * y^0) mod p mod q = 1. The attacker-chosen constant signature (r=1, s=q) therefore satisfies v == r for every message hash and every public key. This is a universal forgery: any DSA-signed data verified with jsrsasign can be spoofed without the private key. A PoC confirms the forged signature verifies on arbitrary messages under jsrsasign 11.1.1.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> kjur/jsrsasign<br>
+<strong>Version:</strong> 11.1.1<br>
+<strong>Location:</strong> <code>src/dsa-2.0.js:244 (also line 240)</code>  </p>
+<h2>Technical Details</h2>
+<p>Line 244 tests <code>s.compareTo(q) &gt; 0</code>, rejecting only s &gt; q and allowing s = q, contrary to FIPS 186-4 §4.7 (and the code's own comment). Because jsbn's <code>BigInteger.modInverse</code> returns 0 for non-invertible inputs (ext/jsbn2.js:517) instead of raising, and the verify path never checks w != 0, the degenerate w=0 silently propagates to produce v=1, which matches a forged r=1. Line 240 has the same off-by-one shape for r (allowing r=0 and r=q) but those values are not exploitable.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Obtain the target's public DSA parameter q (part of the public key / domain params).</li>
+<li>Construct the DER-encoded signature with r = 1 and s = q.</li>
+<li>Submit this signature alongside any message/payload of the attacker's choosing.</li>
+<li>jsrsasign computes w = q^-1 mod q = 0 (jsbn returns 0), so u1 = u2 = 0, v = 1 = r, and verification succeeds.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Change the upper-bound comparisons on lines 240 and 244 from <code>&gt; 0</code> to <code>&gt;= 0</code>, i.e. <code>if (BigInteger.ZERO.compareTo(s) &gt;= 0 || s.compareTo(q) &gt;= 0) throw ...</code>, enforcing strict 0 &lt; r &lt; q and 0 &lt; s &lt; q per FIPS 186-4. Patch attached by reporter.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-3ZHWVDTX.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-3ZHWVDTX<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/ChangeLog.txt b/ChangeLog.txt</span>
+<span class="diff-h">index f8e98a99..f7e41047 100755</span>
+<span class="diff-h">--- a/ChangeLog.txt</span>
+<span class="diff-h">+++ b/ChangeLog.txt</span>
+<span class="diff-h">@@ -1,6 +1,22 @@</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> ChangeLog for jsrsasign</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+* Changes from 11.1.1 to 11.1.2 (2026-Apr-12)</span>
+<span class="diff-a">+  - Security fixes:</span>
+<span class="diff-a">+    - HIGH: wrong random for for Node.JS &gt;= 19 and modern browsers (ext/rng.js SecureRandom)</span>
+<span class="diff-a">+      reported by Bronson Yen of Calif.io and @Kr0emer #655.</span>
+<span class="diff-a">+    - HIGH: ASN.1 Parser Infinite Loop (asn1hex.js)</span>
+<span class="diff-a">+      getChildIdx fix to avoid infinite loop reported by Koda Reef.</span>
+<span class="diff-a">+    - HIGH: DSA Universal Signature Forgery (dsa.js)</span>
+<span class="diff-a">+      FIPS 186-4 section 4.7 wrong boundary checking in verifyWithMessageHash</span>
+<span class="diff-a">+      reported by Koda Reef, Nicholas Carlini and @Kr0emer.</span>
+<span class="diff-a">+    - ASN1HEX.getChildIdx DoS (asn1hex.js)</span>
+<span class="diff-a">+      getChildIdx may raise DoS because of lacking value length check</span>
+<span class="diff-a">+      reported by Yt(yutengsun) and Franciny S Roj.</span>
+<span class="diff-a">+    - missing JWS crit header parameter validation (jws.js)</span>
+<span class="diff-a">+      as reported by Franciny S Roj.</span>
+<span class="diff-a">+    Thank you indeed for those vulnerability reports and/or patches.</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> * Changes from 11.1.0 to 11.1.1 (2026-Feb-20)</span>
+<span class="diff-c">   - security fix for DSA and BigInteger</span>
+<span class="diff-c">     - PR #651, #650, #649, #648, #647, #646, #645. Thank you @Kr0remer</span>
+<span class="diff-h">diff --git a/Makefile b/Makefile</span>
+<span class="diff-h">index ef29df5d..65dad81c 100644</span>
+<span class="diff-h">--- a/Makefile</span>
+<span class="diff-h">+++ b/Makefile</span>
+<span class="diff-h">@@ -47,9 +47,17 @@ JSDOC_SRC = \</span>
+<span class="diff-c"> 	nodeutil-1.0.js</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> FILES_EXT_MIN = \</span>
+<span class="diff-d">-	ext/ec-min.js \</span>
+<span class="diff-a">+	ext/base64-min.js \</span>
+<span class="diff-a">+	ext/jsbn-min.js \</span>
+<span class="diff-a">+	ext/jsbn2-min.js \</span>
+<span class="diff-a">+	ext/prng4-min.js \</span>
+<span class="diff-a">+	ext/rng-min.js \</span>
+<span class="diff-c"> 	ext/rsa-min.js \</span>
+<span class="diff-d">-	ext/rsa2-min.js</span>
+<span class="diff-a">+	ext/rsa2-min.js	\</span>
+<span class="diff-a">+	ext/ec-min.js \</span>
+<span class="diff-a">+	ext/ec-min.js \</span>
+<span class="diff-a">+	ext/ec-patch-min.js \</span>
+<span class="diff-a">+	ext/json-sans-eval-min.js</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> JSRUN=jsrun-jsrsasign.sh</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -67,7 +75,7 @@ jsdoc:</span>
+<span class="diff-c"> 	)</span>
+<span class="diff-c"> 	mv $(APIDOCDIR)/symbols/_global_.html $(APIDOCDIR)/symbols/global__.html</span>
+<span class="diff-c"> 	find $(APIDOCDIR) -type f -name &quot;*.html&quot; -print0 | xargs -0 sed -i.bak -e &quot;s/_global_/global__/g&quot;</span>
+<span class="diff-d">-	find $(APIDOCDIR) -type f -name &quot;*.html&quot; -print0 | xargs -0 sed -i.bak -e &quot;s/2012-2020/2012-2023/g&quot;</span>
+<span class="diff-a">+	find $(APIDOCDIR) -type f -name &quot;*.html&quot; -print0 | xargs -0 sed -i.bak -e &quot;s/2012-2020/2012-2026/g&quot;</span>
+<span class="diff-c"> 	find $(APIDOCDIR) -type f -name &quot;*.html.bak&quot; -exec rm {} \;</span>
+<span class="diff-c"> 	rm -rf ../../_gitpg/jsrsasign/api</span>
+<span class="diff-c"> 	cp -r $(APIDOCDIR) ../../_gitpg/jsrsasign/api</span>
+<span class="diff-h">diff --git a/api/symbols/ASN1HEX.html b/api/symbols/ASN1HEX.html</span>
+<span class="diff-h">index 577e7f24..c52a0894 100644</span>
+<span class="diff-h">--- a/api/symbols/ASN1HEX.html</span>
+<span class="diff-h">+++ b/api/symbols/ASN1HEX.html</span>
+<span class="diff-h">@@ -1183,7 +1183,8 @@ &lt;h1 class=&quot;classTitle&quot;&gt;</span>
+<span class="diff-c"> 					&lt;pre class=&quot;code&quot;&gt;ASN1HEX.getChildIdx(&quot;0203012345&quot;, 0) &amp;rArr; [4] // INTEGER 012345</span>
+<span class="diff-c"> ASN1HEX.getChildIdx(&quot;1303616161&quot;, 0) &amp;rArr; [4] // PrintableString aaa</span>
+<span class="diff-c"> ASN1HEX.getChildIdx(&quot;030300ffff&quot;, 0) &amp;rArr; [6] // BITSTRING ffff (unusedbits=00a)</span>
+<span class="diff-d">-ASN1HEX.getChildIdx(&quot;3006020104020105&quot;, 0) &amp;rArr; [4, 10] // SEQUENCE(INT4,INT5)&lt;/pre&gt;</span>
+<span class="diff-a">+ASN1HEX.getChildIdx(&quot;3006020104020105&quot;, 0) &amp;rArr; [4, 10] // SEQUENCE(INT4,INT5)</span>
+<span class="diff-a">+ASN1HEX.getChildIdx(&quot;30841084107730030101ff&quot;, 0) &amp;rArr; raise error for lacking vaule&lt;/pre&gt;</span>
+<span class="diff-c"> 					</span>
+<span class="diff-c"> 					</span>
+<span class="diff-c"> 					</span>
+<span class="diff-h">diff --git a/api/symbols/KJUR.jws.JWS.html b/api/symbols/KJUR.jws.JWS.html</span>
+<span class="diff-h">index 18fa857d..b9c8b7ea 100644</span>
+<span class="diff-h">--- a/api/symbols/KJUR.jws.JWS.html</span>
+<span class="diff-h">+++ b/api/symbols/KJUR.jws.JWS.html</span>
+<span class="diff-h">@@ -1547,6 +1547,10 @@ &lt;h4&gt;SUPPORTED SIGNATURE ALGORITHMS&lt;/h4&gt;</span>
+<span class="diff-c"> 0..9, A-F or a-f characters, key string is treated as a hexadecimal</span>
+<span class="diff-c"> otherwise it is treated as a raw string.</span>
+<span class="diff-c"> &lt;/p&gt;</span>
+<span class="diff-a">+NOTE3: From jsrsasign 11.1.2, &quot;crit&quot; header parameter </span>
+<span class="diff-a">+existance check processing is supported as defined in RFC 7515 section  4.1.11.</span>
+<span class="diff-a">+However, you must implement the validation of the header parameter values </span>
+<span class="diff-a">+specified as “crit” yourself.</span>
+<span class="diff-c"> 						</span>
+<span class="diff-c"> 						</span>
+<span class="diff-c"> 					&lt;/div&gt;</span>
+<span class="diff-h">diff --git a/api/symbols/src/asn1hex-1.1.js.html b/api/symbols/src/asn1hex-1.1.js.html</span>
+<span class="diff-h">index a0b45cf9..dac45fc1 100644</span>
+<span class="diff-h">--- a/api/symbols/src/asn1hex-1.1.js.html</span>
+<span class="diff-h">+++ b/api/symbols/src/asn1hex-1.1.js.html</span>
+<span class="diff-h">@@ -281,1089 +281,1096 @@</span>
+<span class="diff-c"> &lt;span class=&#x27;line&#x27;&gt;274&lt;/span&gt;  * ASN1HEX.getChildIdx(&quot;1303616161&quot;, 0) &amp;rArr; [4] // PrintableString aaa</span>
+<span class="diff-c"> &lt;span class=&#x27;line&#x27;&gt;275&lt;/span&gt;  * ASN1HEX.getChildIdx(&quot;030300ffff&quot;, 0) &amp;rArr; [6] // BITSTRING ffff (unusedbits=00a)</span>
+<span class="diff-c"> &lt;span class=&#x27;line&#x27;&gt;276&lt;/span&gt;  * ASN1HEX.getChildIdx(&quot;3006020104020105&quot;, 0) &amp;rArr; [4, 10] // SEQUENCE(INT4,INT5)</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;277&lt;/span&gt;  */&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;278&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;ASN1HEX.getChildIdx&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;KEYW&quot;&gt;function&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;h&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;idx&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;279&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;    &lt;/span&gt;&lt;span class=&quot;KEYW&quot;&gt;var&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;_ASN1HEX&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;ASN1HEX&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;280&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;    &lt;/span&gt;&lt;span class=&quot;KEYW&quot;&gt;var&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;a&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;281&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;    &lt;/span&gt;&lt;span class=&quot;KEYW&quot;&gt;var&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;idxStart&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;totalChildBlen&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;currentChildBlen&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;282&lt;/span&gt; </span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;283&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;    &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;idxStart&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;_ASN1HEX.getVidx&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;h&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;idx&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;284&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;    &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;totalChildBlen&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;_ASN1HEX.getVblen&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;h&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;idx&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NUMB&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;285&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;    &lt;/span&gt;&lt;span class=&quot;KEYW&quot;&gt;if&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;h.substr&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;idx&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NUMB&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;==&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;STRN&quot;&gt;&quot;03&quot;&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;  &lt;/span&gt;&lt;span class=&quot;COMM&quot;&gt;// BITSTRING without unusedbits&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;286&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;	&lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;idxStart&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;+&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NUMB&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;287&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;	&lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;totalChildBlen&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;-&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt; &lt;/span&gt;&lt;span class=&quot;NUMB&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;288&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;    &lt;/span&gt;&lt;span class=&quot;PUNC&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;</span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;289&lt;/span&gt; </span>
+<span class="diff-d">-&lt;span class=&#x27;line&#x27;&gt;290&lt;/span&gt; &lt;/span&gt;&lt;span class=&quot;WHIT&quot;&gt;    &lt;/span&gt;&lt;span class=&quot;NAME&quot;&gt;currentChildBlen&lt;/span&gt;&lt;span cl</span>
+<span class="diff-c">… (truncated)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/kjur/jsrsasign/commit/d568de35c61178e9925edbed856145231e8242a3" rel="noopener noreferrer">https://github.com/kjur/jsrsasign/commit/d568de35c61178e9925edbed856145231e8242a3</a></p>
+
+<div class="marker">ADVISORY</div>
+<p class="kicker"><a href="https://github.com/kjur/jsrsasign/releases/tag/11.1.2" rel="noopener noreferrer">https://github.com/kjur/jsrsasign/releases/tag/11.1.2</a></p>
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-28</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-13</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-14</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 00:36 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

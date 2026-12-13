@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-203E7E95",
   "hash": "699e1b73d73a9a017b40c501f94100bad5af00bad49138a465139357628fd2011ed4e03bf327e6d8f77674936eddec6f58ade4ccacd0aceb164b14b22623fc1e",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "699e1b73d73a9a017b40c501f94100bad5af00bad49138a465139357628fd2011ed4e03bf327e6d8f77674936eddec6f58ade4ccacd0aceb164b14b22623fc1e",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-203E7E95/card.html",
-    "sha256": "fae52c62a9b7cfbf9d8a4e70f3562cdc1a4dad96fe76c7216e469186c1408f44",
-    "fetched_utc": "2026-11-10T21:04:34Z",
+    "stored_at": "cards/ANT-2026-203E7E95/card.T230131Z.html",
+    "sha256": "0eb60106a21c2879504efe07187401017c3b1d8682f0d530c888ca1e2d3a1324",
+    "fetched_utc": "2026-12-13T23:01:31Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-203E7E95",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:04:34Z",
   "card_facts": {
-    "printed_hash": "699e1b73d73a9a017b40c501f94100bad5af00bad49138a465139357628fd2011ed4e03bf327e6d8f77674936eddec6f58ade4ccacd0aceb164b14b22623fc1e",
-    "committed_printed": "2026-05-19 21:41 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 17:47 UTC",
     "timeline": [
       {
@@ -80,9 +97,17 @@
       "https://github.com/twigphp/Twig/commit/3fe13f98f890449af5e7f69f0404b59b8fb776ae",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-46639"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-203E7E95/card.T230131Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-203E7E95/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:04:34Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-203E7E95/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

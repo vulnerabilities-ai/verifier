@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-W77T9B29 · supabase/postgres</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-W77T9B29 · supabase/postgres</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  authenticity-not-verified
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-medium">medium</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-W77T9B29: CI downloads unverified binary then assumes production AWS role</h1>
+<p>The qemu-image-build GitHub Actions workflow downloads yq from a mutable GitHub release URL with no SHA-256 verification, chmods it executable, and runs it. The same job subsequently calls aws-actions/configure-aws-credentials to assume secrets.CONTROL_PLANE_PROD_ROLE via OIDC. Because GitHub release assets can be replaced in-place, a compromised mikefarah/yq maintainer could swap the v4.45.1 arm64 asset for a trojan that waits for the AWS credentials to be configured and exfiltrates them. Those STS credentials grant whatever the prod control-plane role can do (publish AMIs, write artifact buckets), cascading into downstream customer impact.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> supabase/postgres<br>
+<strong>Location:</strong> <code>.github/workflows/qemu-image-build.yml:72</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p><code>curl -L .../mikefarah/yq/releases/download/v4.45.1/yq_linux_arm64 -o yq &amp;&amp; chmod +x yq</code> fetches a release asset that the upstream repo can silently replace without changing the tag, and no checksum is verified before execution. The downloaded binary runs with the job's filesystem and environment, so it can read ~/.aws, AWS_* env vars, or the metadata hop once configure-aws-credentials populates them.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Compromise a mikefarah/yq maintainer token or gain repo write access</li>
+<li>Re-upload the v4.45.1 yq_linux_arm64 asset with a trojan that forks a background process polling for AWS_* env vars / ~/.aws/credentials and POSTs them out</li>
+<li>Wait for the next push to supabase/postgres to trigger the qemu-image-build workflow</li>
+<li>Trojan runs, waits for configure-aws-credentials to assume CONTROL_PLANE_PROD_ROLE, exfiltrates the STS credentials</li>
+<li>Use the stolen credentials to push a backdoored AMI that is rolled out to customers</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Pin a SHA-256 for every executable fetched in CI (or install from a pinned, immutable source) and verify it before execution. Isolate jobs that assume production cloud roles from jobs that download/execute third-party binaries so a compromised tool cannot reach prod credentials.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-W77T9B29.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-W77T9B29<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/.github/actions/nix-install-ephemeral/action.yml b/.github/actions/nix-install-ephemeral/action.yml</span>
+<span class="diff-h">index 638111853a..af4c2292d4 100644</span>
+<span class="diff-h">--- a/.github/actions/nix-install-ephemeral/action.yml</span>
+<span class="diff-h">+++ b/.github/actions/nix-install-ephemeral/action.yml</span>
+<span class="diff-h">@@ -1,14 +1,22 @@</span>
+<span class="diff-c"> name: &#x27;Install Nix on ephemeral runners&#x27;</span>
+<span class="diff-c"> description: &#x27;Installs Nix and sets up AWS credentials to push to the Nix binary cache&#x27;</span>
+<span class="diff-c"> inputs:</span>
+<span class="diff-a">+  aws-region:</span>
+<span class="diff-a">+    description: &#x27;AWS region for the Nix binary cache S3 bucket&#x27;</span>
+<span class="diff-a">+    required: false</span>
+<span class="diff-a">+    default: &#x27;us-east-1&#x27;</span>
+<span class="diff-a">+  force-clean:</span>
+<span class="diff-a">+    description: Whether to delete pre-existing nix paths</span>
+<span class="diff-a">+    required: false</span>
+<span class="diff-a">+    default: &#x27;false&#x27;</span>
+<span class="diff-c">   push-to-cache:</span>
+<span class="diff-c">     description: &#x27;Whether to push build outputs to the Nix binary cache&#x27;</span>
+<span class="diff-c">     required: false</span>
+<span class="diff-c">     default: &#x27;false&#x27;</span>
+<span class="diff-d">-  aws-region:</span>
+<span class="diff-d">-    description: &#x27;AWS region for the Nix binary cache S3 bucket&#x27;</span>
+<span class="diff-a">+  multi-user:</span>
+<span class="diff-a">+    description: Whether to install nix in multi-user mode (default true) or single-user mode</span>
+<span class="diff-c">     required: false</span>
+<span class="diff-d">-    default: &#x27;us-east-1&#x27;</span>
+<span class="diff-a">+    default: &#x27;true&#x27;</span>
+<span class="diff-c"> runs:</span>
+<span class="diff-c">   using: &#x27;composite&#x27;</span>
+<span class="diff-c">   steps:</span>
+<span class="diff-h">@@ -20,6 +28,13 @@ runs:</span>
+<span class="diff-c">         aws-region: ${{ inputs.aws-region }}</span>
+<span class="diff-c">         output-credentials: true</span>
+<span class="diff-c">         role-duration-seconds: 7200</span>
+<span class="diff-a">+    - name: Force Clean Pre-Existing Nix Paths</span>
+<span class="diff-a">+      if: inputs.force-clean == &#x27;true&#x27;</span>
+<span class="diff-a">+      shell: bash</span>
+<span class="diff-a">+      run: sudo rm -rf /nix /etc/nix &quot;$HOME/.nix-profile&quot; &quot;$HOME/.nix-channels&quot; &quot;$HOME/.config/nix&quot;</span>
+<span class="diff-a">+    - name: Ensure /etc/nix exists</span>
+<span class="diff-a">+      shell: bash</span>
+<span class="diff-a">+      run: sudo mkdir -p /etc/nix</span>
+<span class="diff-c">     - name: Setup AWS credentials for Nix</span>
+<span class="diff-c">       if: ${{ inputs.push-to-cache == &#x27;true&#x27; }}</span>
+<span class="diff-c">       shell: bash</span>
+<span class="diff-h">@@ -28,7 +43,6 @@ runs:</span>
+<span class="diff-c">         sudo -H aws configure set aws_secret_access_key $AWS_SECRET_ACCESS_KEY</span>
+<span class="diff-c">         sudo -H aws configure set aws_session_token $AWS_SESSION_TOKEN</span>
+<span class="diff-c">         sudo -H aws configure set region ${{ inputs.aws-region }}</span>
+<span class="diff-d">-        sudo mkdir -p /etc/nix</span>
+<span class="diff-c">         sudo -E python -c &quot;import os; file = open(&#x27;/etc/nix/nix-secret-key&#x27;, &#x27;w&#x27;); file.write(os.environ[&#x27;NIX_SIGN_SECRET_KEY&#x27;]); file.close()&quot;</span>
+<span class="diff-c">         cat &lt;&lt; &#x27;EOF&#x27; | sudo tee /etc/nix/upload-to-cache.sh &gt; /dev/null</span>
+<span class="diff-c">         #!/usr/bin/env bash</span>
+<span class="diff-h">@@ -44,34 +58,50 @@ runs:</span>
+<span class="diff-c">     - name: Install Nix</span>
+<span class="diff-c">       shell: bash</span>
+<span class="diff-c">       run: |</span>
+<span class="diff-d">-        sudo tee /tmp/nix-extra.conf &gt; /dev/null &lt;&lt;&#x27;NIXCONF&#x27;</span>
+<span class="diff-a">+        if [[ &quot;${{ inputs.multi-user }}&quot; == true ]]; then</span>
+<span class="diff-a">+          daemon=--daemon</span>
+<span class="diff-a">+          nixconfdir=/etc/nix</span>
+<span class="diff-a">+          path=/nix/var/nix/profiles/default/bin</span>
+<span class="diff-a">+          tmpconf=/tmp/nix-extra.conf</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+          echo &#x27;access-tokens = github.com=${{ github.token }}&#x27; | sudo tee $nixconfdir/github.nix.conf &gt;/dev/null</span>
+<span class="diff-a">+          sudo chmod 400 $nixconfdir/github.nix.conf</span>
+<span class="diff-a">+        else</span>
+<span class="diff-a">+          daemon=--no-daemon</span>
+<span class="diff-a">+          nixconfdir=$HOME/.config/nix</span>
+<span class="diff-a">+          path=$HOME/.nix-profile/bin</span>
+<span class="diff-a">+          tmpconf=$nixconfdir/nix.conf # --nix-extra-conf-files is ignored for single-user installs</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+          mkdir -p &quot;$(dirname $tmpconf)&quot;</span>
+<span class="diff-a">+          echo &#x27;access-tokens = github.com=${{ github.token }}&#x27; | tee $nixconfdir/github.nix.conf &gt;/dev/null</span>
+<span class="diff-a">+          chmod 400 $nixconfdir/github.nix.conf</span>
+<span class="diff-a">+        fi</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        cat &gt;$tmpconf &lt;&lt;&#x27;NIXCONF&#x27;</span>
+<span class="diff-c">         always-allow-substitutes = true</span>
+<span class="diff-d">-        extra-experimental-features = nix-command flakes</span>
+<span class="diff-d">-        extra-system-features = kvm</span>
+<span class="diff-a">+        extra-experimental-features = flakes nix-command</span>
+<span class="diff-a">+        extra-substituters = https://nix-postgres-artifacts.s3.amazonaws.com</span>
+<span class="diff-a">+        extra-trusted-public-keys = nix-postgres-artifacts:dGZlQOvKcNEjvT7QEAJbcV6b6uk7VF/hWMjhYleiaLI=</span>
+<span class="diff-c">         max-jobs = 4</span>
+<span class="diff-d">-        substituters = https://cache.nixos.org https://nix-postgres-artifacts.s3.amazonaws.com</span>
+<span class="diff-d">-        trusted-public-keys = nix-postgres-artifacts:dGZlQOvKcNEjvT7QEAJbcV6b6uk7VF/hWMjhYleiaLI= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=</span>
+<span class="diff-c">         NIXCONF</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-        if [ &quot;${{ inputs.push-to-cache }}&quot; = &quot;true&quot; ]; then</span>
+<span class="diff-d">-          echo &quot;post-build-hook = /etc/nix/upload-to-cache.sh&quot; | sudo tee -a /tmp/nix-extra.conf &gt; /dev/null</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        if [[ -e /dev/kvm ]]; then</span>
+<span class="diff-a">+          echo &#x27;extra-system-features = kvm&#x27; &gt;&gt;$tmpconf</span>
+<span class="diff-c">         fi</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-        curl -L https://releases.nixos.org/nix/nix-2.34.6/install | sh -s -- --daemon --yes --nix-extra-conf-file /tmp/nix-extra.conf</span>
+<span class="diff-a">+        if [[ &quot;${{ inputs.push-to-cache }}&quot; == true ]]; then</span>
+<span class="diff-a">+          echo &#x27;post-build-hook = /etc/nix/upload-to-cache.sh&#x27; &gt;&gt;$tmpconf</span>
+<span class="diff-a">+        fi</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-        cat /etc/nix/nix.conf</span>
+<span class="diff-a">+        echo &quot;!include $nixconfdir/github.nix.conf&quot; &gt;&gt;$tmpconf</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        curl -L https://releases.nixos.org/nix/nix-2.34.6/install | sh -s -- $daemon --yes --nix-extra-conf-file $tmpconf</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+        sudo cat $nixconfdir/nix.conf</span>
+<span class="diff-c"> </span>
+<span class="diff-c">         # Add nix to PATH for subsequent steps</span>
+<span class="diff-d">-        echo &quot;/nix/var/nix/profiles/default/bin&quot; &gt;&gt; &quot;$GITHUB_PATH&quot;</span>
+<span class="diff-d">-        # Source the daemon profile so nix works in this step too</span>
+<span class="diff-d">-        . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh</span>
+<span class="diff-d">-    - name: Configure Nix with GitHub token</span>
+<span class="diff-d">-      shell: bash</span>
+<span class="diff-d">-      env:</span>
+<span class="diff-d">-        GH_TOKEN: ${{ github.token }}</span>
+<span class="diff-d">-      run: |</span>
+<span class="diff-d">-        echo &quot;access-tokens = github.com=$GH_TOKEN&quot; | sudo tee -a /etc/nix/nix.conf &gt; /dev/null</span>
+<span class="diff-d">-        sudo systemctl restart nix-daemon || true</span>
+<span class="diff-a">+        echo &quot;$path&quot; &gt;&gt; &quot;$GITHUB_PATH&quot;</span>
+<span class="diff-c">     - name: Print Nix version</span>
+<span class="diff-c">       shell: bash</span>
+<span class="diff-c">       run: nix --version</span>
+<span class="diff-h">diff --git a/.github/workflows/qemu-image-build.yml b/.github/workflows/qemu-image-build.yml</span>
+<span class="diff-h">index f3f9e417a8..4210ba65ab 100644</span>
+<span class="diff-h">--- a/.github/workflows/qemu-image-build.yml</span>
+<span class="diff-h">+++ b/.github/workflows/qemu-image-build.yml</span>
+<span class="diff-h">@@ -3,11 +3,11 @@ name: Build QEMU image</span>
+<span class="diff-c"> on:</span>
+<span class="diff-c">   push:</span>
+<span class="diff-c">     paths:</span>
+<span class="diff-d">-      - &#x27;.github/workflows/qemu-image-build.yml&#x27;</span>
+<span class="diff-d">-      - &#x27;qemu-arm64-nix.pkr.hcl&#x27;</span>
+<span class="diff-d">-      - &#x27;common-nix.vars.pkr.hcl&#x27;</span>
+<span class="diff-d">-      - &#x27;ansible/vars.yml&#x27;</span>
+<span class="diff-d">-      - &#x27;scripts/*&#x27;</span>
+<span class="diff-a">+      - .github/workflows/qemu-image-build.yml</span>
+<span class="diff-a">+      - ansible/vars.yml</span>
+<span class="diff-a">+      - nix/packages/build-qemu-image/*</span>
+<span class="diff-a">+      - qemu.pkr.hcl</span>
+<span class="diff-a">+      - scripts/*</span>
+<span class="diff-c">   workflow_dispatch:</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> permissions:</span>
+<span class="diff-h">@@ -64,35 +64,20 @@ jobs:</span>
+<span class="diff-c">           echo &quot;POSTGRES_MAJOR_VERSION=${{ matrix.postgres_version }}&quot; &gt;&gt; $GITHUB_ENV</span>
+<span class="diff-c">           echo &quot;EXECUTION_ID=${{ github.run_id }}-${{ matrix.postgres_version }}&quot; &gt;&gt; $GITHUB_ENV</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-      - name: Generate common-nix.vars.pkr.hcl</span>
+<span class="diff-d">-        run: |</span>
+<span class="diff-d">-          curl -L https://github.com/mikefarah/yq/releases/download/v4.45.1/yq_linux_arm64 -o yq &amp;&amp; chmod +x yq</span>
+<span class="diff-d">-          PG_VERSION=$(./yq &#x27;.postgres_release[&quot;postgres&#x27;${{ matrix.postgres_version }}&#x27;&quot;]&#x27; ansible/vars.yml)</span>
+<span class="diff-d">-          PG_VERSION=$(echo &quot;$PG_VERSION&quot; | tr -d &#x27;&quot;&#x27;)  # Remove any surrounding quotes</span>
+<span class="diff-d">-          echo &#x27;postgres-version = &quot;&#x27;$PG_VERSION&#x27;&quot;&#x27; &gt; common-nix.vars.pkr.hcl</span>
+<span class="diff-d">-          echo &#x27;postgres_major_version = &quot;&#x27;$POSTGRES_MAJOR_VERSION&#x27;&quot;&#x27; &gt;&gt; common-nix.vars.pkr.hcl</span>
+<span class="diff-d">-          # Ensure there&#x27;s a newline at the end of the file</span>
+<span class="diff-d">-          echo &quot;&quot; &gt;&gt; common-nix.vars.pkr.hcl</span>
+<span class="diff-d">-</span>
+<span class="diff-d">-      # TODO (darora): not quite sure why I&#x27;m having to uninstall and re-install these deps, but the build fails w/o this</span>
+<span class="diff-d">-      - name: Install dependencies</span>
+<span class="diff-d">-        run: |</span>
+<span class="diff-d">-          sudo apt-get update</span>
+<span class="diff-d">-          sudo apt-get remove -y qemu-efi-aarch64 cloud-image-utils qemu-system-arm qemu-utils</span>
+<span class="diff-d">-          sudo apt-get install -y qemu-efi-aarch64 cloud-image-utils qemu-system-arm qemu-utils</span>
+<span class="diff-a">+      - name: Install Nix</span>
+<span class="diff-a">+        uses: ./.github/actions/nix-install-ephemeral</span>
+<span class="diff-a">+        with:</span>
+<span class="diff-a">+          force-clean: &quot;true&quot;</span>
+<span class="diff-a">+          multi-user: &quot;false&quot;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">       - name: Build QEMU artifact</span>
+<span class="diff-d">-        run: |</span>
+<span class="diff-d">-          make init</span>
+<span class="diff-d">-          GIT_SHA=${{github.sha}}</span>
+<span class="diff-d">-          export PACKER_LOG=1</span>
+<span class="diff-d">-          packer build -var &quot;git_sha=${GIT_SHA}&quot; -var-file=&quot;common-nix.vars.pkr.hcl&quot; qemu-arm64-nix.pkr.hcl</span>
+<span class="diff-a">+        run: BUILD_QEMU_IMAGE_HW_VIRT_ONLY=1 nix run .#build-qemu-image &quot;${{ matrix.postgres_version }}&quot; arm64</span>
+<span class="diff-c"> </span>
+<span class="diff-c">       - name: Grab release version</span>
+<span class="diff-c">         id: process_release_version</span>
+<span class="diff-c">         run: |</span>
+<span class="diff-d">-          VERSION=$(cat common-nix.vars.pkr.hcl | sed -e &#x27;s/postgres-version = &quot;\(.*\)&quot;/\1/g&#x27;)</span>
+<span class="diff-d">-          echo &quot;version=$VERSION&quot; &gt;&gt; $GITHUB_OUTPUT</span>
+<span class="diff-a">+          PG_VERSION=$(nix run nixpkgs#yq -- -r &#x27;.postgres_release[&quot;postgres&#x27;${{ matrix.postgres_version }}&#x27;&quot;]&#x27; ansible/vars.yml)</span>
+<span class="diff-a">+          echo &quot;version=$PG_VERSION&quot; &gt;&gt; $GITHUB_OUTPUT</span>
+<span class="diff-c"> </span>
+<span class="diff-c">  </span>
+<span class="diff-c">… (truncated)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/supabase/postgres/commit/e3c04b026d006d313ae535112a75fe99310d74be" rel="noopener noreferrer">https://github.com/supabase/postgres/commit/e3c04b026d006d313ae535112a75fe99310d74be</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-24</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 14:12 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

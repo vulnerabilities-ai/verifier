@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-ZQ8AY22X",
   "hash": "dc75439eef02f2f72ba1440db7ca5fbae9599c252caba20b38f6b5c634fae74db645c91470b08c00012cc38b7353a9a7f79f52cf703bb1a668c6df7682c8907f",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "dc75439eef02f2f72ba1440db7ca5fbae9599c252caba20b38f6b5c634fae74db645c91470b08c00012cc38b7353a9a7f79f52cf703bb1a668c6df7682c8907f",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-ZQ8AY22X/card.html",
-    "sha256": "461a8019b36d534cdcb8e46d5bf97d1af1748cbb8ec88d0e116ee5ae2061d889",
-    "fetched_utc": "2026-11-10T21:08:10Z",
+    "stored_at": "cards/ANT-2026-ZQ8AY22X/card.T230507Z.html",
+    "sha256": "5eb599ed83f54211e579c693aa6ec49eb13f9e092403dbc81386276a916ecce1",
+    "fetched_utc": "2026-12-13T23:05:07Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-ZQ8AY22X",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:08:10Z",
   "card_facts": {
-    "printed_hash": "dc75439eef02f2f72ba1440db7ca5fbae9599c252caba20b38f6b5c634fae74db645c91470b08c00012cc38b7353a9a7f79f52cf703bb1a668c6df7682c8907f",
-    "committed_printed": "2026-05-08 16:37 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-05-20 07:40 UTC",
     "timeline": [
       {
@@ -70,7 +87,9 @@
       "advisory": [
         "https://github.com/craftcms/cms/security/advisories/GHSA-cc7p-2j3x-x7xf"
       ],
-      "nvd": [],
+      "nvd": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-32267"
+      ],
       "ghsa": [
         "https://github.com/advisories/GHSA-cc7p-2j3x-x7xf"
       ]
@@ -78,13 +97,21 @@
     "outside_links": [
       "https://github.com/advisories/GHSA-cc7p-2j3x-x7xf",
       "https://github.com/craftcms/cms/commit/6301e217c5f15617d939c432cb770db50af14b33",
-      "https://github.com/craftcms/cms/security/advisories/GHSA-cc7p-2j3x-x7xf"
+      "https://github.com/craftcms/cms/security/advisories/GHSA-cc7p-2j3x-x7xf",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-32267"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
   "notes": [
-    "The card's 'Patch released' date (2026-02-18) is earlier than its 'Discovered or logged' date (2026-03-29)."
+    "The card's 'Patch released' date (2026-02-18) is earlier than its 'Discovered or logged' date (2026-03-29).",
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-ZQ8AY22X/card.T230507Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-ZQ8AY22X/card.html."
   ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:08:10Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-ZQ8AY22X/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

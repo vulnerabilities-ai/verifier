@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-Z3GGGKM5 · ava-labs/libevm</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-Z3GGGKM5 · ava-labs/libevm</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  null-deref
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Anvil Security.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-Z3GGGKM5: Reentrancy guard dereferences nil StateDB under static call</h1>
+<p>In libevm's reentrancy package, Guard() fetches env.StateDB() and immediately calls sdb.GetTransientState() with no nil check. The PrecompileEnvironment contract and implementation explicitly return a nil StateDB interface when the interpreter is read-only, which is the case for any stateful precompile reached via STATICCALL or from within an existing static frame. An attacker who can submit a transaction deploys a contract that STATICCALLs a guarded precompile; the nil-interface method call panics, and because there is no recover() on the block-import path, every validating node processing the canonical block crashes in lockstep. The result is a deterministic, chain-wide halt requiring a patched binary to resume.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ava-labs/libevm<br>
+<strong>Location:</strong> <code>libevm/reentrancy/guard.go:45</code>  </p>
+<h2>Technical Details</h2>
+<p>Guard() assumes env.StateDB() is always non-nil, but core/vm/environment.libevm.go:83-88 returns nil in read-only mode by design. Invoking GetTransientState() on a nil interface value panics, and the block-processing path (core/state_processor.go, core/blockchain.go) has no recover(), so the panic propagates to process termination. reentrancy.Guard is the library's officially recommended wrapper for stateful precompiles that use env.Call(), and its tests cover only the non-static CALL path.</p>
+<p><strong>Crash signature:</strong> <code>Go runtime panic: nil pointer / nil interface method call in reentrancy.Guard → StateDB().GetTransientState()</code></p>
+<h2>Reproduction</h2>
+<ol>
+<li>Deploy a trivial contract containing staticcall(gas(), P, 0, 0, 0, 0) where P is the guarded precompile address</li>
+<li>Submit a single transaction invoking that contract</li>
+<li>During block processing, env.StateDB() returns nil under the static frame and GetTransientState() panics</li>
+<li>Panic propagates past block import (no recover()), terminating the node process on every validator</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Make the guard safe in read-only context: check env.ReadOnly() and return a revert error before touching StateDB(), or read transient state via an accessor guaranteed non-nil under static calls.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-Z3GGGKM5.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-Z3GGGKM5<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Anvil Security.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libevm/reentrancy/guard.go b/libevm/reentrancy/guard.go</span>
+<span class="diff-h">index 8a782bcf95f6..ac5206359fcc 100644</span>
+<span class="diff-h">--- a/libevm/reentrancy/guard.go</span>
+<span class="diff-h">+++ b/libevm/reentrancy/guard.go</span>
+<span class="diff-h">@@ -33,11 +33,16 @@ var slotPreimagePrefix = []byte(&quot;libevm-reentrancy-guard-&quot;)</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> // Guard returns [vm.ErrExecutionReverted] i.f.f. it has already been called</span>
+<span class="diff-c"> // with the same `key`, by the same contract, in the same transaction. It</span>
+<span class="diff-d">-// otherwise returns nil. The `key` MAY be nil.</span>
+<span class="diff-a">+// otherwise returns nil unless in a read-only context, in which case it always</span>
+<span class="diff-a">+// returns [vm.ErrWriteProtection]. The `key` MAY be nil.</span>
+<span class="diff-c"> //</span>
+<span class="diff-c"> // Contract equality is defined as the [libevm.AddressContext] &quot;self&quot; address</span>
+<span class="diff-c"> // being the same under EVM semantics.</span>
+<span class="diff-c"> func Guard(env vm.PrecompileEnvironment, key []byte) error {</span>
+<span class="diff-a">+	if env.ReadOnly() {</span>
+<span class="diff-a">+		return vm.ErrWriteProtection</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> 	self := env.Addresses().EVMSemantic.Self</span>
+<span class="diff-c"> 	slot := crypto.Keccak256Hash(slotPreimagePrefix, key)</span>
+<span class="diff-c"> </span>
+<span class="diff-h">diff --git a/libevm/reentrancy/guard_test.go b/libevm/reentrancy/guard_test.go</span>
+<span class="diff-h">index 83e0de4a44bf..ac8ec8cd8225 100644</span>
+<span class="diff-h">--- a/libevm/reentrancy/guard_test.go</span>
+<span class="diff-h">+++ b/libevm/reentrancy/guard_test.go</span>
+<span class="diff-h">@@ -76,6 +76,11 @@ func TestGuardIntegration(t *testing.T) {</span>
+<span class="diff-c"> 	// This MUST NOT be [assert.ErrorIs] as such errors are never wrapped in geth.</span>
+<span class="diff-c"> 	assert.Equal(t, err, vm.ErrExecutionReverted, &quot;Precompile reverted&quot;)</span>
+<span class="diff-c"> 	assert.Equal(t, returnIfGuarded, got, &quot;Precompile reverted with expected data&quot;)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	t.Run(&quot;static_call&quot;, func(t *testing.T) {</span>
+<span class="diff-a">+		_, _, err := evm.StaticCall(vm.AccountRef{}, sut, []byte{}, 1e6)</span>
+<span class="diff-a">+		require.Equal(t, vm.ErrWriteProtection, err, &quot;StaticCall()&quot;)</span>
+<span class="diff-a">+	})</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> type envStub struct {</span>
+<span class="diff-h">@@ -92,6 +97,10 @@ func (s *envStub) Addresses() *libevm.AddressContext {</span>
+<span class="diff-c"> 	}</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+func (*envStub) ReadOnly() bool {</span>
+<span class="diff-a">+	return false</span>
+<span class="diff-a">+}</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> func (s *envStub) StateDB() vm.StateDB {</span>
+<span class="diff-c"> 	return s.db</span>
+<span class="diff-c"> }</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/ava-labs/libevm/commit/63a0b4c93a12787bfaa60da768b176d3a8a6cd79" rel="noopener noreferrer">https://github.com/ava-labs/libevm/commit/63a0b4c93a12787bfaa60da768b176d3a8a6cd79</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-19</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-30</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 20:01 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

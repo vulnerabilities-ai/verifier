@@ -69,6 +69,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:25:27Z",
+      "url": "https://api.github.com/repos/ArtifexSoftware/ghostpdl/commits/d1f809e46a1a8564d15d8b2501314bf22b412e7d/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:25:28Z",
+      "final_url": "https://api.github.com/repos/ArtifexSoftware/ghostpdl/commits/d1f809e46a1a8564d15d8b2501314bf22b412e7d/pulls",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:25:28 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"137203d58b72f58336953fea19b7ed58b96bee3ecdd9e86cac4f4c870c0e25e4\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4799",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "201",
+        "X-GitHub-Request-Id": "DD5D:376C17:2AE6F7:78EAFD:6B1EE318"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

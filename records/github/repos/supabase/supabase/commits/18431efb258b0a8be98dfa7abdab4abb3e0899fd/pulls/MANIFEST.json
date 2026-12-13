@@ -69,6 +69,28 @@
       "stored_at": "records/github/repos/supabase/supabase/commits/18431efb258b0a8be98dfa7abdab4abb3e0899fd/pulls/response.T091632Z.json",
       "newly_stored": true,
       "sha256": "c476269c6e36bfb499df1ab790f8b478c5598c77556ed2c7aedbc063648e24ff"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:28:48Z",
+      "url": "https://api.github.com/repos/supabase/supabase/commits/18431efb258b0a8be98dfa7abdab4abb3e0899fd/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:28:49Z",
+      "final_url": "https://api.github.com/repos/supabase/supabase/commits/18431efb258b0a8be98dfa7abdab4abb3e0899fd/pulls",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:28:49 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"80b887c07379d4d2e0a36a958a975ba5ed815b7c42836c600ffd85d47af3cc4f\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4594",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "406",
+        "X-GitHub-Request-Id": "3E88:39A212:2537C4C:69E91CE:6B1EE3E1"
+      },
+      "size_bytes": 31999,
+      "stored_at": "records/github/repos/supabase/supabase/commits/18431efb258b0a8be98dfa7abdab4abb3e0899fd/pulls/response.T182849Z.json",
+      "newly_stored": true,
+      "sha256": "62e5aa9292ebb99780177a9ec4125c7926b3fc4a3e61cdb4b594810a8639081c"
     }
   ]
 }

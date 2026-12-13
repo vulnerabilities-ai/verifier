@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-TNDDD6NW · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-TNDDD6NW · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-TNDDD6NW: Stack buffer overflow in mpegts.c pmt_cb via multiple IOD</h1>
+<p>The MPEG-TS PMT parser in libavformat/mpegts.c allocates a fixed 16-entry (1152-byte) Mp4Descr array on the stack and, for each IOD_DESCRIPTOR in the program_info loop, calls mp4_read_iods() with a base pointer offset by the accumulated count but a constant limit of MAX_MP4_DESCR_COUNT (16). mp4_read_iods()/init_MP4DescrParseContext() reset the local descr_count to 0, so the bounds check in parse_MP4ESDescrTag compares 0 against 16 and always passes. A PMT containing two IOD descriptors of 16 ESDescrs each fills slots 0..15 on the first pass and then writes slots 16..31 on the second, overflowing the stack array by 1152 bytes. The bug fires inside avformat_open_input(), so simply running ffprobe on a crafted file is enough to trigger it.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg<br>
+<strong>Version:</strong> commit fec2836483 (Oct 2011) through current master<br>
+<strong>Location:</strong> <code>parse_MP4ESDescrTag() at libavformat/mpegts.c:1570; called from pmt_cb() at mpegts.c:2616</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "stack-buffer-overflow WRITE of size 4 at 0x73054bb01b60" in parse_MP4ESDescrTag (mpegts.c:1570). The root cause is that pmt_cb() passes <code>mp4_descr + mp4_descr_count</code> as the destination but still passes the full <code>MAX_MP4_DESCR_COUNT</code> as the limit, and mp4_read_iods() resets its internal counter to 0 and later overwrites (rather than increments) *descr_count. The per-call bounds check <code>d-&gt;descr_count &gt;= d-&gt;max_descr_count</code> therefore never accounts for entries written by earlier IOD descriptors, allowing <code>d-&gt;active_descr = d-&gt;descr + (d-&gt;descr_count++)</code> to point past the end of the stack array.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>==1999653==ERROR: AddressSanitizer: stack-buffer-overflow
+WRITE of size 4 at 0x73054bb01b60 thread T0
+    #0 parse_MP4ESDescrTag libavformat/mpegts.c:1570:28
+    ...
+    #6 pmt_cb libavformat/mpegts.c:2616
+    #7 write_section_data libavformat/mpegts.c:474
+    ...
+    #11 avformat_open_input libavformat/demux.c:323
+  [1760, 2912) 'mp4_descr' (line 2548) &lt;== access at offset 2912 overflows
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft an MPEG-TS stream with a PMT whose program_info loop contains two IOD_DESCRIPTOR entries.</li>
+<li>Populate each IOD with 16 ESDescr entries (MAX_MP4_DESCR_COUNT).</li>
+<li>Deliver the file to the target (e.g. upload to a transcoding service, or get a user to run ffprobe/ffmpeg on it).</li>
+<li>avformat_open_input() parses the PMT; the first IOD fills mp4_descr[0..15]; the second IOD receives base = mp4_descr+16 with a fresh limit of 16 and writes mp4_descr[16..31], 1152 bytes past the stack array.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>In mp4_read_iods(), accumulate into the caller's count (<code>*descr_count += d.descr_count</code>) instead of assigning, and in pmt_cb() pass the remaining capacity (<code>MAX_MP4_DESCR_COUNT - mp4_descr_count</code>) rather than the full constant, so subsequent IOD descriptors cannot exceed the stack array. The reporter notes multiple IODs appear to be permitted by ISO/IEC 13818-1:2007 §2.6.40, so rejecting a second IOD outright may not be spec-compliant.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-TNDDD6NW.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-TNDDD6NW<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libavformat/mpegts.c b/libavformat/mpegts.c</span>
+<span class="diff-h">index bfbdbf5b19ecd..4b326d309b490 100644</span>
+<span class="diff-h">--- a/libavformat/mpegts.c</span>
+<span class="diff-h">+++ b/libavformat/mpegts.c</span>
+<span class="diff-h">@@ -1703,7 +1703,7 @@ static int mp4_read_iods(AVFormatContext *s, const uint8_t *buf, unsigned size,</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     ret = parse_mp4_descr(&amp;d, avio_tell(&amp;d.pb.pub), size, MP4IODescrTag);</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-    *descr_count = d.descr_count;</span>
+<span class="diff-a">+    *descr_count += d.descr_count;</span>
+<span class="diff-c">     return ret;</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-h">@@ -2614,7 +2614,7 @@ static void pmt_cb(MpegTSFilter *filter, const uint8_t *section, int section_len</span>
+<span class="diff-c">             get8(&amp;p, p_end); // label</span>
+<span class="diff-c">             len -= 2;</span>
+<span class="diff-c">             mp4_read_iods(ts-&gt;stream, p, len, mp4_descr + mp4_descr_count,</span>
+<span class="diff-d">-                          &amp;mp4_descr_count, MAX_MP4_DESCR_COUNT);</span>
+<span class="diff-a">+                          &amp;mp4_descr_count, MAX_MP4_DESCR_COUNT - mp4_descr_count);</span>
+<span class="diff-c">         } else if (tag == REGISTRATION_DESCRIPTOR &amp;&amp; len &gt;= 4) {</span>
+<span class="diff-c">             prog_reg_desc = bytestream_get_le32(&amp;p);</span>
+<span class="diff-c">             len -= 4;</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/FFmpeg/FFmpeg/commit/3e8bec7871bae6722f8f615020374c1b53de7b56" rel="noopener noreferrer">https://github.com/FFmpeg/FFmpeg/commit/3e8bec7871bae6722f8f615020374c1b53de7b56</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-15</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-15</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-15</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-16</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 23:41 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

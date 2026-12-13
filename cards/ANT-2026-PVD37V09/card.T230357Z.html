@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-PVD37V09 · torvalds/linux</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-PVD37V09 · torvalds/linux</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  use-after-free
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+<div class="marker">WITHDRAWN</div>
+<p class="section-intro">This finding was withdrawn after publication. Determined to duplicate a previously known issue after disclosure.</p>
+<p class="kicker">Withdrawn 2026-10-22 08:02 UTC</p>
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-PVD37V09: LPE via io_uring io-wq worker pool</h1>
+<p>In io_uring's io-wq worker pool, cancelling a hashed bucket-0 work item whose list predecessor is non-hashed causes io_wq_remove_pending() to install the non-hashed io_kiocb as wq-&gt;hash_tail[0], since io_get_work_hash() returns 0 for all non-hashed work. The non-hashed request completes and is freed via req_cachep while hash_tail[0] still points at it, and because hash_tail[] lives on the per-task io_wq it survives ring close. The next hashed bucket-0 enqueue writes an 8-byte kernel heap pointer to offset 216 of the freed 256-byte slab slot via wq_list_add_after(). An unprivileged local attacker controls the SQE sequence needed to trigger this deterministically, and by cross-cache reclaiming the freed page with pipe_buffer arrays can land the write on pipe_buffer.flags, set PIPE_BUF_FLAG_CAN_MERGE on a spliced page-cache page, and perform a Dirty Pipe overwrite of a SUID binary to gain root. Demonstrated on Ubuntu 22.04/24.04/26.04, Debian 11/13, Fedora 41, Rocky 9 (io_uring re-enabled), Alpine 3.21, and mainline HEAD.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> torvalds/linux<br>
+<strong>Affected versions when reported:</strong> &gt;= 5.7<br>
+<strong>Location:</strong> <code>io_wq_remove_pending() in io_uring/io-wq.c</code>  </p>
+<h2>Technical Details</h2>
+<p>The inner check <code>if (prev_work &amp;&amp; io_get_work_hash(prev_work) == hash)</code> omits <code>io_wq_is_hashed(prev_work)</code>; because io_get_work_hash() is just <code>flags &gt;&gt; 24</code> and returns 0 for every non-hashed item, a non-hashed predecessor spuriously matches bucket 0 and is stored in wq-&gt;hash_tail[0]. That pointer is never cleared on the non-hashed fast path, goes stale when the io_kiocb is kmem_cache_free()'d, and is later written through in io_wq_insert_work() (<code>pos-&gt;next = node</code>). KASAN reports slab-use-after-free in io_wq_enqueue within seconds when running the reproducer as an unprivileged user.</p>
+<p><strong>Crash signature:</strong> <code>KASAN: slab-use-after-free in io_wq_enqueue (WRITE of size 8 at freed io_kiocb + 216)</code></p>
+<h2>Reproduction</h2>
+<ol>
+<li>Pin task and limit io-wq to one bound worker; find a tmpfs file that hashes to bucket 0.</li>
+<li>Submit a 4-SQE batch: B=FSYNC on a dirtied ext4 file (blocks the worker), N=FSYNC (non-hashed), H=WRITEV on the bucket-0 file (hashed), C=ASYNC_CANCEL(H).</li>
+<li>CANCEL runs inline while the pending list is [N, H]; io_wq_remove_pending(H, prev=N) plants wq-&gt;hash_tail[0] = &amp;N-&gt;work.</li>
+<li>Let N complete, flush the per-ring io_kiocb cache (drain-NOP on 6.16+, or munmap+close the ring and wait for io_ring_exit_work on older kernels), and wait out the RCU grace period so N is freed to SLUB.</li>
+<li>Free N's slab neighbours so the page returns to the buddy allocator, then spray thousands of pipes with F_SETPIPE_SZ to reclaim the page as kmalloc-cg-64 pipe_buffer[1] arrays; offset 256*K+216 lands on pipe_buffer.flags for every K.</li>
+<li>splice() one byte of the SUID binary's entry-point page into every sprayed pipe.</li>
+<li>Submit another hashed bucket-0 WRITEV; io_wq_insert_work() writes &amp;new_io_kiocb-&gt;work.list (low byte 0xD8, bit 4 set) into the victim pipe_buffer.flags, setting PIPE_BUF_FLAG_CAN_MERGE.</li>
+<li>write() shellcode to every pipe; the corrupted one merges into the SUID binary's page-cache page.</li>
+<li>execve() the SUID binary; shellcode runs as root. Retry on miss (~10-25% per attempt).</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Add the missing io_wq_is_hashed(prev_work) check before comparing hashes in io_wq_remove_pending(): <code>if (prev_work &amp;&amp; io_wq_is_hashed(prev_work) &amp;&amp; io_get_work_hash(prev_work) == hash)</code>. Patch 0001-io-wq-check-that-the-predecessor-is-hashed-in-io_wq_.patch attached; author also suggests alternatively always clearing hash_tail on cancel and re-establishing on next enqueue.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-PVD37V09.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-PVD37V09<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/io_uring/io-wq.c b/io_uring/io-wq.c</span>
+<span class="diff-h">index 7a9f94a0ce6f2f..8cc7b47d30894a 100644</span>
+<span class="diff-h">--- a/io_uring/io-wq.c</span>
+<span class="diff-h">+++ b/io_uring/io-wq.c</span>
+<span class="diff-h">@@ -1124,7 +1124,8 @@ static inline void io_wq_remove_pending(struct io_wq *wq,</span>
+<span class="diff-c"> 	if (io_wq_is_hashed(work) &amp;&amp; work == wq-&gt;hash_tail[hash]) {</span>
+<span class="diff-c"> 		if (prev)</span>
+<span class="diff-c"> 			prev_work = container_of(prev, struct io_wq_work, list);</span>
+<span class="diff-d">-		if (prev_work &amp;&amp; io_get_work_hash(prev_work) == hash)</span>
+<span class="diff-a">+		if (prev_work &amp;&amp; io_wq_is_hashed(prev_work) &amp;&amp;</span>
+<span class="diff-a">+		    io_get_work_hash(prev_work) == hash)</span>
+<span class="diff-c"> 			wq-&gt;hash_tail[hash] = prev_work;</span>
+<span class="diff-c"> 		else</span>
+<span class="diff-c"> 			wq-&gt;hash_tail[hash] = NULL;</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/torvalds/linux/commit/d6a2d7b04b5a093021a7a0e2e69e9d5237dfa8cc" rel="noopener noreferrer">https://github.com/torvalds/linux/commit/d6a2d7b04b5a093021a7a0e2e69e9d5237dfa8cc</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-14</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-07-14 02:22 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

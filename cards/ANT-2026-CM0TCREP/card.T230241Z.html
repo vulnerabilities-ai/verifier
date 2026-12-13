@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-CM0TCREP · torvalds/linux</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-CM0TCREP · torvalds/linux</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  use-after-free
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-43074">CVE-2026-43074</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-high">high</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-CM0TCREP: UAF in ep_get_upwards_depth_proc() giving unprivileged LPE</h1>
+<p>During epoll_ctl(A, EPOLL_CTL_ADD, B), the nesting-depth check walks A-&gt;refs under rcu_read_lock() and follows each epi-&gt;ep back-pointer to the watching eventpoll instance. While the epitem list entries are protected by kfree_rcu(), the struct eventpoll they point to is released via plain kfree() in ep_free(). A second thread closing a watcher fd can therefore free that eventpoll while the walker still holds a pointer to it, after which the walker writes loop_check_gen (u64) and loop_check_depth (u8) into freed memory. By spraying the freed kmalloc slot with attacker-controlled data, this becomes a constrained write-what-where primitive; chained with two info leaks, the reporter's PoC overwrites cred-&gt;cap_permitted, gains CAP_SYS_MODULE, and loads a kernel module to obtain root in ~20 seconds on a default preempt=voluntary build.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> torvalds/linux<br>
+<strong>Version:</strong> &gt;= commit f2e467a48287 ("eventpoll: Fix semi-unbounded recursion", 2025-07-11)<br>
+<strong>Location:</strong> <code>ep_get_upwards_depth_proc() in fs/eventpoll.c; ep_free() in fs/eventpoll.c</code>  </p>
+<h2>Technical Details</h2>
+<p>KASAN reports "slab-use-after-free in ep_get_upwards_depth_proc" within seconds under the minimal reproducer. The root cause is a lifetime mismatch: hlist_for_each_entry_rcu() over ep-&gt;refs is only safe because epitem objects are freed via kfree_rcu(), but the epi-&gt;ep pointer targets a struct eventpoll whose destructor ep_free() calls plain kfree(ep) with no grace-period wait. The RCU read lock therefore does not protect the dereference of epi-&gt;ep, and the subsequent stores to ep-&gt;gen and ep-&gt;loop_check_depth hit freed (and potentially reallocated) memory.</p>
+<p><strong>Crash signature:</strong> <code>KASAN: slab-use-after-free in ep_get_upwards_depth_proc</code></p>
+<h2>Reproduction</h2>
+<ol>
+<li>Leak KASLR base and a pointer into current task's struct cred via an io_uring fdinfo OOB read.</li>
+<li>Leak the kernel address of a kmalloc-192 slot adjacent to a controlled user_key_payload via a keyctl PKEY_ENCRYPT OOB read; stage a fake epitem there.</li>
+<li>Build a large ep-&gt;refs list (~4000 watchers) so the depth-check walk is long; run ~25,000 priming epoll_ctl calls to advance loop_check_gen near a useful value.</li>
+<li>On CPU 0, repeatedly call epoll_ctl(ADD) to trigger ep_get_upwards_depth_proc(); on CPU 1, close watcher fds to free their struct eventpoll mid-walk; a third thread fires membarrier(PRIVATE_EXPEDITED) IPIs to stall CPU 0 under preempt=voluntary.</li>
+<li>Immediately spray the freed eventpoll slot with a user_key_payload whose bytes place a pointer to the stage-2 fake at the epi-&gt;ep offset; the walker follows it and writes loop_check_gen into what is actually cred-&gt;cap_permitted.</li>
+<li>The next field (cap_effective) is zero and is misread as an empty ep-&gt;refs list head, so the walker returns cleanly without crashing.</li>
+<li>Repeat until a written counter value has bit 16 (CAP_SYS_MODULE) set; call capset() to copy permitted into effective, then finit_module() an embedded module that commits root creds.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Switch ep_free() from kfree(ep) to kfree_rcu(ep, ...) so the struct eventpoll outlives any RCU-protected walker holding a reference via epi-&gt;ep. Reporter notes this is the minimal fix and may not be the preferred one.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-CM0TCREP.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-CM0TCREP<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/fs/eventpoll.c b/fs/eventpoll.c</span>
+<span class="diff-h">index 5714e900567c49..4b43bf41296d4b 100644</span>
+<span class="diff-h">--- a/fs/eventpoll.c</span>
+<span class="diff-h">+++ b/fs/eventpoll.c</span>
+<span class="diff-h">@@ -226,6 +226,9 @@ struct eventpoll {</span>
+<span class="diff-c"> 	 */</span>
+<span class="diff-c"> 	refcount_t refcount;</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+	/* used to defer freeing past ep_get_upwards_depth_proc() RCU walk */</span>
+<span class="diff-a">+	struct rcu_head rcu;</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> #ifdef CONFIG_NET_RX_BUSY_POLL</span>
+<span class="diff-c"> 	/* used to track busy poll napi_id */</span>
+<span class="diff-c"> 	unsigned int napi_id;</span>
+<span class="diff-h">@@ -819,7 +822,8 @@ static void ep_free(struct eventpoll *ep)</span>
+<span class="diff-c"> 	mutex_destroy(&amp;ep-&gt;mtx);</span>
+<span class="diff-c"> 	free_uid(ep-&gt;user);</span>
+<span class="diff-c"> 	wakeup_source_unregister(ep-&gt;ws);</span>
+<span class="diff-d">-	kfree(ep);</span>
+<span class="diff-a">+	/* ep_get_upwards_depth_proc() may still hold epi-&gt;ep under RCU */</span>
+<span class="diff-a">+	kfree_rcu(ep, rcu);</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> /*</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/torvalds/linux/commit/07712db80857d5d09ae08f3df85a708ecfc3b61f" rel="noopener noreferrer">https://github.com/torvalds/linux/commit/07712db80857d5d09ae08f3df85a708ecfc3b61f</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-30</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-30</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-12</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-14</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 00:36 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

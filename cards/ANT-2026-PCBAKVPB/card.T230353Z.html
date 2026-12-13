@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-PCBAKVPB · dnsmasq</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-PCBAKVPB · dnsmasq</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-4892">CVE-2026-4892</a>
+  <a class="id-badge" href="https://github.com/advisories/GHSA-m62j-63mf-xr95">GHSA-m62j-63mf-xr95</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-high">high</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">an unreleased Anthropic model</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Trail of Bits.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-PCBAKVPB: Heap overflow in privileged helper via oversized DHCPv6 client identifier</h1>
+<p>In dnsmasq's privileged script helper (helper.c:265-270), each byte of the DHCP client-ID is hex-encoded with sprintf into daemon-&gt;packet, a ~2267-byte buffer allocated at startup and inherited via fork(). DHCPv6 option lengths are 16-bit and state-&gt;clid_len is taken from the wire at rfc3315.c:338 with no upper bound, then flows unchanged through lease_set_hwaddr() and queue_script() to the helper. A local-network attacker sends a single DHCPv6 SOLICIT with RAPID_COMMIT and a ~1200-byte OPTION6_CLIENT_ID (fits in one unfragmented IPv6 frame); when the lease script event fires, the helper writes ~3599 bytes into the 2267-byte buffer. The attacker controls the overflow length and the hex-digit content, corrupting the heap of a process that runs as root by default.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> dnsmasq<br>
+<strong>Version:</strong> commit b95d5a25777cc8910d2c2a921c68c778a3b30498 (still present at HEAD)<br>
+<strong>Location:</strong> <code>src/helper.c:265</code>  </p>
+<h2>Technical Details</h2>
+<p>Sink confirmed via ASAN: a harness allocating daemon-&gt;packet exactly as dnsmasq.c:128-129 does (PACKETSZ+MAXDNAME+RRFIXEDSZ = 1547 bytes at default edns_pktsz) and running the exact helper.c:265-270 hex-encode loop with clid_len=800 produced 'AddressSanitizer: heap-buffer-overflow … WRITE of size 3 … 0 bytes after 1547-byte region allocated by safe_malloc'. Source path verified statically: rfc3315.c:338 assigns state-&gt;clid_len = opt6_len(opt) with no upper bound; lease_set_hwaddr() (lease.c:992) stores it unchecked; queue_script() (helper.c:794/809) forwards it to the helper pipe unchanged. The helper inherits daemon-&gt;packet via fork(). Overflow threshold is clid_len ≥ ceil((bufsz+1)/3) ≈ 516 at defaults — well within the 16-bit DHCPv6 option length. Did not stand up a full DHCPv6 transaction in the time box, hence medium confidence on end-to-end reachability (requires --dhcp-script configured).</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>daemon-&gt;packet size = 1547 (PACKETSZ=512 MAXDNAME=1025 RRFIXEDSZ=10)
+=================================================================
+==17==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x51b000000d8b at pc 0xffff86e829d4 bp 0xffffc5315490 sp 0xffffc5315530
+WRITE of size 3 at 0x51b000000d8b thread T0
+    #0 0xffff86e829d0 in vsprintf ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1671
+    #1 0xffff86e83cf0 in sprintf ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1714
+    #2 0xaaaab6b5ca6c in main /build/harness_400509.c:35
+    #3 0xffff863c2258  (/lib/aarch64-linux-gnu/libc.so.6+0x22258) (BuildId: 45918bc10b33fd96afc550c98de062dccdf44328)
+    #4 0xffff863c2338 in __libc_start_main (/lib/aarch64-linux-gnu/libc.so.6+0x22338) (BuildId: 45918bc10b33fd96afc550c98de062dccdf44328)
+    #5 0xaaaab6b5c5ec in _start (/build/h509+0x24c5ec) (BuildId: 59c1c64e9de91afd8fd09c5c0f7cb8edeff03a60)
+
+allocated by thread T0 here:
+    #0 0xffff86ea9e4c in calloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:77
+    #1 0xaaaab6cbe2bc in safe_malloc /build/dnsmasq/src/util.c:321
+    #2 0xaaaab6b5c7bc in main /build/harness_400509.c:21
+    #3 0xffff863c2258  (/lib/aarch64-linux-gnu/libc.so.6+0x22258) (BuildId: 45918bc10b33fd96afc550c98de062dccdf44328)
+    #4 0xffff863c2338 in __libc_start_main (/lib/aarch64-linux-gnu/libc.so.6+0x22338) (BuildId: 45918bc10b33fd96afc550c98de062dccdf44328)
+    #5 0xaaaab6b5c5ec in _start (/build/h509+0x24c5ec) (BuildId: 59c1c64e9de91afd8fd09c5c0f7cb8edeff03a60)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1671 in vsprintf
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a DHCPv6 SOLICIT containing OPTION6_RAPID_COMMIT, a minimal IA_TA (4-byte header + 4-byte IAID), and OPTION6_CLIENT_ID with a ≥756-byte (e.g. 1200-byte) payload</li>
+<li>Send it to the dnsmasq DHCPv6 port; packet fits in a single 1280-byte-MTU IPv6 frame</li>
+<li>RAPID_COMMIT path (rfc3315.c:654-660) sets lease_allocate=1; server allocates an address and stores clid/clid_len verbatim in the lease</li>
+<li>do_script_run() fires and queue_script() pipes clid_len to the helper child</li>
+<li>Helper reads data.clid_len and runs the sprintf hex-encode loop at helper.c:265-270, writing ~3×clid_len bytes into the fixed daemon-&gt;packet buffer and overflowing it by ~1332 bytes</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-PCBAKVPB.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-PCBAKVPB<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Trail of Bits.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-09</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-07</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-09</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

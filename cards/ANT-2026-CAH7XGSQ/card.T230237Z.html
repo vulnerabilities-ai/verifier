@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-CAH7XGSQ · lua/lua</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-CAH7XGSQ · lua/lua</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  unbounded-recursion
+  <span class="sev-badge sev-low">low</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-low">low</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-low">low</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Anvil Security.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-CAH7XGSQ: stack-overflow (C stack exhaustion via unbounded recursion) — LOW VALUE tier.</h1>
+<p>The match() function in lstrlib.c recurses during pattern matching and is protected by a matchdepth counter initialized to MAXCCALLS=200. When a pattern error is caught by pcall, the counter is not properly restored, so subsequent pattern operations recurse without bound. ASAN confirms ~250 recursive frames before the guard page triggers SIGSEGV, and UBSAN separately confirms the counter wraps past INT_MIN. An attacker who can run Lua code or supply pattern strings achieves deterministic denial of service; the guard page prevents escalation to memory corruption.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> lua/lua<br>
+<strong>Location:</strong> <code>lstrlib.c:573</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "ERROR: AddressSanitizer: stack-overflow on address 0x7ffc43d9aff8" — the trace shows ~250 self-recursive frames of match(), far past the MAXCCALLS=200 limit that should have thrown an error. The root cause is that the matchdepth field in MatchState is not reset when a prior pattern error unwinds through pcall, so the decrement-and-check at function entry operates on stale state and never fires. The secondary UBSAN hit ("signed integer overflow: -2147483648 - 1") corroborates that the counter has been decrementing unchecked across many invocations.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>=== Production binary (/usr/local/bin/lua) ===
+Segmentation fault
+EXIT=139
+
+=== ASAN build (/workspace/repo/lua) ===
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==347==ERROR: AddressSanitizer: stack-overflow on address 0x7ffc43d9aff8 (pc 0x55d511094374 bp 0x7ffc43d9b030 sp 0x7ffc43d9afe0 T0)
+    #0 0x55d511094374 in match /workspace/repo/lstrlib.c:573
+    #1 0x55d5110951bb in match /workspace/repo/lstrlib.c:645
+    #2 0x55d5110951bb in match /workspace/repo/lstrlib.c:645
+    ... [~250 frames of match /workspace/repo/lstrlib.c:645] ...
+SUMMARY: AddressSanitizer: stack-overflow /workspace/repo/lstrlib.c:573 in match
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Invoke a pattern-matching call that raises an error inside match(), caught by pcall, leaving matchdepth unrestored</li>
+<li>Repeat to drive the residual matchdepth value negative (optionally to INT_MIN for the UBSAN variant)</li>
+<li>Invoke a pattern with a recursive construct; the depth check never triggers because the counter is already below zero</li>
+<li>match() self-recurses ~250+ frames until the C stack hits the guard page and the process receives SIGSEGV</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-CAH7XGSQ.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-CAH7XGSQ<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Anvil Security.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-low">low</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/lstrlib.c b/lstrlib.c</span>
+<span class="diff-h">index 874cec8086..dd3c0fd08c 100644</span>
+<span class="diff-h">--- a/lstrlib.c</span>
+<span class="diff-h">+++ b/lstrlib.c</span>
+<span class="diff-h">@@ -757,19 +757,25 @@ static int nospecials (const char *p, size_t l) {</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> </span>
+<span class="diff-a">+/*</span>
+<span class="diff-a">+** Prepare state for matches. These fields are not affected by each match.</span>
+<span class="diff-a">+*/</span>
+<span class="diff-c"> static void prepstate (MatchState *ms, lua_State *L,</span>
+<span class="diff-c">                        const char *s, size_t ls, const char *p, size_t lp) {</span>
+<span class="diff-c">   ms-&gt;L = L;</span>
+<span class="diff-d">-  ms-&gt;matchdepth = MAXCCALLS;</span>
+<span class="diff-c">   ms-&gt;src_init = s;</span>
+<span class="diff-c">   ms-&gt;src_end = s + ls;</span>
+<span class="diff-c">   ms-&gt;p_end = p + lp;</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> </span>
+<span class="diff-a">+/*</span>
+<span class="diff-a">+** (Re)prepare state for a match, setting fields that change during</span>
+<span class="diff-a">+** each match.</span>
+<span class="diff-a">+*/</span>
+<span class="diff-c"> static void reprepstate (MatchState *ms) {</span>
+<span class="diff-a">+  ms-&gt;matchdepth = MAXCCALLS;</span>
+<span class="diff-c">   ms-&gt;level = 0;</span>
+<span class="diff-d">-  lua_assert(ms-&gt;matchdepth == MAXCCALLS);</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> </span>
+<span class="diff-h">diff --git a/testes/pm.lua b/testes/pm.lua</span>
+<span class="diff-h">index 720d2a3562..feab33dbbe 100644</span>
+<span class="diff-h">--- a/testes/pm.lua</span>
+<span class="diff-h">+++ b/testes/pm.lua</span>
+<span class="diff-h">@@ -347,6 +347,16 @@ do   -- init parameter in gmatch</span>
+<span class="diff-c"> end</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> </span>
+<span class="diff-a">+do  -- bug since 5.3</span>
+<span class="diff-a">+  local N = 20000</span>
+<span class="diff-a">+  local iter = string.gmatch(string.rep(&quot;a&quot;, N), string.rep(&quot;a?&quot;, N))</span>
+<span class="diff-a">+  pcall(iter)   -- error for pattern too complex</span>
+<span class="diff-a">+  -- calling function again found recursion count (&#x27;matchdepth&#x27;) equal</span>
+<span class="diff-a">+  -- to -1, so it did not detect next C-stack overflow</span>
+<span class="diff-a">+  pcall(iter)</span>
+<span class="diff-a">+end</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> -- tests for `%f&#x27; (`frontiers&#x27;)</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> assert(string.gsub(&quot;aaa aa a aaa a&quot;, &quot;%f[%w]a&quot;, &quot;x&quot;) == &quot;xaa xa x xaa x&quot;)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/lua/lua/commit/efddc2309c5ff8a1842bea8a9c0d7d4a5d6e1e60" rel="noopener noreferrer">https://github.com/lua/lua/commit/efddc2309c5ff8a1842bea8a9c0d7d4a5d6e1e60</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-20</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-01</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-09</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

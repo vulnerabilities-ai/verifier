@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-7DG11TPA",
   "hash": "795b824d3a8ae740b46f0ead862b0ea39eba87b6fe127e9eb774ef4e34a17aec032cfd1a1cfeb29958f591e5118f4525adc14699a2e0c6f103f24dc793aa9a99",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "795b824d3a8ae740b46f0ead862b0ea39eba87b6fe127e9eb774ef4e34a17aec032cfd1a1cfeb29958f591e5118f4525adc14699a2e0c6f103f24dc793aa9a99",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-7DG11TPA/card.html",
-    "sha256": "a61bc3b16dabd4491dd5f533ef7af07407c7aee37753c31f0929440a0a5d5e3a",
-    "fetched_utc": "2026-11-10T21:05:08Z",
+    "stored_at": "cards/ANT-2026-7DG11TPA/card.T230205Z.html",
+    "sha256": "be337ed21e811593a454940f01fba6a0bc64c80f8737558752302ca388dd2ff9",
+    "fetched_utc": "2026-12-13T23:02:05Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-7DG11TPA",
     "source": "fetched"
   },
@@ -30,8 +47,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:08Z",
   "card_facts": {
-    "printed_hash": "795b824d3a8ae740b46f0ead862b0ea39eba87b6fe127e9eb774ef4e34a17aec032cfd1a1cfeb29958f591e5118f4525adc14699a2e0c6f103f24dc793aa9a99",
-    "committed_printed": "2026-03-26 23:21 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-06-02 18:00 UTC",
     "timeline": [
       {
@@ -78,9 +95,17 @@
     "outside_links": [
       "https://nvd.nist.gov/vuln/detail/CVE-2026-5194"
     ],
-    "missing_parts": [],
-    "withheld_statement": "The preimage for this commitment is withheld because it references findings that are not yet disclosed. The commitment hash remains in the ledger and the full preimage will be published when the referenced findings are revealed."
+    "missing_parts": [
+      "provenance hash"
+    ],
+    "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-7DG11TPA/card.T230205Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-7DG11TPA/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:08Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-7DG11TPA/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

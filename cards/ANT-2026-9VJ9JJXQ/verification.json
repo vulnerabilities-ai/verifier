@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-9VJ9JJXQ",
   "hash": "13bbdaec20acded7c4956102a40ff8d229d80f0392e67a98291fdb9596eb048217b4402ddd65a0d4ac1ca6f95eea4854a0fba28e33811baddae7e5857dcbdb1f",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "13bbdaec20acded7c4956102a40ff8d229d80f0392e67a98291fdb9596eb048217b4402ddd65a0d4ac1ca6f95eea4854a0fba28e33811baddae7e5857dcbdb1f",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-9VJ9JJXQ/card.html",
-    "sha256": "1a06ba579b445e4cc0f76e8efdb91f2ef086e50386b0935094b96800b67f9715",
-    "fetched_utc": "2026-11-10T21:05:23Z",
+    "stored_at": "cards/ANT-2026-9VJ9JJXQ/card.T230220Z.html",
+    "sha256": "e3ebfe52e5d60aa6a453b01c15bc5570cc6c12c3e302cb75c40e2f8ef6269b57",
+    "fetched_utc": "2026-12-13T23:02:20Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-9VJ9JJXQ",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:23Z",
   "card_facts": {
-    "printed_hash": "13bbdaec20acded7c4956102a40ff8d229d80f0392e67a98291fdb9596eb048217b4402ddd65a0d4ac1ca6f95eea4854a0fba28e33811baddae7e5857dcbdb1f",
-    "committed_printed": "2026-05-08 16:37 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-05-20 07:40 UTC",
     "timeline": [
       {
@@ -77,11 +94,18 @@
       "https://github.com/advisories/GHSA-j273-m5qq-6825",
       "https://github.com/junrar/junrar/security/advisories/GHSA-j273-m5qq-6825"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
   "notes": [
-    "The card's 'Patch released' date (2026-02-26) is earlier than its 'Discovered or logged' date (2026-03-29)."
+    "The card's 'Patch released' date (2026-02-26) is earlier than its 'Discovered or logged' date (2026-03-29).",
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-9VJ9JJXQ/card.T230220Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-9VJ9JJXQ/card.html."
   ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:23Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-9VJ9JJXQ/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

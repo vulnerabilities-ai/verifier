@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-KC1Y51NF",
   "hash": "551ef9de796cb83e2d8a460f860441abb3fd6c1559e97ca04e279fbc62694ab4688a3dc7a995d86d6eebd4b93a1b94d22afac15a2d797c4094befcd2cd1c8f5b",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "551ef9de796cb83e2d8a460f860441abb3fd6c1559e97ca04e279fbc62694ab4688a3dc7a995d86d6eebd4b93a1b94d22afac15a2d797c4094befcd2cd1c8f5b",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-KC1Y51NF/card.html",
-    "sha256": "35e4923a6094c9019c4ea00f0ae8b3dd4dbef7b2f81479a5c36b7a9b94bd3c5f",
-    "fetched_utc": "2026-11-10T21:06:35Z",
+    "stored_at": "cards/ANT-2026-KC1Y51NF/card.T230332Z.html",
+    "sha256": "539d828f538ae7bd62233f9b6392f9d4271a17de97b89833ed27d7171250b3ad",
+    "fetched_utc": "2026-12-13T23:03:32Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-KC1Y51NF",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:06:35Z",
   "card_facts": {
-    "printed_hash": "551ef9de796cb83e2d8a460f860441abb3fd6c1559e97ca04e279fbc62694ab4688a3dc7a995d86d6eebd4b93a1b94d22afac15a2d797c4094befcd2cd1c8f5b",
-    "committed_printed": "2026-05-19 21:41 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 17:47 UTC",
     "timeline": [
       {
@@ -80,9 +97,17 @@
       "https://github.com/openmeterio/openmeter/commit/6ce29e743165890c10346f4c71d5bf79f1ecaf6f",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-8462"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-KC1Y51NF/card.T230332Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-KC1Y51NF/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:06:35Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-KC1Y51NF/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

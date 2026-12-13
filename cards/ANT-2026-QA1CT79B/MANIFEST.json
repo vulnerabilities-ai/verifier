@@ -34,6 +34,37 @@
       "stored_at": "cards/ANT-2026-QA1CT79B/card.html",
       "newly_stored": true,
       "attempts_before": []
+    },
+    {
+      "name": "card.html",
+      "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-QA1CT79B.html",
+      "final_url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-QA1CT79B",
+      "status": 200,
+      "fetched_utc": "2026-12-13T23:04:02Z",
+      "etag": null,
+      "last_modified": null,
+      "content_type": "text/html; charset=utf-8",
+      "size_bytes": 9816,
+      "sha256": "4a85fad87aae07ffea3b11920b2516f9e5f6dc380d8ba7b2e172dc17e665af19",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 23:04:02 GMT",
+        "Content-Type": "text/html; charset=utf-8",
+        "Transfer-Encoding": "chunked",
+        "Connection": "close",
+        "x-content-type-options": "nosniff",
+        "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=gucW1D7HZV0wB5hSpXOi0XglLT5E745cLmyHapzWJmUcsC2vxGlHg41A1SW5kGFzdV1rv%2FNb3C1J0tuZT0aemX2z%2BT9DQ1o5EDL%2FwFeIN0OHpEHkX31%2BBn%2FM1BAvyzdY3VPhHA%3D%3D\"}]}",
+        "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "public, max-age=0, must-revalidate",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "Server": "cloudflare",
+        "cf-cache-status": "DYNAMIC",
+        "CF-RAY": "a6989b09ad88d4c1-IAD",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "stored_at": "cards/ANT-2026-QA1CT79B/card.T230402Z.html",
+      "newly_stored": true,
+      "attempts_before": []
     }
   ],
   "unavailable": [],

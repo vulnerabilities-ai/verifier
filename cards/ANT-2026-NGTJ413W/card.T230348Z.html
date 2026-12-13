@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-NGTJ413W · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-NGTJ413W · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-NGTJ413W: This is a genuine heap-buffer-overflow vulnerability in ffmpeg's ON2AVC audio decoder.</h1>
+<p>A heap buffer overflow with a WRITE operation was identified in ffmpeg's ON2AVC (On2 Audio for Video Codec) decoder. The overflow is triggered by a fuzzer-generated malformed ON2AVC audio stream supplied to the decoder entrypoint. An attacker able to deliver crafted ON2AVC audio to an application using ffmpeg for decoding could trigger this out-of-bounds heap write.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg  </p>
+<h2>Technical Details</h2>
+<p>Heap buffer overflow with out-of-bounds write in ffmpeg's ON2AVC audio decoder when processing malformed input.</p>
+<p><strong>Crash signature:</strong> <code>heap-buffer-overflow WRITE (ON2AVC decoder)</code></p>
+<h2>Reproduction</h2>
+<p>Reproduce against the target as described under Technical Details.</p>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-NGTJ413W.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-NGTJ413W<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libavcodec/on2avc.c b/libavcodec/on2avc.c</span>
+<span class="diff-h">index 0a912cc30b1fd..41ada55e1a4b0 100644</span>
+<span class="diff-h">--- a/libavcodec/on2avc.c</span>
+<span class="diff-h">+++ b/libavcodec/on2avc.c</span>
+<span class="diff-h">@@ -866,6 +866,12 @@ static int on2avc_decode_frame(AVCodecContext * avctx, AVFrame *frame,</span>
+<span class="diff-c">             av_log(avctx, AV_LOG_ERROR, &quot;No subframes present\n&quot;);</span>
+<span class="diff-c">             return AVERROR_INVALIDDATA;</span>
+<span class="diff-c">         }</span>
+<span class="diff-a">+        if (num_frames &gt; INT_MAX / ON2AVC_SUBFRAME_SIZE) {</span>
+<span class="diff-a">+            av_log(avctx, AV_LOG_ERROR,</span>
+<span class="diff-a">+                   &quot;Too many subframes (%d); per-frame sample count overflows\n&quot;,</span>
+<span class="diff-a">+                   num_frames);</span>
+<span class="diff-a">+            return AVERROR_INVALIDDATA;</span>
+<span class="diff-a">+        }</span>
+<span class="diff-c"> </span>
+<span class="diff-c">         /* get output buffer */</span>
+<span class="diff-c">         frame-&gt;nb_samples = ON2AVC_SUBFRAME_SIZE * num_frames;</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/FFmpeg/FFmpeg/commit/331b3e9dea484f4974bbff2596e6e31c3d5e4685" rel="noopener noreferrer">https://github.com/FFmpeg/FFmpeg/commit/331b3e9dea484f4974bbff2596e6e31c3d5e4685</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-27</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-10</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 23:43 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

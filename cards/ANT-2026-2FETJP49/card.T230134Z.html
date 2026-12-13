@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-2FETJP49 · randombit/botan</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-2FETJP49 · randombit/botan</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  cert-validation
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-34580">CVE-2026-34580</a>
+  <a class="id-badge" href="https://github.com/randombit/botan/security/advisories/GHSA-v782-6fq4-q827">GHSA-v782-6fq4-q827</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-2FETJP49: [security] certificate_known(): Complete x509 bypass</h1>
+<p>Certificate_Store::certificate_known() calls find_cert(DN, SKI) and returns true if any result exists, discarding the returned object instead of comparing it to the input certificate. DN and SKI are non-cryptographic, attacker-chosen fields (and find_cert falls back to DN-only when SKI is absent). The path builder (x509path.cpp:691) calls this on the attacker-supplied end-entity cert and, on a match, emits a length-1 chain containing only the attacker's cert. All downstream checks (signature, CA constraint, hostname, revocation, name constraints) then validate the attacker's cert against itself, so the real root's public key is never consulted. A MITM attacker can therefore forge a certificate for any hostname that any default Botan TLS client will accept.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> randombit/botan<br>
+<strong>Version:</strong> HEAD (commit 70da513, 2026-03-26)<br>
+<strong>Location:</strong> <code>src/lib/x509/certstor.h:80-82 (Certificate_Store::certificate_known); src/lib/x509/x509path.cpp:691-693 (build_all_certificate_paths)</code>  </p>
+<h2>Technical Details</h2>
+<p>certificate_known() answers "does the store contain some cert with this DN+SKI?" instead of "does the store contain <em>this</em> cert?" — it checks only find_cert(...).has_value() and never compares the found certificate's key/bytes to the input. Because DN and SKI are freely chosen by the certificate creator (RFC 5280 §4.2.1.2: SKI is a path-construction hint, not required to be verified), an attacker can copy a known root's DN+SKI onto a self-signed cert and be treated as that trust anchor.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Pick any root CA in the victim's trust store.</li>
+<li>Copy its Subject DN and SubjectKeyIdentifier into a new certificate (or omit SKI to collide on DN alone).</li>
+<li>Set SAN=DNS: and self-sign with a fresh keypair.</li>
+<li>Present this certificate as the server cert from a MITM position.</li>
+<li>Botan's path builder marks it as a known trust anchor, builds a length-1 chain, and all checks (self-signature, CA, hostname, revocation, name constraints) pass against the attacker's own cert.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>In certificate_known(), compare the retrieved certificate to the input using X509_Certificate::operator== (which compares signature, sig algorithm, and TBS bytes): <code>auto found = find_cert(cert.subject_dn(), cert.subject_key_id()); return found.has_value() &amp;&amp; (*found == cert);</code>. Alternatively, have build_all_certificate_paths insert the store's certificate object into the chain instead of the attacker-supplied one. The method is non-virtual, so fixing the base class covers all backends (In_Memory, Flatfile, System, Windows, MacOS, In_SQL).</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-2FETJP49.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-2FETJP49<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-28</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-07</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-14</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-02</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-06-02 18:00 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

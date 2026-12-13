@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-S8PHCV74 · cloudfoundry/uaa</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-S8PHCV74 · cloudfoundry/uaa</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  broken-authorization
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-medium">medium</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-S8PHCV74: DenyAccessToUaaAdvice case-sensitive check bypassed on MySQL: zones.write overwrites system zone</h1>
+<p>DenyAccessToUaaAdvice.checkIdentityZoneId() and GeneralIdentityZoneValidator block modification of the system zone by comparing the incoming ID to the literal string "uaa" with case-sensitive String.equals(). On MySQL with the default utf8mb4_0900_ai_ci collation, a WHERE id='UAA' query still resolves to the system-zone row. A caller holding only zones.write — a tenant-management authority explicitly fenced off from the system zone — can PUT /identity-zones/UAA with an uppercase id in both the path and body, pass the advice check, and overwrite the system zone's tokenPolicy with attacker-controlled JWT signing keys. The attacker can then forge RS256 tokens with uaa.admin scope and take over the platform.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> cloudfoundry/uaa<br>
+<strong>Location:</strong> <code>server/src/main/java/org/cloudfoundry/identity/uaa/zone/DenyAccessToUaaAdvice.java:15</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>The guard uses IdentityZone.getUaaZoneId().equals(identityZoneId), a case-sensitive comparison, so "UAA" is not blocked. The persistence layer on MySQL is case-insensitive by default, so the update lands on the real 'uaa' row. The AOP wiring at IdentityZoneAopConfig.java:43-46 checks both the path param and body id, so supplying uppercase in both defeats every check.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Obtain a token for a client with authorities zones.read, zones.write, uaa.resource, scim.zones (no uaa.admin).</li>
+<li>Send PUT /identity-zones/UAA with body id "UAA" and a config.tokenPolicy containing an attacker-controlled activeKeyId and RSA signing key; receive HTTP 200.</li>
+<li>Confirm via GET /token_keys that the attacker key is now the active system signer (takes effect immediately, no restart).</li>
+<li>Forge an RS256 JWT with kid=attacker-key and scope [uaa.admin], signed with the attacker's private key.</li>
+<li>Call privileged endpoints (e.g. GET /Users) with the forged token; receive HTTP 200.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-S8PHCV74.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-S8PHCV74<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Independent triage by an external party.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-medium">medium</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/server/src/main/java/org/cloudfoundry/identity/uaa/zone/DenyAccessToUaaAdvice.java b/server/src/main/java/org/cloudfoundry/identity/uaa/zone/DenyAccessToUaaAdvice.java</span>
+<span class="diff-h">index a24f11ef1df..68b038b48a8 100644</span>
+<span class="diff-h">--- a/server/src/main/java/org/cloudfoundry/identity/uaa/zone/DenyAccessToUaaAdvice.java</span>
+<span class="diff-h">+++ b/server/src/main/java/org/cloudfoundry/identity/uaa/zone/DenyAccessToUaaAdvice.java</span>
+<span class="diff-h">@@ -7,13 +7,13 @@</span>
+<span class="diff-c"> public class DenyAccessToUaaAdvice {</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     public void checkIdentityZone(IdentityZone identityZone) {</span>
+<span class="diff-d">-        if (identityZone != null &amp;&amp; identityZone.isUaa()) {</span>
+<span class="diff-a">+        if (identityZone != null &amp;&amp; IdentityZone.getUaaZoneId().equalsIgnoreCase(identityZone.getId())) {</span>
+<span class="diff-c">             throw new AccessDeniedException(&quot;Access to UAA is not allowed.&quot;);</span>
+<span class="diff-c">         }</span>
+<span class="diff-c">     }</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     public void checkIdentityZoneId(String identityZoneId) {</span>
+<span class="diff-d">-        if (IdentityZone.getUaaZoneId().equals(identityZoneId)) {</span>
+<span class="diff-a">+        if (IdentityZone.getUaaZoneId().equalsIgnoreCase(identityZoneId)) {</span>
+<span class="diff-c">             throw new AccessDeniedException(&quot;Access to UAA is not allowed.&quot;);</span>
+<span class="diff-c">         }</span>
+<span class="diff-c">     }</span>
+<span class="diff-h">diff --git a/server/src/main/java/org/cloudfoundry/identity/uaa/zone/GeneralIdentityZoneValidator.java b/server/src/main/java/org/cloudfoundry/identity/uaa/zone/GeneralIdentityZoneValidator.java</span>
+<span class="diff-h">index 0014b48f287..6ecdf879e64 100644</span>
+<span class="diff-h">--- a/server/src/main/java/org/cloudfoundry/identity/uaa/zone/GeneralIdentityZoneValidator.java</span>
+<span class="diff-h">+++ b/server/src/main/java/org/cloudfoundry/identity/uaa/zone/GeneralIdentityZoneValidator.java</span>
+<span class="diff-h">@@ -15,7 +15,7 @@ public GeneralIdentityZoneValidator(final IdentityZoneConfigurationValidator con</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     @Override</span>
+<span class="diff-c">     public IdentityZone validate(IdentityZone identityZone, Mode mode) throws InvalidIdentityZoneDetailsException {</span>
+<span class="diff-d">-        if (IdentityZoneHolder.getUaaZone().getId().equals(identityZone.getId()) &amp;&amp; !identityZone.isActive()) {</span>
+<span class="diff-a">+        if (IdentityZoneHolder.getUaaZone().getId().equalsIgnoreCase(identityZone.getId()) &amp;&amp; !identityZone.isActive()) {</span>
+<span class="diff-c">             throw new InvalidIdentityZoneDetailsException(&quot;The default zone cannot be set inactive.&quot;, null);</span>
+<span class="diff-c">         }</span>
+<span class="diff-c">         if (DEFAULT_ZONE_SUBDOMAIN_PATH.equalsIgnoreCase(identityZone.getSubdomain())) {</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/cloudfoundry/uaa/commit/65118219a21b39b6ed561712f83d460bea3a15f3" rel="noopener noreferrer">https://github.com/cloudfoundry/uaa/commit/65118219a21b39b6ed561712f83d460bea3a15f3</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-09</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-20</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-20</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 00:36 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

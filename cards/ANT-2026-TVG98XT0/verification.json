@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-TVG98XT0",
   "hash": "2cf7b2bd21a389dd592adf2a0d7ead11432494a6d795895b7d0ab3e05c1f8adb1418e8dc22389634c945255804aecb4e72f039893f5a6875409616092f167c2c",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "2cf7b2bd21a389dd592adf2a0d7ead11432494a6d795895b7d0ab3e05c1f8adb1418e8dc22389634c945255804aecb4e72f039893f5a6875409616092f167c2c",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-TVG98XT0/card.html",
-    "sha256": "e569bac2ca03ead690803541e0d74e31ffec6722abfe52ed86d2c686db5ae235",
-    "fetched_utc": "2026-11-10T21:07:35Z",
+    "stored_at": "cards/ANT-2026-TVG98XT0/card.T230432Z.html",
+    "sha256": "a72392802499fd39115b3c3175088029deed84978b2a0b9366e6ce1175513d9b",
+    "fetched_utc": "2026-12-13T23:04:32Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-TVG98XT0",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:07:35Z",
   "card_facts": {
-    "printed_hash": "2cf7b2bd21a389dd592adf2a0d7ead11432494a6d795895b7d0ab3e05c1f8adb1418e8dc22389634c945255804aecb4e72f039893f5a6875409616092f167c2c",
-    "committed_printed": "2026-07-22 07:29 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-09-28 21:58 UTC",
     "timeline": [
       {
@@ -78,9 +95,17 @@
       "https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-rqgv-grx4-xm6x",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-73241"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-TVG98XT0/card.T230432Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-TVG98XT0/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:07:35Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-TVG98XT0/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

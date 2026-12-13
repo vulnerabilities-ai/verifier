@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-J00S1S9Y · libreoffice/core</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-J00S1S9Y · libreoffice/core</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-63273">CVE-2026-63273</a>
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-90626">CVE-2026-90626</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-medium">medium</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-J00S1S9Y: PDF encryption key-length field drives out-of-bounds key buffer write</h1>
+<p>In LibreOffice's PDF import component, PDFFile::setupDecryptionData stores m_nKeyLength = /Length / 8 from the attacker-authored /Encrypt dictionary without clamping to the spec maximum of 16 bytes. PDFFile::decrypt then writes five object-number/generation bytes starting at m_aDecryptionKey[m_nKeyLength], but m_aDecryptionKey is a fixed 21-byte array and the last member of the new-allocated PDFFileImplData struct. The gating check usesSupportedEncryptionFormat() only validates /V and /R, and password_to_key() clamps its return value but never m_nKeyLength, so an attacker who sets /Length to e.g. 65536 and precomputes /U for a chosen password gets a 5-byte write at an attacker-controlled offset (8 KB) past the struct into adjacent heap memory. The path fires when a victim opens an encrypted hybrid PDF and enters any password at the prompt, yielding heap corruption and potential code execution via heap grooming.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> libreoffice/core<br>
+<strong>Location:</strong> <code>sdext/source/pdfimport/pdfparse/pdfentries.cxx:1058</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>setupDecryptionData (pdfentries.cxx:1336) derives m_nKeyLength directly from the attacker-controlled /Encrypt /Length field with no upper bound, and decrypt (pdfentries.cxx:1058-1063) uses that value as the starting index for five writes into the fixed-size sal_uInt8[ENCRYPTION_KEY_LEN+5] = 21-byte m_aDecryptionKey array. Because m_aDecryptionKey is the final member of the heap-allocated PDFFileImplData (new'd at :1269), any m_nKeyLength &gt; 16 writes beyond the allocation. No guard on the path — usesSupportedEncryptionFormat() (:1197-1203) checks only /V and /R, and password_to_key() (:1129-1131) clamps its return to 16 but does not write back to m_nKeyLength.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a hybrid PDF with /Encrypt dict setting /V 2, /R 3, and /Length to a large value (e.g. 65536), and precompute /U so a chosen/empty password authenticates</li>
+<li>Include an AdditionalStreams reference whose object number/generation yield the desired 5 payload bytes, and groom the heap via other PDF objects</li>
+<li>Deliver the PDF to the victim (e.g. phishing) and have them open it in LibreOffice</li>
+<li>Victim enters the password at the prompt; setupDecryptionData records m_nKeyLength = /Length / 8</li>
+<li>getAdditionalStream → writeStream → getDeflatedStream → decrypt writes 5 bytes at m_aDecryptionKey[m_nKeyLength..+4], corrupting the adjacent heap allocation</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Reject or clamp /Encrypt /Length to the PDF specification maximum (128 bits / 16 bytes) before storing m_nKeyLength, so the per-object key expansion can never index past the fixed key buffer.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-J00S1S9Y.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-J00S1S9Y<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/sdext/source/pdfimport/pdfparse/pdfentries.cxx b/sdext/source/pdfimport/pdfparse/pdfentries.cxx</span>
+<span class="diff-h">index 3ec950e22b755..67ad3af2cb961 100644</span>
+<span class="diff-h">--- a/sdext/source/pdfimport/pdfparse/pdfentries.cxx</span>
+<span class="diff-h">+++ b/sdext/source/pdfimport/pdfparse/pdfentries.cxx</span>
+<span class="diff-h">@@ -1339,7 +1339,15 @@ PDFFileImplData* PDFFile::impl_getData() const</span>
+<span class="diff-c">                         {</span>
+<span class="diff-c">                             PDFNumber* pNum = dynamic_cast&lt;PDFNumber*&gt;(len-&gt;second);</span>
+<span class="diff-c">                             if( pNum )</span>
+<span class="diff-d">-                                m_pData-&gt;m_nKeyLength = static_cast&lt;sal_uInt32&gt;(pNum-&gt;m_fValue) / 8;</span>
+<span class="diff-a">+                            {</span>
+<span class="diff-a">+                                sal_uInt32 nKeyLength = static_cast&lt;sal_uInt32&gt;(pNum-&gt;m_fValue) / 8;</span>
+<span class="diff-a">+                                if (nKeyLength &gt; ENCRYPTION_KEY_LEN)</span>
+<span class="diff-a">+                                {</span>
+<span class="diff-a">+                                    SAL_WARN(&quot;sdext.pdfimport.pdfparse&quot;, &quot;entry has length &quot; &lt;&lt; nKeyLength &lt;&lt; &quot; which is greater than &quot; &lt;&lt; ENCRYPTION_KEY_LEN);</span>
+<span class="diff-a">+                                    nKeyLength = ENCRYPTION_KEY_LEN;</span>
+<span class="diff-a">+                                }</span>
+<span class="diff-a">+                                m_pData-&gt;m_nKeyLength = nKeyLength;</span>
+<span class="diff-a">+                            }</span>
+<span class="diff-c">                         }</span>
+<span class="diff-c">                         PDFName* pFilter = dynamic_cast&lt;PDFName*&gt;(filter-&gt;second);</span>
+<span class="diff-c">                         if( pFilter &amp;&amp; pFilter-&gt;getFilteredName() == &quot;Standard&quot; )</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/LibreOffice/core/commit/21124741e0134f0f1222a42726c223bf6da41dca" rel="noopener noreferrer">https://github.com/LibreOffice/core/commit/21124741e0134f0f1222a42726c223bf6da41dca</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-02</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-04</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-24</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-12</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-09-28</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-09-28 20:51 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

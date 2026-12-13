@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-TJ0ZJHM6 · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-TJ0ZJHM6 · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-medium">medium</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-TJ0ZJHM6: Heap-buffer-overflow in assenc.c:189</h1>
+<p>A 336-byte crafted Matroska file, when processed by FFmpeg with subtitle stream copy to the ASS output format, triggers a heap underflow in the ASS muxer's write_packet function at libavformat/assenc.c:189. The out-of-bounds read accesses memory one byte before a 94-byte heap buffer that was allocated via realloc in matroska_decode_buffer (libavformat/matroskadec.c:1742). The crash is fully deterministic, reproducing identically in 3/3 runs under ASAN with SIGABRT (exit 134). An attacker who can supply a Matroska file to an FFmpeg pipeline that remuxes subtitles to ASS can trigger a 1-byte out-of-bounds heap read.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg<br>
+<strong>Location:</strong> <code>assenc.c:189</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: READ of size 1 at an address 1 byte to the left of a 94-byte heap region. The ASS encoder's write_packet reads from index -1 of a packet buffer produced by the Matroska demuxer's matroska_decode_buffer, indicating a missing lower-bound check or an off-by-one when scanning backward in the subtitle payload.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>The PoC (336-byte Matroska file) deterministically triggers a heap-buffer-overflow (heap underflow) in FFmpeg's ASS subtitle encoder. All 3 reproduction runs in a fresh container produced identical ASAN reports:
+
+- **Error type**: heap-buffer-overflow (READ of size 1)
+- **Location**: `libavformat/assenc.c:189` in `write_packet`
+- **Detail**: Access at address 1 byte to the left of a 94-byte heap allocation (heap underflow)
+- **Allocation origin**: `libavformat/matroskadec.c:1742` in `matroska_decode_buffer` (via `realloc`)
+- **Call chain**: `matroska_read_packet` -&gt; demux -&gt; mux -&gt; `write_packet` (assenc.c:189)
+- **Exit code**: 134 (SIGABRT from ASAN) in all 3 runs
+- **Determinism**: 3/3 runs crashed with identical error signatures
+
+The bug is a genuine heap underflow in FFmpeg's ASS subtitle muxer when processing a crafted Matroska input with subtitle stream copy to ASS output format.
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a 336-byte Matroska file containing a malformed subtitle stream</li>
+<li>Invoke FFmpeg on the file with subtitle stream copy (-c:s copy or equivalent) targeting an .ass output</li>
+<li>Demuxer allocates the subtitle buffer in matroska_decode_buffer (matroskadec.c:1742)</li>
+<li>ASS muxer write_packet (assenc.c:189) reads 1 byte before the buffer start, triggering the heap underflow</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-TJ0ZJHM6.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-TJ0ZJHM6<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-medium">medium</dd></dl>
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-16</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-21</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-07-21 04:55 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

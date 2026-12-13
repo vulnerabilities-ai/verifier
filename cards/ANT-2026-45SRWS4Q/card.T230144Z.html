@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-45SRWS4Q · bearssl</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-45SRWS4Q · bearssl</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Calif.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-45SRWS4Q: BearSSL Missing Block-Alignment Check in <code>cbc_check_length()</code> → Unbounded Heap/Stack Write via 3DES-CBC</h1>
+<p>BearSSL's cbc_check_length() (ssl_rec_cbc.c:49-74) validates min/max bounds on incoming TLS record lengths but omits the block-alignment check its own comment documents. An attacker-controlled 2-byte wire length (e.g., 33 for 3DES) passes the check and is forwarded via cbc_decrypt() (line 124) to the block cipher's run() function, whose contract requires block-aligned input. In the des_ct backend — the only 3DES implementation, enabled in all <em><em>full</em></em> init profiles — and in aes_big/aes_small, the decrypt loop subtracts blocksize from a size_t until it wraps to ~2^64, producing an unbounded linear write past ibuf. A malicious client can force 3DES negotiation by offering only those suites, complete an unauthenticated handshake, and send one malformed record to crash the server, with plausible RCE when iobuf is stack-allocated as in BearSSL's own samples.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> bearssl<br>
+<strong>Location:</strong> <code>cbc_check_length() at src/ssl/ssl_rec_cbc.c:73</code>  </p>
+<h2>Technical Details</h2>
+<p>The return expression <code>min_len &lt;= rlen &amp;&amp; rlen &lt;= max_len</code> accepts every integer in the range even though only block-aligned values are valid; the unaligned rlen then violates the documented precondition of bc.vtable-&gt;run() (bearssl_block.h:108 warns it 'may loop forever or overflow a buffer'). ASAN: "heap-buffer-overflow ... WRITE of size 1" in br_enc32be (inner.h:567) via br_aes_big_cbcdec_run — the size_t loop counter underflows past zero and the decrypt loop keeps writing blocks linearly past the allocation; the 3DES path through br_des_ct_cbcdec_run behaves identically and is the default-profile exploit path.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>==...==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x...
+WRITE of size 1 at 0x... thread T0
+    #0 ... in br_enc32be inner.h:567:9
+    #1 ... in br_aes_big_decrypt .../aes_big_dec.c:250:2
+    #2 ... in br_aes_big_cbcdec_run .../aes_big_cbcdec.c:50:3
+    #3 ... in cbc_decrypt ssl_rec_cbc.c:124:2
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Connect to the BearSSL TLS server.</li>
+<li>Send ClientHello offering only 3DES-CBC cipher suites; server (full profile) accepts.</li>
+<li>Complete the TLS handshake normally.</li>
+<li>Send raw record header 17 03 03 00 21 followed by 33 arbitrary bytes.</li>
+<li>cbc_check_length(33) returns 1; cbc_decrypt forwards len=33 to br_des_ct_cbcdec_run.</li>
+<li>Loop underflows size_t and writes linearly past ibuf until SEGV (or over return address for stack iobuf).</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Append <code>&amp;&amp; (rlen &amp; (blen - 1)) == 0</code> to the return expression at src/ssl/ssl_rec_cbc.c:73 to enforce the block-alignment requirement already documented in the function comment and RFC 5246 §6.2.3.2.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-45SRWS4Q.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-45SRWS4Q<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Calif.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd></dl>
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-28</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-06</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-06</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 20:01 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

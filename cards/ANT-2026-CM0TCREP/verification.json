@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-CM0TCREP",
   "hash": "23e00ddc8a68a55c2e0e8b9c4e8b357ed0d74f718fceef3afd888c3880979df69908e2016aa0a16295ba68a048f1d7e66752738ef735298bd5b24febf4499ade",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "23e00ddc8a68a55c2e0e8b9c4e8b357ed0d74f718fceef3afd888c3880979df69908e2016aa0a16295ba68a048f1d7e66752738ef735298bd5b24febf4499ade",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-CM0TCREP/card.html",
-    "sha256": "c9c9ac96d946dc1b8c7c4b08b351e75b4d35ad732e621ec8c4e9c5e89a15372f",
-    "fetched_utc": "2026-11-10T21:05:44Z",
+    "stored_at": "cards/ANT-2026-CM0TCREP/card.T230241Z.html",
+    "sha256": "9c36d896ffbd7dde43a50657307dfe19975e2c8ca4607cd9add693b0559f7324",
+    "fetched_utc": "2026-12-13T23:02:41Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-CM0TCREP",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:44Z",
   "card_facts": {
-    "printed_hash": "23e00ddc8a68a55c2e0e8b9c4e8b357ed0d74f718fceef3afd888c3880979df69908e2016aa0a16295ba68a048f1d7e66752738ef735298bd5b24febf4499ade",
-    "committed_printed": "2026-03-30 00:04 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-18 00:36 UTC",
     "timeline": [
       {
@@ -77,11 +94,18 @@
       "https://github.com/torvalds/linux/commit/07712db80857d5d09ae08f3df85a708ecfc3b61f",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-43074"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
   "notes": [
-    "The card's 'Patch released' date (2026-04-12) is earlier than its 'Discovered or logged' date (2026-05-14)."
+    "The card's 'Patch released' date (2026-04-12) is earlier than its 'Discovered or logged' date (2026-05-14).",
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-CM0TCREP/card.T230241Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-CM0TCREP/card.html."
   ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:44Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-CM0TCREP/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

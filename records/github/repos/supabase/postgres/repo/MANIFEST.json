@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/supabase/postgres/repo/response.T090954Z.json",
       "newly_stored": true,
       "sha256": "c3447e7239a3bee67e014542796bfe58875330e939a51aa026d0af891121aeeb"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:22:10Z",
+      "url": "https://api.github.com/repos/supabase/postgres",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:22:11Z",
+      "final_url": "https://api.github.com/repos/supabase/postgres",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:22:11 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"6af6991e8b7b52a128eb8644fbe7e93a44a11913e8941f2d988cd87720e48dfa\"",
+        "Last-Modified": "Sun, 13 Dec 2026 04:21:07 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4948",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "52",
+        "X-GitHub-Request-Id": "B3C6:1B179F:1F98DF:593C95:6B1EE253"
+      },
+      "size_bytes": 6333,
+      "stored_at": "records/github/repos/supabase/postgres/repo/response.T182211Z.json",
+      "newly_stored": true,
+      "sha256": "012faaec4daadbf3db639645d502a32d039a9958f47b8066e39fc9d8ce80ce03"
     }
   ]
 }

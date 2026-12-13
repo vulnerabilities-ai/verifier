@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-87DJGDRB",
   "hash": "f35e4f410ec58dab28431670e173e03fd1e5105f8afefc79c7edd5117d684d3aa377d218762d2f1ab70c6262e31227885bacaf2062958b077e305e5aebc6c37d",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "f35e4f410ec58dab28431670e173e03fd1e5105f8afefc79c7edd5117d684d3aa377d218762d2f1ab70c6262e31227885bacaf2062958b077e305e5aebc6c37d",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-87DJGDRB/card.T210512Z.html",
-    "sha256": "56ba2642c7338cec4b077cc2f5efa21447469fca084518b75fec9bec17ac3a27",
-    "fetched_utc": "2026-11-10T21:05:12Z",
+    "stored_at": "cards/ANT-2026-87DJGDRB/card.T230209Z.html",
+    "sha256": "1c7b3e8eec07db14aaafd4f990c744d9312e384b6aa92b20fe64f279bef4909c",
+    "fetched_utc": "2026-12-13T23:02:09Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-87DJGDRB",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:12Z",
   "card_facts": {
-    "printed_hash": "f35e4f410ec58dab28431670e173e03fd1e5105f8afefc79c7edd5117d684d3aa377d218762d2f1ab70c6262e31227885bacaf2062958b077e305e5aebc6c37d",
-    "committed_printed": "2026-05-18 03:27 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 17:47 UTC",
     "timeline": [
       {
@@ -83,9 +100,17 @@
       "https://github.com/wolfSSL/wolfssl/pull/10641",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-12340"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-87DJGDRB/card.T230209Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-87DJGDRB/card.T210512Z.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:12Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-87DJGDRB/card.T210512Z.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }
