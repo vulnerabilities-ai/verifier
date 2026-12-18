@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-9WB9SMM6 · libass/libass</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-9WB9SMM6 · libass/libass</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-61627">CVE-2026-61627</a>
+  <a class="id-badge" href="https://github.com/libass/libass/security/advisories/GHSA-pjjp-65r7-ppgm">GHSA-pjjp-65r7-ppgm</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-9WB9SMM6: Heap-buffer-overflow in wrap_lines_measure at ass_render.c:1902 via malformed ASS/SSA subtitle</h1>
+<p>OSS-Fuzz discovered a heap-buffer-overflow (ASAN READ) in libass, the ASS/SSA subtitle renderer embedded in mpv, VLC, and FFmpeg-based players. The bug is an out-of-bounds read on heap memory triggered when parsing malformed subtitle data. An attacker who delivers a crafted subtitle file alongside media content can cause a crash or potentially leak heap memory contents. The specific crashing function and root cause are not identified in this report — no stack trace or affected code location was provided.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> libass/libass<br>
+<strong>Location:</strong> <code>wrap_lines_measure() at libass/ass_render.c:1902</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN reports a READ crash (heap-buffer-overflow) with no size or address details provided. The root cause is not pinpointed — the report lacks the crash trace and function name. It may be related to the CVE-2020-36430 decode_chars() integer-subtraction bug (fixed in 0.15.1) or may be a distinct novel issue depending on the target version.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 4264302108
+INFO: Loaded 1 modules   (55507 inline 8-bit counters): 55507 [0x5eeae80e8038, 0x5eeae80f590b), 
+INFO: Loaded 1 PC tables (55507 PCs): 55507 [0x5eeae80f5910,0x5eeae81ce640), 
+/out/libass_fuzzer: Running 1 inputs 1 time(s) each.
+Running: /tmp/poc
+EXIT_CODE:1
+
+
+=== ASAN Report ===
+=================================================================
+==27==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x7486d9f71878 at pc 0x5eeae7ab4023 bp 0x7ffca0db89d0 sp 0x7ffca0db89c8
+READ of size 4 at 0x7486d9f71878 thread T0
+    #0 0x5eeae7ab4022 in wrap_lines_measure /src/libass/libass/ass_render.c:1902:50
+    #1 0x5eeae7ab4022 in wrap_lines_smart /src/libass/libass/ass_render.c:1958:5
+    #2 0x5eeae7ab4022 in ass_render_event /src/libass/libass/ass_render.c:2883:5
+    #3 0x5eeae7aab505 in ass_render_frame /src/libass/libass/ass_render.c:3399:17
+    #4 0x5eeae7a946d8 in consume_track /src/libass/fuzz/fuzz.c:163:23
+    #5 0x5eeae7a946d8 in LLVMFuzzerTestOneInput /src/libass/fuzz/fuzz.c:425:9
+    #6 0x5eeae7931b9d in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) /src/llvm-project/compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    #7 0x5eeae791c912 in fuzzer::RunOneTest(fuzzer::Fuzzer*, char const*, unsigned long) /src/llvm-project/compiler-rt/lib/fuzzer/FuzzerDriver.cpp:329:6
+    [... 16 more frames — full trace in crash.log]
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a malicious ASS/SSA subtitle file</li>
+<li>Deliver it alongside or embedded within media content (e.g., MKV container)</li>
+<li>Victim opens the media in a player using libass (mpv, VLC, etc.)</li>
+<li>Heap-buffer-overflow triggers during subtitle parsing</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-9WB9SMM6.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-9WB9SMM6<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libass/ass_render.c b/libass/ass_render.c</span>
+<span class="diff-h">index b10d5e241..e7ea7314a 100644</span>
+<span class="diff-h">--- a/libass/ass_render.c</span>
+<span class="diff-h">+++ b/libass/ass_render.c</span>
+<span class="diff-h">@@ -1886,13 +1886,21 @@ wrap_lines_measure(RenderContext *state, char *unibrks)</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     while (i &lt; text_info-&gt;length &amp;&amp; text_info-&gt;glyphs[i].skip)</span>
+<span class="diff-c">         ++i;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    if (i == text_info-&gt;length) {</span>
+<span class="diff-a">+        text_info-&gt;lines[0].len = 0;</span>
+<span class="diff-a">+        text_info-&gt;lines[0].offset = 0;</span>
+<span class="diff-a">+        return;</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-c">     double pen_shift_x = d6_to_double(-text_info-&gt;glyphs[i].pos.x);</span>
+<span class="diff-c">     double pen_shift_y = 0.;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     for (i = 0; i &lt; text_info-&gt;length; ++i) {</span>
+<span class="diff-c">         GlyphInfo *cur = text_info-&gt;glyphs + i;</span>
+<span class="diff-a">+</span>
+<span class="diff-c">         if (cur-&gt;linebreak) {</span>
+<span class="diff-d">-            while (i &lt; text_info-&gt;length &amp;&amp; cur-&gt;skip &amp;&amp; !FORCEBREAK(cur-&gt;symbol, i))</span>
+<span class="diff-a">+            while (i &lt; text_info-&gt;length - 1 &amp;&amp; cur-&gt;skip &amp;&amp; !FORCEBREAK(cur-&gt;symbol, i))</span>
+<span class="diff-c">                 cur = text_info-&gt;glyphs + ++i;</span>
+<span class="diff-c">             double height =</span>
+<span class="diff-c">                 text_info-&gt;lines[cur_line - 1].desc +</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/libass/libass/commit/f2ef59755292bc4bb950ef22710e18a5487c399d" rel="noopener noreferrer">https://github.com/libass/libass/commit/f2ef59755292bc4bb950ef22710e18a5487c399d</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-20</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-24</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

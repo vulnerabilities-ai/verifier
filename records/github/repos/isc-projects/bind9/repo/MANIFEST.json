@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/isc-projects/bind9/repo/response.T090932Z.json",
       "newly_stored": true,
       "sha256": "5b30d6abd89155d280f071033325a6196e38c3aad4247d90f19049f82e774999"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:21:48Z",
+      "url": "https://api.github.com/repos/isc-projects/bind9",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:21:49Z",
+      "final_url": "https://api.github.com/repos/isc-projects/bind9",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:21:49 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"224eebe6ce0d9e1217f240b6df9a000714672a2315db7b07ed7217e0c18af5f0\"",
+        "Last-Modified": "Sat, 12 Dec 2026 01:59:45 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4970",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "30",
+        "X-GitHub-Request-Id": "2C3F:91550:2709951:6F5CF17:6B1EE23D"
+      },
+      "size_bytes": 6550,
+      "stored_at": "records/github/repos/isc-projects/bind9/repo/response.T182149Z.json",
+      "newly_stored": true,
+      "sha256": "d32cc633ead6f2a6c1423e7178b5e93ac10f23d92f3ab9147a2791414c87de7d"
     }
   ]
 }

@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-CRFDC4JM",
   "hash": "0cc2bd420b5659200db58805519d367e0f76e3baa0e39bdb85cfbe5ae2687a623a7c42edd42b0b875e954d9a14f8dd9a8fa8d63e23c38f0c84e44f843f7e823a",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "0cc2bd420b5659200db58805519d367e0f76e3baa0e39bdb85cfbe5ae2687a623a7c42edd42b0b875e954d9a14f8dd9a8fa8d63e23c38f0c84e44f843f7e823a",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-CRFDC4JM/card.html",
-    "sha256": "702a27031bcee3b375fe798145a8a33590cd5a1ba5d97419dd63e1e845122c66",
-    "fetched_utc": "2026-11-10T21:05:46Z",
+    "stored_at": "cards/ANT-2026-CRFDC4JM/card.T230243Z.html",
+    "sha256": "0acf54a0b575ad8986da8d694ae02565be7a5cbecf495e18727b62a2a8d7f22e",
+    "fetched_utc": "2026-12-13T23:02:43Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-CRFDC4JM",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:46Z",
   "card_facts": {
-    "printed_hash": "0cc2bd420b5659200db58805519d367e0f76e3baa0e39bdb85cfbe5ae2687a623a7c42edd42b0b875e954d9a14f8dd9a8fa8d63e23c38f0c84e44f843f7e823a",
-    "committed_printed": "2026-07-22 07:32 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-09-28 21:05 UTC",
     "timeline": [
       {
@@ -69,17 +86,27 @@
       ],
       "advisory": [],
       "nvd": [
-        "https://nvd.nist.gov/vuln/detail/CVE-2026-63272"
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-63272",
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-90629"
       ],
       "ghsa": []
     },
     "outside_links": [
       "https://github.com/LibreOffice/core/commit/4406da79b0",
-      "https://nvd.nist.gov/vuln/detail/CVE-2026-63272"
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-63272",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-90629"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-CRFDC4JM/card.T230243Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-CRFDC4JM/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:46Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-CRFDC4JM/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

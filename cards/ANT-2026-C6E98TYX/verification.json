@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-C6E98TYX",
   "hash": "036d8ef5dc823244713d07925545a3daa8e7f2b0dcb640d5e603e0b5af1ee56b0006b0a2cc12123774a58528d66c64171413eaaa9c6d62df3ede3fc27b30d600",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "036d8ef5dc823244713d07925545a3daa8e7f2b0dcb640d5e603e0b5af1ee56b0006b0a2cc12123774a58528d66c64171413eaaa9c6d62df3ede3fc27b30d600",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-C6E98TYX/card.html",
-    "sha256": "9eb35e26d728d0b03a17f40406cd4008f4461d4558b2572ea5c63724b435961c",
-    "fetched_utc": "2026-11-10T21:05:39Z",
+    "stored_at": "cards/ANT-2026-C6E98TYX/card.T230236Z.html",
+    "sha256": "c35f00abb0f489ae2f88b0ea126b42bc49b17922c6c0b4633369327c680671ee",
+    "fetched_utc": "2026-12-13T23:02:36Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-C6E98TYX",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:39Z",
   "card_facts": {
-    "printed_hash": "036d8ef5dc823244713d07925545a3daa8e7f2b0dcb640d5e603e0b5af1ee56b0006b0a2cc12123774a58528d66c64171413eaaa9c6d62df3ede3fc27b30d600",
-    "committed_printed": "2026-05-07 07:08 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 17:47 UTC",
     "timeline": [
       {
@@ -70,9 +87,17 @@
       "ghsa": []
     },
     "outside_links": [],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-C6E98TYX/card.T230236Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-C6E98TYX/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:39Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-C6E98TYX/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

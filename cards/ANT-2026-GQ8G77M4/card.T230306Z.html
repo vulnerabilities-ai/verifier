@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-GQ8G77M4 · supabase/auth</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-GQ8G77M4 · supabase/auth</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  session-flaw
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-medium">medium</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-GQ8G77M4: Banned users retain authenticated endpoint access</h1>
+<p>maybeLoadUserOrSession in internal/api/auth.go is the central middleware run on every authenticated request; it fetches the user from the DB (and thus has the fresh banned_until value) but does not call user.IsBanned(). Ban enforcement only happens at credential-issuing moments (password login, refresh-token grant, OTP verify). As a result, a user who is banned by an admin keeps a working access token for the rest of its lifetime and can still hit /user, /logout, MFA factor enrollment/unenrollment, identity link/unlink, /oauth/consent, and any downstream service trusting the GoTrue JWT. Since the middleware already performs a DB round-trip per request, adding the ban check there would cost nothing extra.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> supabase/auth<br>
+<strong>Location:</strong> <code>internal/api/auth.go:130</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>The root cause is a missing authorization check: maybeLoadUserOrSession returns errors for unknown users but omits the user.IsBanned() check after loading the row. Because bans are only evaluated when new tokens are issued, revocation is deferred to the next token issuance rather than the next request, leaving a window equal to the remaining JWT lifetime.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Admin bans abusive user U via PUT /admin/users/{id} with ban_duration.</li>
+<li>U's browser still holds an access token valid for its remaining lifetime (default ~1 hour).</li>
+<li>U continues calling PUT /user to change email, DELETE /user/identities/{id} to unlink identities, POST /factors to enroll MFA, and any application API that trusts the GoTrue JWT.</li>
+<li>The ban only takes effect when U next attempts to refresh the token or re-login.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>In the authentication middleware that loads the user from the database, deny the request when the loaded user is currently banned (call user.IsBanned() and return an auth error), so bans take effect on the very next request instead of the next token issuance.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-GQ8G77M4.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-GQ8G77M4<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/internal/api/auth.go b/internal/api/auth.go</span>
+<span class="diff-h">index 07f2ec5d40..d063e1fe01 100644</span>
+<span class="diff-h">--- a/internal/api/auth.go</span>
+<span class="diff-h">+++ b/internal/api/auth.go</span>
+<span class="diff-h">@@ -32,7 +32,13 @@ func (a *API) requireAuthentication(w http.ResponseWriter, r *http.Request) (con</span>
+<span class="diff-c"> 	if err != nil {</span>
+<span class="diff-c"> 		return ctx, err</span>
+<span class="diff-c"> 	}</span>
+<span class="diff-d">-	return ctx, err</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	// Reject banned users who still hold an access token issued before the ban</span>
+<span class="diff-a">+	if user := getUser(ctx); user != nil &amp;&amp; user.IsBanned() {</span>
+<span class="diff-a">+		return ctx, apierrors.NewForbiddenError(apierrors.ErrorCodeUserBanned, &quot;User is banned&quot;)</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	return ctx, nil</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> func (a *API) requireNotAnonymous(w http.ResponseWriter, r *http.Request) (context.Context, error) {</span>
+<span class="diff-h">diff --git a/internal/api/auth_test.go b/internal/api/auth_test.go</span>
+<span class="diff-h">index 22e1e3b527..24eee3ca04 100644</span>
+<span class="diff-h">--- a/internal/api/auth_test.go</span>
+<span class="diff-h">+++ b/internal/api/auth_test.go</span>
+<span class="diff-h">@@ -6,6 +6,7 @@ import (</span>
+<span class="diff-c"> 	&quot;net/http&quot;</span>
+<span class="diff-c"> 	&quot;net/http/httptest&quot;</span>
+<span class="diff-c"> 	&quot;testing&quot;</span>
+<span class="diff-a">+	&quot;time&quot;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	&quot;github.com/gofrs/uuid&quot;</span>
+<span class="diff-c"> 	jwt &quot;github.com/golang-jwt/jwt/v5&quot;</span>
+<span class="diff-h">@@ -87,6 +88,9 @@ func TestExtractBearerTokenCaseInsensitive(t *testing.T) {</span>
+<span class="diff-c"> }</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> func (ts *AuthTestSuite) TestParseJWTClaims() {</span>
+<span class="diff-a">+	originalJWT := ts.Config.JWT</span>
+<span class="diff-a">+	defer func() { ts.Config.JWT = originalJWT }()</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> 	cases := []struct {</span>
+<span class="diff-c"> 		desc string</span>
+<span class="diff-c"> 		key  map[string]interface{}</span>
+<span class="diff-h">@@ -312,3 +316,54 @@ func (ts *AuthTestSuite) TestMaybeLoadUserOrSession() {</span>
+<span class="diff-c"> 		})</span>
+<span class="diff-c"> 	}</span>
+<span class="diff-c"> }</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+// TestRequireAuthenticationBannedUser verifies that a banned user holding a</span>
+<span class="diff-a">+// still-valid access token is rejected by requireAuthentication, while</span>
+<span class="diff-a">+// non-banned users and users whose ban has expired are allowed through.</span>
+<span class="diff-a">+func (ts *AuthTestSuite) TestRequireAuthenticationBannedUser() {</span>
+<span class="diff-a">+	u, err := models.FindUserByEmailAndAudience(ts.API.db, &quot;test@example.com&quot;, ts.Config.JWT.Aud)</span>
+<span class="diff-a">+	require.NoError(ts.T(), err)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	newAuthedRequest := func() *http.Request {</span>
+<span class="diff-a">+		claims := &amp;AccessTokenClaims{</span>
+<span class="diff-a">+			RegisteredClaims: jwt.RegisteredClaims{</span>
+<span class="diff-a">+				Subject: u.ID.String(),</span>
+<span class="diff-a">+			},</span>
+<span class="diff-a">+			Role: &quot;authenticated&quot;,</span>
+<span class="diff-a">+		}</span>
+<span class="diff-a">+		userJwt, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(ts.Config.JWT.Secret))</span>
+<span class="diff-a">+		require.NoError(ts.T(), err)</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+		req := httptest.NewRequest(http.MethodGet, &quot;http://localhost&quot;, nil)</span>
+<span class="diff-a">+		req.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+userJwt)</span>
+<span class="diff-a">+		return req</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	ts.Run(&quot;Banned user is rejected&quot;, func() {</span>
+<span class="diff-a">+		require.NoError(ts.T(), u.Ban(ts.API.db, time.Hour))</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+		_, err := ts.API.requireAuthentication(httptest.NewRecorder(), newAuthedRequest())</span>
+<span class="diff-a">+		require.Error(ts.T(), err)</span>
+<span class="diff-a">+		require.Equal(ts.T(),</span>
+<span class="diff-a">+			apierrors.NewForbiddenError(apierrors.ErrorCodeUserBanned, &quot;User is banned&quot;).Error(),</span>
+<span class="diff-a">+			err.Error())</span>
+<span class="diff-a">+	})</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	ts.Run(&quot;Expired ban is allowed&quot;, func() {</span>
+<span class="diff-a">+		pastBan := time.Now().Add(-time.Hour)</span>
+<span class="diff-a">+		u.BannedUntil = &amp;pastBan</span>
+<span class="diff-a">+		require.NoError(ts.T(), ts.API.db.UpdateOnly(u, &quot;banned_until&quot;))</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+		ctx, err := ts.API.requireAuthentication(httptest.NewRecorder(), newAuthedRequest())</span>
+<span class="diff-a">+		require.NoError(ts.T(), err)</span>
+<span class="diff-a">+		require.NotNil(ts.T(), getUser(ctx))</span>
+<span class="diff-a">+	})</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	ts.Run(&quot;Non-banned user is allowed&quot;, func() {</span>
+<span class="diff-a">+		require.NoError(ts.T(), u.Ban(ts.API.db, 0))</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+		ctx, err := ts.API.requireAuthentication(httptest.NewRecorder(), newAuthedRequest())</span>
+<span class="diff-a">+		require.NoError(ts.T(), err)</span>
+<span class="diff-a">+		require.NotNil(ts.T(), getUser(ctx))</span>
+<span class="diff-a">+	})</span>
+<span class="diff-a">+}</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/supabase/auth/commit/b6878c2fa63f805dbd27436c36ba7ebbc2b7e44d" rel="noopener noreferrer">https://github.com/supabase/auth/commit/b6878c2fa63f805dbd27436c36ba7ebbc2b7e44d</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-15</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-28</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 14:12 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

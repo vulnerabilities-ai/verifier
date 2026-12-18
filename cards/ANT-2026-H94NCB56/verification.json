@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-H94NCB56",
   "hash": "904045d9bc0a3b2f6373328f2d58720a271071101b875e05c23086126d5e761ee6727f062912872283ec0b2ac505d501c7d37e1e1199e9174306d95337dc8eac",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "904045d9bc0a3b2f6373328f2d58720a271071101b875e05c23086126d5e761ee6727f062912872283ec0b2ac505d501c7d37e1e1199e9174306d95337dc8eac",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-H94NCB56/card.html",
-    "sha256": "b57177d54439146b29c918eca894312c9dbac2b417d2acb6149cf171290617bd",
-    "fetched_utc": "2026-11-10T21:06:17Z",
+    "stored_at": "cards/ANT-2026-H94NCB56/card.T230314Z.html",
+    "sha256": "ad2961ece3d363f4a99f34f413a3f10a8a99a5e085107921947344366fbbaf20",
+    "fetched_utc": "2026-12-13T23:03:14Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-H94NCB56",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:06:17Z",
   "card_facts": {
-    "printed_hash": "904045d9bc0a3b2f6373328f2d58720a271071101b875e05c23086126d5e761ee6727f062912872283ec0b2ac505d501c7d37e1e1199e9174306d95337dc8eac",
-    "committed_printed": "2026-04-09 18:49 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 20:03 UTC",
     "timeline": [
       {
@@ -74,11 +91,18 @@
     "outside_links": [
       "https://github.com/DanBloomberg/leptonica/commit/a0ca522b7d48f471c6225b4a4dc0c63463f10843"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
   "notes": [
-    "The card's 'Patch released' date (2026-03-20) is earlier than its 'Discovered or logged' date (2026-03-29)."
+    "The card's 'Patch released' date (2026-03-20) is earlier than its 'Discovered or logged' date (2026-03-29).",
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-H94NCB56/card.T230314Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-H94NCB56/card.html."
   ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:06:17Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-H94NCB56/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

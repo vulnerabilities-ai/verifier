@@ -156,21 +156,21 @@
     {
       "name": "hash_matches",
       "type": "integer",
-      "meaning": "R2 match.",
+      "meaning": "R2 match, from the last conclusive result per finding (see hash_card_no_preimage).",
       "source_field": null,
       "label": null
     },
     {
       "name": "hash_mismatches",
       "type": "integer",
-      "meaning": "R2 mismatch (recorded, not an error).",
+      "meaning": "R2 mismatch (recorded, not an error), from the last conclusive result per finding.",
       "source_field": null,
       "label": null
     },
     {
       "name": "hash_preimage_withheld",
       "type": "integer",
-      "meaning": "R2 preimage_withheld (the program's card says the preimage is withheld).",
+      "meaning": "R2 preimage_withheld (the program's card says the preimage is withheld), from the last conclusive result per finding.",
       "source_field": null,
       "label": null
     },
@@ -304,6 +304,48 @@
       "name": "archive_began",
       "type": "date",
       "meaning": "The first day of our archive.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "ledger_lists_hashes",
+      "type": "boolean",
+      "meaning": "Whether our latest capture of the program's ledger lists commitment hashes. False since revision 45, which lists findings by identifier.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "ledger_entries",
+      "type": "integer",
+      "meaning": "Entries in our latest capture of the program's ledger. Recorded as found.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "last_ledger_with_hashes_captured_utc",
+      "type": "time",
+      "meaning": "When we captured the last ledger that listed commitment hashes. Checks of revealed findings use the hashes from that ledger; our earlier ledger captures are the only commitment record we hold.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "last_ledger_with_hashes_entries",
+      "type": "integer",
+      "meaning": "Entries in that ledger. Recorded as found.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "hash_card_no_preimage",
+      "type": "integer",
+      "meaning": "Revealed findings whose card, as fetched last, no longer carries the preimage (verification.r2_status_now). Their hash_matches, hash_mismatches and hash_preimage_withheld counts come from the last conclusive check on an earlier copy of the card.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "hash_checked_at_latest",
+      "type": "time",
+      "meaning": "The latest fetch time of a card copy behind any finding's last conclusive R2 result.",
       "source_field": null,
       "label": null
     }

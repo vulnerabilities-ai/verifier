@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-G7GNYY68",
   "hash": "d3fd15b9dba2859842eca0b54091853a125bd20ca023ce3b82e5a4d1cccd8c92384c803858f19b22b61c66823161cb21ee42fe234e93b24e86b1efb9faab8469",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "d3fd15b9dba2859842eca0b54091853a125bd20ca023ce3b82e5a4d1cccd8c92384c803858f19b22b61c66823161cb21ee42fe234e93b24e86b1efb9faab8469",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-G7GNYY68/card.html",
-    "sha256": "d15912ce063a3cad74b23622444fbc35d12b7b2d783ef62cc0d9b4961228bbc2",
-    "fetched_utc": "2026-11-10T21:06:04Z",
+    "stored_at": "cards/ANT-2026-G7GNYY68/card.T230301Z.html",
+    "sha256": "333ac8f910f483f0320b4e9ecd83b3f86b6a23e6ec25ac298dc91d969f40e30e",
+    "fetched_utc": "2026-12-13T23:03:01Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-G7GNYY68",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:06:04Z",
   "card_facts": {
-    "printed_hash": "d3fd15b9dba2859842eca0b54091853a125bd20ca023ce3b82e5a4d1cccd8c92384c803858f19b22b61c66823161cb21ee42fe234e93b24e86b1efb9faab8469",
-    "committed_printed": "2026-04-09 18:50 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 21:12 UTC",
     "timeline": [
       {
@@ -60,7 +77,7 @@
     },
     "severities": {
       "model": "high",
-      "firm": "high",
+      "firm": "-",
       "maintainer": "medium"
     },
     "links": {
@@ -77,9 +94,17 @@
       "https://github.com/LibreOffice/core/commit/0e2682488ba3830db4601a949500588334c938c0",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-6045"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-G7GNYY68/card.T230301Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-G7GNYY68/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:06:04Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-G7GNYY68/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

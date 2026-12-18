@@ -24,6 +24,48 @@
       "stored_at": "records/diagnostic/github/advisories-unauthenticated/GHSA-85fq-fc5f-7j7g/response.json",
       "newly_stored": false,
       "sha256": "2218b50c8a811e2f609d256cc18fa9a5c1ecabca78a58f10ea7977e8a8392684"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:53:27Z",
+      "url": "https://api.github.com/advisories/GHSA-cv4m-mr84-fgjp",
+      "outcome": "rate_limited",
+      "reason": "GitHub rate limit reached (HTTP 403)",
+      "status": 403,
+      "fetched_utc": "2026-12-13T18:53:27Z",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:53:27 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "X-RateLimit-Limit": "60",
+        "X-RateLimit-Remaining": "0",
+        "X-RateLimit-Used": "60",
+        "X-RateLimit-Reset": "1797191327",
+        "X-GitHub-Request-Id": "D9AC:C1351:2701D71:6F19951:6B1EE9A7"
+      },
+      "stored_at": "records/github/advisories-unauthenticated/GHSA-cv4m-mr84-fgjp/response.json",
+      "newly_stored": true,
+      "sha256": "50353bcc88eae7268a4a901457fb2be40c1c9e17ae273b986470a7798075e373",
+      "size_bytes": 277
+    },
+    {
+      "attempted_utc": "2026-12-13T23:05:11Z",
+      "url": "https://api.github.com/advisories/GHSA-cv4m-mr84-fgjp",
+      "outcome": "fetched",
+      "status": 404,
+      "fetched_utc": "2026-12-13T23:05:11Z",
+      "final_url": "https://api.github.com/advisories/GHSA-cv4m-mr84-fgjp",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 23:05:11 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "X-RateLimit-Limit": "60",
+        "X-RateLimit-Remaining": "28",
+        "X-RateLimit-Used": "32",
+        "X-RateLimit-Reset": "1797205348",
+        "X-GitHub-Request-Id": "A4AF:33074:5A8B20:100421F:6B1F24A7"
+      },
+      "size_bytes": 158,
+      "stored_at": "records/diagnostic/github/advisories-unauthenticated/GHSA-85fq-fc5f-7j7g/response.json",
+      "newly_stored": false,
+      "sha256": "2218b50c8a811e2f609d256cc18fa9a5c1ecabca78a58f10ea7977e8a8392684"
     }
   ]
 }

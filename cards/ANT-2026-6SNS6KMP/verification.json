@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-6SNS6KMP",
   "hash": "bc1d508742c8b9b677d57b6feae069ec5a97a697eba86a13021c648a8457d27998aac7f9245b25e244e4ae804163175bd310e4302c522abf267f76e64a845221",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "bc1d508742c8b9b677d57b6feae069ec5a97a697eba86a13021c648a8457d27998aac7f9245b25e244e4ae804163175bd310e4302c522abf267f76e64a845221",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-6SNS6KMP/card.html",
-    "sha256": "4d835b1a7a62a8e8afb93f36a2aee7e8d703c32bf5f1ebe99aeacde4807f278d",
-    "fetched_utc": "2026-11-10T21:05:05Z",
+    "stored_at": "cards/ANT-2026-6SNS6KMP/card.T230202Z.html",
+    "sha256": "258a11f2a4e0376480ef1e827b35724154f304e9f88550bd977dd6d60392b256",
+    "fetched_utc": "2026-12-13T23:02:02Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-6SNS6KMP",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:05Z",
   "card_facts": {
-    "printed_hash": "bc1d508742c8b9b677d57b6feae069ec5a97a697eba86a13021c648a8457d27998aac7f9245b25e244e4ae804163175bd310e4302c522abf267f76e64a845221",
-    "committed_printed": "2026-05-08 16:37 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-05-20 07:40 UTC",
     "timeline": [
       {
@@ -70,7 +87,9 @@
       "advisory": [
         "https://github.com/GitoxideLabs/gitoxide/security/advisories/GHSA-f26g-jm89-4g65"
       ],
-      "nvd": [],
+      "nvd": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-40034"
+      ],
       "ghsa": [
         "https://github.com/advisories/GHSA-f26g-jm89-4g65"
       ]
@@ -78,11 +97,20 @@
     "outside_links": [
       "https://github.com/GitoxideLabs/gitoxide/commit/e3ca1e64b0bcd627c7c5d3620f891cc22d1d03c7",
       "https://github.com/GitoxideLabs/gitoxide/security/advisories/GHSA-f26g-jm89-4g65",
-      "https://github.com/advisories/GHSA-f26g-jm89-4g65"
+      "https://github.com/advisories/GHSA-f26g-jm89-4g65",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-40034"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-6SNS6KMP/card.T230202Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-6SNS6KMP/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:05Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-6SNS6KMP/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

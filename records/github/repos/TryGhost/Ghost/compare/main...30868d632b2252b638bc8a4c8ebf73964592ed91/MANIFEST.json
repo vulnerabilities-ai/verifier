@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/TryGhost/Ghost/compare/main...30868d632b2252b638bc8a4c8ebf73964592ed91/response.T093336Z.json",
       "newly_stored": true,
       "sha256": "efecc501c8223cf16a712ea85963570fc1ebe2019692f4ca1cffe88d1053be5a"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:44:04Z",
+      "url": "https://api.github.com/repos/TryGhost/Ghost/compare/main...30868d632b2252b638bc8a4c8ebf73964592ed91",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:44:04Z",
+      "final_url": "https://api.github.com/repos/TryGhost/Ghost/compare/main...30868d632b2252b638bc8a4c8ebf73964592ed91",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:44:05 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"d2dd74970bdeea95de15bfb547aded5ef4a11d95e25ec2486704ec544cfc036f\"",
+        "Last-Modified": "Sun, 13 Dec 2026 18:25:27 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4506",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "494",
+        "X-GitHub-Request-Id": "3000:37B380:293CA06:757F191:6B1EE774"
+      },
+      "size_bytes": 8055,
+      "stored_at": "records/github/repos/TryGhost/Ghost/compare/main...30868d632b2252b638bc8a4c8ebf73964592ed91/response.T184404Z.json",
+      "newly_stored": true,
+      "sha256": "fc80760330cc4baefab6ff87199e11b503e26c515f7e24e2b5a8a31520e3c128"
     }
   ]
 }

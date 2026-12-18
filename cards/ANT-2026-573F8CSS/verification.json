@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-573F8CSS",
   "hash": "c22eedcdd22e59927b0d2b2b9ef9126022be8d303afe3192f0994fe7ed95547c918973f88184de661c1e6665ca9be56301f02f4c1cdaaca0677204f48d119698",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "c22eedcdd22e59927b0d2b2b9ef9126022be8d303afe3192f0994fe7ed95547c918973f88184de661c1e6665ca9be56301f02f4c1cdaaca0677204f48d119698",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-573F8CSS/card.html",
-    "sha256": "30ad3c20dc7a6f06038c17f1915624a7457deea5fae5ca8b1b58f1255e4b48cd",
-    "fetched_utc": "2026-11-10T21:04:52Z",
+    "stored_at": "cards/ANT-2026-573F8CSS/card.T230149Z.html",
+    "sha256": "3805d2ea11eb5c16ef1b356fefdc3900b395284f43b9f4646a2a8cdf823815ab",
+    "fetched_utc": "2026-12-13T23:01:49Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-573F8CSS",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:04:52Z",
   "card_facts": {
-    "printed_hash": "c22eedcdd22e59927b0d2b2b9ef9126022be8d303afe3192f0994fe7ed95547c918973f88184de661c1e6665ca9be56301f02f4c1cdaaca0677204f48d119698",
-    "committed_printed": "2026-07-22 07:29 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-09-28 22:27 UTC",
     "timeline": [
       {
@@ -75,9 +92,17 @@
       "https://github.com/CESNET/libyang/commit/2ee5746c5fa779fe76275075dda5a73d6d7c1fa0",
       "https://github.com/CESNET/libyang/security/advisories/GHSA-44h9-v855-6rj3"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-573F8CSS/card.T230149Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-573F8CSS/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:04:52Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-573F8CSS/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

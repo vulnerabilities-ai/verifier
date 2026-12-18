@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-8RX9XHEB · php/php-src</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-8RX9XHEB · php/php-src</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-8RX9XHEB: Heap out-of-bounds write in font loader via stride miscalculation</h1>
+<p>In PHP_FUNCTION(imageloadfont) at ext/gd/gd.c:543, the loop that reads the font header passes <code>&amp;font[b]</code> as the destination buffer, where <code>font</code> is a typed gdFontPtr rather than a char*. Pointer arithmetic therefore scales the offset by sizeof(gdFont) (~24 bytes) instead of 1. If the first php_stream_read() returns fewer than hdr_size bytes, <code>b</code> is set to that byte count and the next iteration writes to <code>(char*)font + b*24</code>, well beyond the single-struct allocation. An attacker who can influence the font stream — via an uploaded file, a URL wrapper, or any transport that produces a short read — controls the bytes written at this predictable out-of-bounds heap offset, corrupting adjacent zend_mm metadata or live objects and enabling a heap-grooming path to code execution.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> php/php-src<br>
+<strong>Commit:</strong> <code>6fde202488f751db</code><br>
+<strong>Location:</strong> <code>ext/gd/gd.c:543</code><br>
+<strong>Discovery:</strong> static analysis — not yet dynamically reproduced  </p>
+<h2>Technical Details</h2>
+<p>The root cause is incorrect pointer arithmetic: <code>&amp;font[b]</code> indexes a gdFontPtr, so each unit of <code>b</code> advances sizeof(gdFont) bytes rather than one byte. After a partial read of n bytes, the resumed read targets <code>(char*)font + n*sizeof(gdFont)</code> instead of <code>(char*)font + n</code>, landing outside the ~24-byte header buffer and writing attacker-supplied data onto neighboring heap memory.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Identify an endpoint that passes user-controlled data to imageloadfont() (e.g., theme/font upload or remote font URL).</li>
+<li>Serve or upload a font stream engineered so the initial php_stream_read() returns n &lt; hdr_size bytes.</li>
+<li>On the next loop iteration, PHP writes attacker-chosen bytes to <code>(char*)font + n*sizeof(gdFont)</code>.</li>
+<li>Groom the heap so the OOB write lands on zend_mm chunk metadata or a live object.</li>
+<li>Leverage the corrupted metadata/object to achieve arbitrary code execution.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Cast the destination to a byte pointer before indexing (e.g., use <code>((char*)font) + b</code>) so partial reads resume at the correct byte offset within the allocated header buffer.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-8RX9XHEB.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-8RX9XHEB<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/ext/gd/gd.c b/ext/gd/gd.c</span>
+<span class="diff-h">index 16e871f6bc30..311900ba7bb3 100644</span>
+<span class="diff-h">--- a/ext/gd/gd.c</span>
+<span class="diff-h">+++ b/ext/gd/gd.c</span>
+<span class="diff-h">@@ -556,7 +556,7 @@ PHP_FUNCTION(imageloadfont)</span>
+<span class="diff-c"> 	 */</span>
+<span class="diff-c"> 	font = (gdFontPtr) emalloc(sizeof(gdFont));</span>
+<span class="diff-c"> 	b = 0;</span>
+<span class="diff-d">-	while (b &lt; hdr_size &amp;&amp; (n = php_stream_read(stream, (char*)&amp;font[b], hdr_size - b)) &gt; 0) {</span>
+<span class="diff-a">+	while (b &lt; hdr_size &amp;&amp; (n = php_stream_read(stream, (char *) font + b, hdr_size - b)) &gt; 0) {</span>
+<span class="diff-c"> 		b += n;</span>
+<span class="diff-c"> 	}</span>
+<span class="diff-c"> </span>
+<span class="diff-h">diff --git a/ext/gd/tests/imageloadfont_short_read.phpt b/ext/gd/tests/imageloadfont_short_read.phpt</span>
+<span class="diff-c">new file mode 100644</span>
+<span class="diff-h">index 000000000000..5a7f6a14c9bb</span>
+<span class="diff-h">--- /dev/null</span>
+<span class="diff-h">+++ b/ext/gd/tests/imageloadfont_short_read.phpt</span>
+<span class="diff-h">@@ -0,0 +1,65 @@</span>
+<span class="diff-a">+--TEST--</span>
+<span class="diff-a">+imageloadfont(): header read must stay in bounds on short reads</span>
+<span class="diff-a">+--EXTENSIONS--</span>
+<span class="diff-a">+gd</span>
+<span class="diff-a">+--FILE--</span>
+<span class="diff-a">+&lt;?php</span>
+<span class="diff-a">+/* A user-space wrapper returns one byte per read, so php_stream_read() hands</span>
+<span class="diff-a">+ * imageloadfont()&#x27;s header loop a short read on every iteration. The header</span>
+<span class="diff-a">+ * (4 ints) plus a single 1x1 glyph byte form a valid font, which only loads</span>
+<span class="diff-a">+ * when each short read lands at the correct byte offset. */</span>
+<span class="diff-a">+class drip</span>
+<span class="diff-a">+{</span>
+<span class="diff-a">+    public $context;</span>
+<span class="diff-a">+    private string $data;</span>
+<span class="diff-a">+    private int $pos = 0;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    public function stream_open($path, $mode, $options, &amp;$opened): bool</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        $this-&gt;data = pack(&#x27;V4&#x27;, 1, 32, 1, 1) . &quot;\x00&quot;;</span>
+<span class="diff-a">+        return true;</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    public function stream_read($count): string</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        return $this-&gt;pos &lt; strlen($this-&gt;data) ? $this-&gt;data[$this-&gt;pos++] : &#x27;&#x27;;</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    public function stream_eof(): bool</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        return $this-&gt;pos &gt;= strlen($this-&gt;data);</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    public function stream_stat()</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        return [];</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    public function stream_tell(): int</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        return $this-&gt;pos;</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    public function stream_seek($offset, $whence): bool</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        if ($whence === SEEK_CUR) {</span>
+<span class="diff-a">+            $this-&gt;pos += $offset;</span>
+<span class="diff-a">+        } elseif ($whence === SEEK_END) {</span>
+<span class="diff-a">+            $this-&gt;pos = strlen($this-&gt;data) + $offset;</span>
+<span class="diff-a">+        } else {</span>
+<span class="diff-a">+            $this-&gt;pos = $offset;</span>
+<span class="diff-a">+        }</span>
+<span class="diff-a">+        return true;</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+    public function stream_set_option($option, $arg1, $arg2): bool</span>
+<span class="diff-a">+    {</span>
+<span class="diff-a">+        return false;</span>
+<span class="diff-a">+    }</span>
+<span class="diff-a">+}</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+stream_wrapper_register(&#x27;drip&#x27;, drip::class);</span>
+<span class="diff-a">+var_dump(imageloadfont(&#x27;drip://font&#x27;) instanceof GdFont);</span>
+<span class="diff-a">+?&gt;</span>
+<span class="diff-a">+--EXPECT--</span>
+<span class="diff-a">+bool(true)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/php/php-src/commit/df1250dc64f53db849503618d2f911645cd43e3a" rel="noopener noreferrer">https://github.com/php/php-src/commit/df1250dc64f53db849503618d2f911645cd43e3a</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-22</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-08</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-06</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-30</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 17:47 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

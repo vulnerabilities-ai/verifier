@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-HJ61D4C3 · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-HJ61D4C3 · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-medium">medium</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Opus 4.6</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-HJ61D4C3: Heap-buffer-overflow in vf_boxblur.c:157</h1>
+<p>A 3040-byte crafted MKV containing a 128x128 gbrp HEVC stream, when processed through FFmpeg's boxblur filter with radius expression <code>min(w,h)/2</code>, triggers a 1-byte out-of-bounds heap read in <code>blur8</code> at libavfilter/vf_boxblur.c:157. The overflow occurs during vertical blur processing via the call chain vblur → blur_power → blur → blur8, reading past a 16448-byte heap allocation. The bug is deterministic: three independent runs in a fresh container produced identical ASAN reports. An attacker who can supply input to an FFmpeg pipeline using boxblur can at minimum cause a crash (DoS) and potentially leak adjacent heap memory.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg<br>
+<strong>Location:</strong> <code>vf_boxblur.c:157</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: READ of size 1 past the end of a 16448-byte heap region in blur8 (vf_boxblur.c:157). During the vertical blur pass, the blur kernel indexes one byte beyond the allocated plane buffer when the blur radius is derived from <code>min(w,h)/2</code> on a 128x128 gbrp frame, indicating a missing or off-by-one bounds check on the source pointer in the inner blur loop.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>The PoC (3040-byte MKV file) triggers a deterministic heap-buffer-overflow in FFmpeg's boxblur video filter. When processed with the command `/src/ffmpeg/ffmpeg -y -i /tmp/poc_boxblur_heap_overflow.mkv -vf &quot;boxblur=min(w\,h)/2&quot; -frames:v 1 -f null -`, ASAN detects a READ of size 1 past the end of a 16448-byte heap allocation in the `blur8` function at `libavfilter/vf_boxblur.c:157`. The crash occurs in thread T7 during vertical blur processing (`vblur` → `blur_power` → `blur` → `blur8`). The bug is in the boxblur filter's frame processing when handling a 128x128 gbrp HEVC video. All 3 reproduction runs in a fresh container produced identical ASAN reports with exit code 1. This is a genuine, security-relevant heap-buffer-overflow vulnerability in FFmpeg's filter code.
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a 128x128 gbrp HEVC stream muxed into MKV (PoC is 3040 bytes)</li>
+<li>Have the target run: ffmpeg -i poc.mkv -vf "boxblur=min(w\,h)/2" -frames:v 1 -f null -</li>
+<li>During vblur → blur_power → blur → blur8, a 1-byte OOB heap read occurs and ASAN aborts</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-HJ61D4C3.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-HJ61D4C3<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-medium">medium</dd></dl>
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-10</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-16</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-07-21</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-07-21 04:56 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-1BCAFJCC · torvalds/linux</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-1BCAFJCC · torvalds/linux</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  use-after-free
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-31554">CVE-2026-31554</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-high">high</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-1BCAFJCC: futex: UAF in private-hash teardown via cross-process sys_futex_requeue leading giving LPE</h1>
+<p>A process P can allocate a private futex hash via prctl(PR_FUTEX_HASH) and then use sys_futex_requeue() to move another process C's shared-futex waiter onto a bucket in P's private table, rewriting C's futex_q.lock_ptr to point inside P's mm-&gt;futex_phash. When P exits, futex_hash_free() calls kvfree(fph) directly with no check for foreign waiters, so C's lock_ptr now points into a freed kmalloc-256 object. When C later unqueues (e.g. via io_uring futex cancel -&gt; futex_unqueue), it performs spin_lock() and atomic_dec() at a predictable offset in the reclaimed slab. By spraying pipe_buffer arrays into that slot, the atomic_dec flips pipe_buffer.flags to set PIPE_BUF_FLAG_CAN_MERGE on a spliced read-only page, yielding a Dirty-Pipe-style arbitrary file overwrite and local root.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> torvalds/linux<br>
+<strong>Version:</strong> Linux kernel since commit 80367ad01d93 (2025-05); requires CONFIG_FUTEX_PRIVATE_HASH=y (default in defconfig and Ubuntu 26)<br>
+<strong>Location:</strong> <code>futex_hash_free() in kernel/futex/core.c; requeue_futex() in kernel/futex/requeue.c</code>  </p>
+<h2>Technical Details</h2>
+<p>The resize path for the private hash uses refcounting, but the exit path in futex_hash_free() simply does kvfree(rcu_dereference_raw(mm-&gt;futex_phash)) without verifying the table is empty. The comment in requeue_futex() assumes hb1 and hb2 belong to the same futex_hash_bucket_private, which fails when requeueing a shared (global-hash) waiter to a FUTEX2_PRIVATE destination in a different mm — the waiter's own mm never took a reference on the destination table. KASAN did not flag the spin_lock in testing, but a diagnostic pr_warn in futex_hash_free shows waiters=1 at kvfree time, confirming the dangling pointer.</p>
+<h2>Reproduction</h2>
+<ol>
+<li>Process C submits IORING_OP_FUTEX_WAITV on a shared-mapped futex, parking C's futex_q on the global hash.</li>
+<li>Process P calls prctl(PR_FUTEX_HASH, PR_FUTEX_HASH_SET_SLOTS, 2), allocating a ~192-byte futex_private_hash in kmalloc-256.</li>
+<li>P calls sys_futex_requeue with source = C's shared futex and dest = a FUTEX2_PRIVATE futex in P's mm; C's futex_q.lock_ptr is rewritten to &amp;fph-&gt;queues[k].lock.</li>
+<li>P exits; __mmput -&gt; futex_hash_free -&gt; kvfree(fph); C's lock_ptr now dangles into freed kmalloc-256.</li>
+<li>C sprays pipe_buffer arrays via fcntl(F_SETPIPE_SZ) (4*40=160 bytes -&gt; kmalloc-256); SLUB LIFO reclaims the freed fph slot.</li>
+<li>C issues io_uring ASYNC_CANCEL + GETEVENTS -&gt; io_futexv_complete -&gt; futex_unqueue; atomic_dec(&amp;hb-&gt;waiters) hits offset 64+k*64, i.e. pipe_buffer[1].flags, wrapping 0 -&gt; 0xffffffff and setting PIPE_BUF_FLAG_CAN_MERGE.</li>
+<li>That pipe_buffer holds a splice()'d page from a read-only file; with CAN_MERGE set, write() to the pipe writes into the file's page-cache page (Dirty Pipe primitive) — overwrite /etc/passwd to add a root account.</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Before kvfree(fph) in futex_hash_free(), walk every bucket, dequeue any remaining futex_q, and set its lock_ptr = NULL (the documented 'already dequeued' signal checked by futex_unqueue). Reporter notes the patch is LLM-authored and unreviewed beyond confirming it stops the crash.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-1BCAFJCC.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-1BCAFJCC<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/kernel/futex/syscalls.c b/kernel/futex/syscalls.c</span>
+<span class="diff-h">index 743c7a72823782..77ad9691f6a613 100644</span>
+<span class="diff-h">--- a/kernel/futex/syscalls.c</span>
+<span class="diff-h">+++ b/kernel/futex/syscalls.c</span>
+<span class="diff-h">@@ -459,6 +459,14 @@ SYSCALL_DEFINE4(futex_requeue,</span>
+<span class="diff-c"> 	if (ret)</span>
+<span class="diff-c"> 		return ret;</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+	/*</span>
+<span class="diff-a">+	 * For now mandate both flags are identical, like the sys_futex()</span>
+<span class="diff-a">+	 * interface has. If/when we merge the variable sized futex support,</span>
+<span class="diff-a">+	 * that patch can modify this test to allow a difference in size.</span>
+<span class="diff-a">+	 */</span>
+<span class="diff-a">+	if (futexes[0].w.flags != futexes[1].w.flags)</span>
+<span class="diff-a">+		return -EINVAL;</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> 	cmpval = futexes[0].w.val;</span>
+<span class="diff-c"> </span>
+<span class="diff-c"> 	return futex_requeue(u64_to_user_ptr(futexes[0].w.uaddr), futexes[0].w.flags,</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/torvalds/linux/commit/19f94b39058681dec64a10ebeb6f23fe7fc3f77a" rel="noopener noreferrer">https://github.com/torvalds/linux/commit/19f94b39058681dec64a10ebeb6f23fe7fc3f77a</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-04-12</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-18</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-18 00:36 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

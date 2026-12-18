@@ -69,6 +69,28 @@
       "stored_at": "records/github/repos/ava-labs/libevm/commits/63a0b4c93a12787bfaa60da768b176d3a8a6cd79/pulls/response.T091450Z.json",
       "newly_stored": true,
       "sha256": "bc5edf7e914b976f53c2ce80436df223e8643f2a49a0fcd660b18071c3c16da5"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:27:06Z",
+      "url": "https://api.github.com/repos/ava-labs/libevm/commits/63a0b4c93a12787bfaa60da768b176d3a8a6cd79/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:27:07Z",
+      "final_url": "https://api.github.com/repos/ava-labs/libevm/commits/63a0b4c93a12787bfaa60da768b176d3a8a6cd79/pulls",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:27:07 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"782cc8a28f2e50eb306daed0d9999f6247a576f97a83ded413b47e406acf5f6b\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4700",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "300",
+        "X-GitHub-Request-Id": "1A81:199902:40BD33:B7FA29:6B1EE37B"
+      },
+      "size_bytes": 16090,
+      "stored_at": "records/github/repos/ava-labs/libevm/commits/63a0b4c93a12787bfaa60da768b176d3a8a6cd79/pulls/response.T182707Z.json",
+      "newly_stored": true,
+      "sha256": "bae89820c55d35b6247f9d86a98099c269c698643b94029f4334285629706bdc"
     }
   ]
 }

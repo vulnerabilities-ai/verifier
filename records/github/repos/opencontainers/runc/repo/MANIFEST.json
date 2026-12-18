@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/opencontainers/runc/repo/response.T090946Z.json",
       "newly_stored": true,
       "sha256": "2c95e653e5fd2f6cb89bac4e57a0bf6c44a41baac65352ecec893d1f102d3238"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:22:02Z",
+      "url": "https://api.github.com/repos/opencontainers/runc",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:22:03Z",
+      "final_url": "https://api.github.com/repos/opencontainers/runc",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:22:03 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"3b15b3c65f710394dfcc035d02000da008180a720346ff0fe92d191702f87ead\"",
+        "Last-Modified": "Sun, 13 Dec 2026 14:25:15 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4956",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "44",
+        "X-GitHub-Request-Id": "CD98:26A170:22C604:6273FA:6B1EE24B"
+      },
+      "size_bytes": 6617,
+      "stored_at": "records/github/repos/opencontainers/runc/repo/response.T182203Z.json",
+      "newly_stored": true,
+      "sha256": "9452bccbd1e87d5e68b9a27baae76d15a2ea2a1141cc8e1a0f6a83ae7c369d98"
     }
   ]
 }

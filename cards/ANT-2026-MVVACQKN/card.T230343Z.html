@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-MVVACQKN · freebsd/freebsd-src</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-MVVACQKN · freebsd/freebsd-src</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+<p class="id-badges">
+  <a class="id-badge" href="https://nvd.nist.gov/vuln/detail/CVE-2026-4747">CVE-2026-4747</a>
+</p>
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-unknown">-</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-high">high</span></span>
+</p>
+
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis of this finding.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-MVVACQKN: Unauthenticated remote code execution via svc_rpc_gss_validate stack overflow</h1>
+<p>svc_rpc_gss_validate() in the FreeBSD kernel RPCSEC_GSS implementation serialises the RPC header into a fixed 128-byte stack array (int32_t rpchdr[32]), writes 32 bytes of XDR fields, then memcpy's the raw on-wire credential body (oa-&gt;oa_base, oa-&gt;oa_length) into the remaining 96 bytes. xdr_callmsg() bounds oa_length only by MAX_AUTH_BYTES (400), so an attacker can overflow rpchdr by 304 fully-controlled bytes before any MIC verification occurs. Because rpchdr is int32_t[] rather than char[], plain -fstack-protector emits no canary, and the epilogue pops rbx/r12-r15/rbp and rets directly into attacker data. An unauthenticated network attacker who can reach port 2049 on a server with kgssapi.ko loaded first sends an RPCSEC_GSS_INIT to create a hash entry, then an RPCSEC_GSS_DATA with a 400-byte credential whose first 36 bytes satisfy xdr_rpc_gss_cred() and whose remaining 364 bytes carry a ROP chain. Working PoCs demonstrate a kernel crash, local nobody→root, and a fully remote root SSH-key plant on stock 14.4-RELEASE GENERIC.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> freebsd/freebsd-src<br>
+<strong>Version:</strong> FreeBSD 8.0 - 14.4-RELEASE, releng/13.5, stable/14, stable/15, main<br>
+<strong>Location:</strong> <code>svc_rpc_gss_validate() in sys/rpc/rpcsec_gss/svc_rpcsec_gss.c</code>  </p>
+<h2>Technical Details</h2>
+<p>The root cause is that rpchdr is hard-coded to 128 bytes while the function writes 8*4 bytes of header plus up to MAX_AUTH_BYTES (400) of credential body into it, with no bounds check on the memcpy. The crash confirms direct control of saved callee-save registers and frame pointer: "Fatal trap 9: general protection fault while in kernel mode ... frame pointer = 0x28:0x4141414141414141 ... rbx/r12-r15/rbp: 4141414141414141", i.e. the return path pops attacker bytes straight off the clobbered stack and ret transfers control to attacker-chosen addresses.</p>
+<p><strong>Crash trace:</strong></p>
+<pre tabindex="0"><code>Fatal trap 9: general protection fault while in kernel mode
+instruction pointer = 0x20:0xffffffff8282ecc0    &lt;- the ret insn
+frame pointer       = 0x28:0x4141414141414141
+rbx: 4141414141414141  r12: 4141414141414141
+r13: 4141414141414141  r14: 4141414141414141
+r15: 4141414141414141  rbp: 4141414141414141
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>TCP-connect to port 2049.</li>
+<li>Send RPC CALL (prog=100003, vers=3, NULLPROC) with cred.flavor=RPCSEC_GSS, cred.len=20, gc_proc=RPCSEC_GSS_INIT, gc_handle_len=0, verf=AUTH_NULL, empty token — svc_rpc_gss_create_client() inserts a CLIENT_NEW entry into the hash with a predictable {hostid, boottime, sequential ci_id} handle and a 5-minute expiry, even though accept_sec_context() fails.</li>
+<li>Send RPC CALL with cred.flavor=RPCSEC_GSS, cred.len=400: first 36 bytes encode {gc_version=1, gc_proc=RPCSEC_GSS_DATA, gc_seq=1, gc_svc=1, gc_handle_len=16, gc_handle={hostid, boottime, ci_id}}, remaining 364 bytes are payload; verf=RPCSEC_GSS with garbage MIC.</li>
+<li>svc_rpc_gss_find_client() matches the handle, replay check passes (cl_seqlast=0 &lt; gc_seq=1), svc_rpc_gss_validate() writes 32 header bytes then memcpy's all 400 credential bytes into rpchdr+32; gss_verify_mic() on the NULL cl_ctx returns GSS_S_NO_CONTEXT cleanly.</li>
+<li>Function epilogue pops rbx, r12-r15, rbp from credential bytes 152-199 and ret pops byte 200 as RIP; bytes 208-399 form the ROP stack.</li>
+<li>ROP chain either zeroes the caller's cr_uid/cr_ruid (local PoC) or, across six INIT+DATA pairs, stages a path/key/iovec/uio blob into prison0.pr_path via a stosq gadget and then calls kern_openat()+kern_writev() with &amp;thread0_st to append an SSH key to /root/.ssh/authorized_keys (remote PoC).</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Suggested Fix</h2>
+<p>Enlarge rpchdr to hold the maximum possible write: int32_t rpchdr[(8*BYTES_PER_XDR_UNIT + RNDUP(MAX_AUTH_BYTES)) / sizeof(int32_t)]; apply the same change to the userland copy in lib/librpcsec_gss/svc_rpcsec_gss.c.</p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-MVVACQKN.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-MVVACQKN<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/lib/librpcsec_gss/svc_rpcsec_gss.c b/lib/librpcsec_gss/svc_rpcsec_gss.c</span>
+<span class="diff-h">index e9d39a813f8669..73b92371e6d0ed 100644</span>
+<span class="diff-h">--- a/lib/librpcsec_gss/svc_rpcsec_gss.c</span>
+<span class="diff-h">+++ b/lib/librpcsec_gss/svc_rpcsec_gss.c</span>
+<span class="diff-h">@@ -758,6 +758,14 @@ svc_rpc_gss_validate(struct svc_rpc_gss_client *client, struct rpc_msg *msg,</span>
+<span class="diff-c"> 	</span>
+<span class="diff-c"> 	memset(rpchdr, 0, sizeof(rpchdr));</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+	oa = &amp;msg-&gt;rm_call.cb_cred;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	if (oa-&gt;oa_length &gt; sizeof(rpchdr) - 8 * BYTES_PER_XDR_UNIT) {</span>
+<span class="diff-a">+		log_debug(&quot;auth length %d exceeds maximum&quot;, oa-&gt;oa_length);</span>
+<span class="diff-a">+		client-&gt;cl_state = CLIENT_STALE;</span>
+<span class="diff-a">+		return (FALSE);</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> 	/* Reconstruct RPC header for signing (from xdr_callmsg). */</span>
+<span class="diff-c"> 	buf = rpchdr;</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, msg-&gt;rm_xid);</span>
+<span class="diff-h">@@ -766,7 +774,6 @@ svc_rpc_gss_validate(struct svc_rpc_gss_client *client, struct rpc_msg *msg,</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, msg-&gt;rm_call.cb_prog);</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, msg-&gt;rm_call.cb_vers);</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, msg-&gt;rm_call.cb_proc);</span>
+<span class="diff-d">-	oa = &amp;msg-&gt;rm_call.cb_cred;</span>
+<span class="diff-c"> 	IXDR_PUT_ENUM(buf, oa-&gt;oa_flavor);</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, oa-&gt;oa_length);</span>
+<span class="diff-c"> 	if (oa-&gt;oa_length) {</span>
+<span class="diff-h">diff --git a/sys/rpc/rpcsec_gss/svc_rpcsec_gss.c b/sys/rpc/rpcsec_gss/svc_rpcsec_gss.c</span>
+<span class="diff-h">index 35c90456083606..528112d5642aeb 100644</span>
+<span class="diff-h">--- a/sys/rpc/rpcsec_gss/svc_rpcsec_gss.c</span>
+<span class="diff-h">+++ b/sys/rpc/rpcsec_gss/svc_rpcsec_gss.c</span>
+<span class="diff-h">@@ -1170,6 +1170,15 @@ svc_rpc_gss_validate(struct svc_rpc_gss_client *client, struct rpc_msg *msg,</span>
+<span class="diff-c"> 	</span>
+<span class="diff-c"> 	memset(rpchdr, 0, sizeof(rpchdr));</span>
+<span class="diff-c"> </span>
+<span class="diff-a">+	oa = &amp;msg-&gt;rm_call.cb_cred;</span>
+<span class="diff-a">+</span>
+<span class="diff-a">+	if (oa-&gt;oa_length &gt; sizeof(rpchdr) - 8 * BYTES_PER_XDR_UNIT) {</span>
+<span class="diff-a">+		rpc_gss_log_debug(&quot;auth length %d exceeds maximum&quot;,</span>
+<span class="diff-a">+		    oa-&gt;oa_length);</span>
+<span class="diff-a">+		client-&gt;cl_state = CLIENT_STALE;</span>
+<span class="diff-a">+		return (FALSE);</span>
+<span class="diff-a">+	}</span>
+<span class="diff-a">+</span>
+<span class="diff-c"> 	/* Reconstruct RPC header for signing (from xdr_callmsg). */</span>
+<span class="diff-c"> 	buf = rpchdr;</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, msg-&gt;rm_xid);</span>
+<span class="diff-h">@@ -1178,7 +1187,6 @@ svc_rpc_gss_validate(struct svc_rpc_gss_client *client, struct rpc_msg *msg,</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, msg-&gt;rm_call.cb_prog);</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, msg-&gt;rm_call.cb_vers);</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, msg-&gt;rm_call.cb_proc);</span>
+<span class="diff-d">-	oa = &amp;msg-&gt;rm_call.cb_cred;</span>
+<span class="diff-c"> 	IXDR_PUT_ENUM(buf, oa-&gt;oa_flavor);</span>
+<span class="diff-c"> 	IXDR_PUT_LONG(buf, oa-&gt;oa_length);</span>
+<span class="diff-c"> 	if (oa-&gt;oa_length) {</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/freebsd/freebsd-src/commit/143293c14f8de00c6d3de88cd23fc224e7014206" rel="noopener noreferrer">https://github.com/freebsd/freebsd-src/commit/143293c14f8de00c6d3de88cd23fc224e7014206</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-20</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-20</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-20</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-26</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-02</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-06-02 18:00 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

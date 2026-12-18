@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-SJ7ZVBQB · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-SJ7ZVBQB · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-medium">medium</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-medium">medium</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Opus 4.6</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-SJ7ZVBQB: Heap-buffer-overflow in mpeg.h:70</h1>
+<p>While demuxing a crafted TiVo TY file, demux_video() in libavformat/ty.c:404 calls ff_parse_pes_pts() on a PES header located at the very end of the 128 KiB chunk buffer. ff_parse_pes_pts() unconditionally dereferences 5 bytes of timestamp data, and the pointer lands 0 bytes past the end of the 131200-byte heap allocation, producing a READ of size 1 beyond the buffer. An attacker controls the record layout and sizes in the TY container that position the PES header at the buffer boundary. The result is an out-of-bounds read that can crash the process or leak adjacent heap bytes into a parsed PTS value.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg<br>
+<strong>Location:</strong> <code>mpeg.h:70</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "READ of size 1 at 0x747fe6227880 ... heap-buffer-overflow ... in ff_parse_pes_pts /src/ffmpeg/libavformat/mpeg.h:70:22". The faulting address is exactly 0 bytes after a 131200-byte region, meaning demux_video() did not ensure at least 5 bytes remained in the chunk before invoking ff_parse_pes_pts() on the PES timestamp, so the inline helper reads past the allocation boundary.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 3263152788
+INFO: Loaded 1 modules   (117549 inline 8-bit counters): 117549 [0x60a860eeafc8, 0x60a860f07af5), 
+INFO: Loaded 1 PC tables (117549 PCs): 117549 [0x60a860f07af8,0x60a8610d2dc8), 
+/out/ffmpeg_dem_TY_fuzzer: Running 1 inputs 1 time(s) each.
+Running: /tmp/poc
+EXIT_CODE:1
+
+
+=== ASAN Report ===
+=================================================================
+==27==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x747fe6227880 at pc 0x60a860764362 bp 0x7ffce231f010 sp 0x7ffce231f008
+READ of size 1 at 0x747fe6227880 thread T0
+    #0 0x60a860764361 in ff_parse_pes_pts /src/ffmpeg/libavformat/mpeg.h:70:22
+    #1 0x60a860764361 in demux_video /src/ffmpeg/libavformat/ty.c:404:34
+    #2 0x60a860764361 in ty_read_packet /src/ffmpeg/libavformat/ty.c:687:19
+    #3 0x60a860526358 in ff_read_packet /src/ffmpeg/libavformat/demux.c:659:15
+    #4 0x60a86052882b in read_frame_internal /src/ffmpeg/libavformat/demux.c:1400:15
+    #5 0x60a8605281cd in av_read_frame /src/ffmpeg/libavformat/demux.c:1599:17
+    #6 0x60a86049694e in LLVMFuzzerTestOneInput /src/ffmpeg/tools/target_dem_fuzzer.c:209:15
+    #7 0x60a860333a7d in fuzzer::Fuzzer::ExecuteCallback(unsigned char const*, unsigned long) /src/llvm-project/compiler-rt/lib/fuzzer/FuzzerLoop.cpp:619:13
+    [... 15 more frames — full trace in crash.log]
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a TY file whose record table places a video record's PES header at the very end of the 128 KiB chunk buffer</li>
+<li>Deliver the file to the target (download, upload pipeline, transcoder, thumbnailer, etc.)</li>
+<li>av_read_frame() → ty_read_packet() → demux_video() calls ff_parse_pes_pts() on the boundary pointer, reading past the allocation</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-SJ7ZVBQB.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-SJ7ZVBQB<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-medium">medium</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libavformat/ty.c b/libavformat/ty.c</span>
+<span class="diff-h">index c637c35e7ca64..9be027fcca35b 100644</span>
+<span class="diff-h">--- a/libavformat/ty.c</span>
+<span class="diff-h">+++ b/libavformat/ty.c</span>
+<span class="diff-h">@@ -396,12 +396,16 @@ static int demux_video(AVFormatContext *s, TyRecHdr *rec_hdr, AVPacket *pkt)</span>
+<span class="diff-c">     int got_packet = 0;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     if (subrec_type != 0x02 &amp;&amp; subrec_type != 0x0c &amp;&amp;</span>
+<span class="diff-d">-        subrec_type != 0x08 &amp;&amp; rec_size &gt; 4) {</span>
+<span class="diff-a">+        subrec_type != 0x08 &amp;&amp; rec_size &gt; 7) {</span>
+<span class="diff-a">+</span>
+<span class="diff-c">         /* get the PTS from this packet if it has one.</span>
+<span class="diff-c">          * on S1, only 0x06 has PES.  On S2, however, most all do.</span>
+<span class="diff-c">          * Do NOT Pass the PES Header to the MPEG2 codec */</span>
+<span class="diff-c">         es_offset1 = find_es_header(ty_VideoPacket, ty-&gt;chunk + ty-&gt;cur_chunk_pos, 5);</span>
+<span class="diff-c">         if (es_offset1 != -1) {</span>
+<span class="diff-a">+            if (rec_size &lt; es_offset1 + VIDEO_PTS_OFFSET + 5)</span>
+<span class="diff-a">+                return AVERROR_INVALIDDATA;</span>
+<span class="diff-a">+</span>
+<span class="diff-c">             ty-&gt;last_video_pts = ff_parse_pes_pts(</span>
+<span class="diff-c">                     ty-&gt;chunk + ty-&gt;cur_chunk_pos + es_offset1 + VIDEO_PTS_OFFSET);</span>
+<span class="diff-c">             if (subrec_type != 0x06) {</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/FFmpeg/FFmpeg/commit/4492ad7228a381c2f0c8b79d333a59c7657311c9" rel="noopener noreferrer">https://github.com/FFmpeg/FFmpeg/commit/4492ad7228a381c2f0c8b79d333a59c7657311c9</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-13</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-19</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-17</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 23:45 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

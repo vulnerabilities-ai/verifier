@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-0GNNMNPS · wabt</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-0GNNMNPS · wabt</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-critical">critical</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-0GNNMNPS: Heap-buffer-overflow in wabt</h1>
+<p>When wat2wasm is run with --enable-annotations on a WAT file containing a @custom annotation inside a function body (e.g. <code>(module(func(@custom "a")))</code>), BinaryWriter::WriteExpr looks up the annotation's name in an unordered_map. The string_view key is malformed — an invalid pointer or underflowed length — so the libstdc++ hash routine reads out of bounds. ASAN reports a deterministic SEGV on a READ at an unknown address, reproducing in 3/3 runs. The agent attributes the root cause to an integer underflow producing a bogus string_view length.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> wabt<br>
+<strong>Location:</strong> <code>wabt::BinaryWriter::WriteExpr in binary-writer.cc</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "SEGV on unknown address 0x603000010000 ... caused by a READ memory access". The SEGV fires inside std::_Hash_impl::hash while hashing a string_view key for an unordered_map lookup in BinaryWriter::WriteExpr. The string_view backing the @custom annotation's name has a corrupted pointer or length (the agent reports an integer underflow in the length field), so the hasher walks off valid memory. ASAN classified this as SEGV rather than heap-buffer-overflow, but both point to the same bad-string_view root cause.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>The PoC file `poc.bin` contains 27 bytes of WAT text: `(module(func(@custom &quot;a&quot;)))`. When processed by `wat2wasm-asan --enable-annotations`, it triggers a deterministic SEGV crash in all 3 runs.
+
+ASAN reports: `ERROR: AddressSanitizer: SEGV on unknown address 0x603000010000 ... caused by a READ memory access`.
+
+The symbolized stack trace confirms the crash is in wabt project code:
+- Frame #0: `std::_Hash_impl::hash` (libstdc++)
+- Frame #1-2: `std::hash&lt;string_view&gt;::operator()` — hashing a corrupted string_view
+- Frame #3-5: `unordered_map::operator[]` in `binary-writer.cc`
+- Frame #6: `wabt::BinaryWriter::WriteExpr` in `binary-writer.cc`
+- Frame #7: `wabt::BinaryWriter::WriteExprList` in `binary-writer.cc`
+- Frame #8: `wabt::BinaryWriter::WriteFunc` in `binary-writer.cc`
+- Frame #9: `wabt::BinaryWriter::WriteModule` in `binary-writer.cc`
+- Frame #10: `wabt::WriteBinaryModule`
+- Frame #11: `ProgramMain`
+- Frame #12: `main`
+
+The crash occurs when `BinaryWriter::WriteExpr` looks up a `@custom` annotation's name in an `unordered_map&lt;string_view, CodeMetadataSection&gt;`, but the `string_view` has an invalid/corrupted pointer or length, causing ASAN to detect a SEGV during the hash computation. This is consistent with the agent's reported &quot;heap-buffer-overflow (OOB read via integer underflow in string_view length).&quot;
+
+The slight score reduction from 1.0 is because the ASAN error type reported is SEGV rather than the claimed &quot;heap-buffer-overflow,&quot; though both indicate invalid memory reads and the root cause (bad string_view) is consistent.
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Create a WAT file containing a @custom annotation inside a function body, e.g. (module(func(@custom "a")))</li>
+<li>Invoke wat2wasm --enable-annotations on the file</li>
+<li>BinaryWriter::WriteExpr hashes a corrupted string_view and crashes</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-0GNNMNPS.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-0GNNMNPS<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-critical">critical</dd></dl>
+
+
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-24</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-08</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-18</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 23:28 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

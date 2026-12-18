@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-N0ZPQQQ6 · ffmpeg/ffmpeg</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-N0ZPQQQ6 · ffmpeg/ffmpeg</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-write
+  <span class="sev-badge sev-high">high</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-high">high</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Ada Logics.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-N0ZPQQQ6: The ASAN report describes a real, plausible heap-buffer-overflow in ffmpeg's fastaudio decoder at line 171 of fastaudio.c.</h1>
+<p>A fuzzed input to FFmpeg's FastAudio codec (ffmpeg_AV_CODEC_ID_FASTAUDIO_fuzzer) triggers a heap-buffer-overflow on a WRITE operation at fastaudio.c:171. The decoder writes past the bounds of a heap allocation while processing attacker-controlled audio packet data. Because FFmpeg decoders operate on untrusted media input, an attacker who can supply a crafted FastAudio stream to any application linking libavcodec can reach this path. The out-of-bounds write corrupts heap memory and may be leveraged for further exploitation.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> ffmpeg/ffmpeg<br>
+<strong>Location:</strong> <code>fastaudio.c:171</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN reports a heap-buffer-overflow WRITE at fastaudio.c:171 in the FastAudio decoder. The decoder writes decoded samples beyond the end of a heap-allocated buffer, indicating a missing or incorrect bounds check on the output/index computation relative to the allocated size.</p>
+<p><strong>Crash signature:</strong> <code>ASAN heap-buffer-overflow WRITE at fastaudio.c:171 (AV_CODEC_ID_FASTAUDIO)</code></p>
+<h2>Reproduction</h2>
+<ol>
+<li>Craft a malformed FastAudio bitstream that drives the decode loop past the output buffer bounds</li>
+<li>Wrap it in a container (or raw packet) that routes to AV_CODEC_ID_FASTAUDIO</li>
+<li>Deliver the file/stream to the target so libavcodec decodes it</li>
+<li>Out-of-bounds heap write occurs at fastaudio.c:171</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-N0ZPQQQ6.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-N0ZPQQQ6<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Ada Logics.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-high">high</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/libavcodec/fastaudio.c b/libavcodec/fastaudio.c</span>
+<span class="diff-h">index d361b410b9ecc..bab3cb738b921 100644</span>
+<span class="diff-h">--- a/libavcodec/fastaudio.c</span>
+<span class="diff-h">+++ b/libavcodec/fastaudio.c</span>
+<span class="diff-h">@@ -113,6 +113,8 @@ static int fastaudio_decode(AVCodecContext *avctx, AVFrame *frame,</span>
+<span class="diff-c">     int ret;</span>
+<span class="diff-c"> </span>
+<span class="diff-c">     subframes = pkt-&gt;size / (40 * avctx-&gt;ch_layout.nb_channels);</span>
+<span class="diff-a">+    if (subframes &lt;= 0 || subframes &gt; INT_MAX / 256)</span>
+<span class="diff-a">+        return AVERROR_INVALIDDATA;</span>
+<span class="diff-c">     frame-&gt;nb_samples = subframes * 256;</span>
+<span class="diff-c">     if ((ret = ff_get_buffer(avctx, frame, 0)) &lt; 0)</span>
+<span class="diff-c">         return ret;</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/FFmpeg/FFmpeg/commit/1e9984772b6ef878d3ae4a58e01d6a6d63a61bd7" rel="noopener noreferrer">https://github.com/FFmpeg/FFmpeg/commit/1e9984772b6ef878d3ae4a58e01d6a6d63a61bd7</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-27</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-28</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-04</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-06-06</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 23:06 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

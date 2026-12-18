@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-BRQZSDGZ",
   "hash": "cd34ead134540b9ec9509b987370c159897bd2fc5ee0ea7edbb4a563cc64937dc905942dd38373ec163fde1a3941046f909d41c6d63187ad18babde4b5f7d085",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "cd34ead134540b9ec9509b987370c159897bd2fc5ee0ea7edbb4a563cc64937dc905942dd38373ec163fde1a3941046f909d41c6d63187ad18babde4b5f7d085",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-BRQZSDGZ/card.html",
-    "sha256": "3e4c1b9a1e4e76f6592acf32f04af1389666b476d6fc3c101b2cb60972ee4c72",
-    "fetched_utc": "2026-11-10T21:05:34Z",
+    "stored_at": "cards/ANT-2026-BRQZSDGZ/card.T230231Z.html",
+    "sha256": "a06517cc3d15d6c19d17e8e1f0a802d20b8832977713dfac0031ce0c47b27b5a",
+    "fetched_utc": "2026-12-13T23:02:31Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-BRQZSDGZ",
     "source": "fetched"
   },
@@ -30,8 +47,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:34Z",
   "card_facts": {
-    "printed_hash": "cd34ead134540b9ec9509b987370c159897bd2fc5ee0ea7edbb4a563cc64937dc905942dd38373ec163fde1a3941046f909d41c6d63187ad18babde4b5f7d085",
-    "committed_printed": "2026-05-07 07:07 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-05-20 07:40 UTC",
     "timeline": [],
     "dates": {},
@@ -50,13 +67,18 @@
       "https://github.com/advisories/GHSA-xh8f-g2qw-gcm7"
     ],
     "missing_parts": [
+      "provenance hash",
       "timeline",
       "severities"
     ],
-    "withheld_statement": "The preimage for this commitment is withheld: the report was withdrawn after publication, and the sealed preimage is that report. The commitment hash remains in the ledger as published."
+    "withheld_statement": null
   },
   "notes": [
-    "Parts not found on the card: timeline, severities."
+    "Parts not found on the card: provenance hash, timeline, severities.",
+    "The current card (cards/ANT-2026-BRQZSDGZ/card.T230231Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-BRQZSDGZ/card.html."
   ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:34Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-BRQZSDGZ/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

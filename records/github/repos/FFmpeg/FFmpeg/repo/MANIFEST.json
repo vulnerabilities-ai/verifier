@@ -72,6 +72,29 @@
       "stored_at": "records/github/repos/FFmpeg/FFmpeg/repo/response.T090909Z.json",
       "newly_stored": true,
       "sha256": "e23221b3e8ed6e43872ea0ba8d1d247ec66477c41d3f3be5a4b397f025ae77f2"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:21:25Z",
+      "url": "https://api.github.com/repos/FFmpeg/FFmpeg",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:21:26Z",
+      "final_url": "https://api.github.com/repos/FFmpeg/FFmpeg",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:21:26 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"7f53e1ed4f9ca5634a554611e119c143cd636e70649690130e1fe01e5480376b\"",
+        "Last-Modified": "Sun, 13 Dec 2026 18:17:55 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4995",
+        "X-RateLimit-Reset": "1797189630",
+        "X-RateLimit-Used": "5",
+        "X-GitHub-Request-Id": "4A1A:3976EE:25B1C26:6BA7438:6B1EE226"
+      },
+      "size_bytes": 6149,
+      "stored_at": "records/github/repos/FFmpeg/FFmpeg/repo/response.T182126Z.json",
+      "newly_stored": true,
+      "sha256": "6a5960ceb8c5c97ad7985c2adac2af09e6803127f4786a1870edeb9e44d33b68"
     }
   ]
 }

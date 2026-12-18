@@ -24,9 +24,23 @@
     {
       "name": "hash",
       "type": "string",
-      "meaning": "The commitment hash from the ledger.",
+      "meaning": "The commitment hash from the ledger. Since revision 45 the program's ledger no longer lists commitment hashes: the hash is the one the finding has in the last ledger we captured that listed them (see ledger_hash_source and ledger_hash_captured_utc).",
       "source_field": "hash",
       "label": "Independently verified"
+    },
+    {
+      "name": "ledger_hash_source",
+      "type": "string",
+      "meaning": "Our stored copy of the ledger the hash comes from (a path under captures/).",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "ledger_hash_captured_utc",
+      "type": "time",
+      "meaning": "When we captured that ledger. Our earlier ledger captures are the only commitment record we hold for revision 45 on.",
+      "source_field": null,
+      "label": null
     },
     {
       "name": "project",
@@ -487,6 +501,27 @@
       "name": "notes",
       "type": "string",
       "meaning": "Plain notes: differences between the ledger and public records (recorded, not judged), lookup reasons, and card notes.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "r2_status_now",
+      "type": "string",
+      "meaning": "'checked on current card' (R2 ran on the card as fetched last) or 'card no longer carries the preimage' (the card as fetched last has no preimage and no withheld statement; hash_check is the last conclusive result, from an earlier copy of the card). Empty when neither applies (no card fetched, or no conclusive result yet). A conclusive result (match, mismatch, preimage_withheld) is never replaced by unavailable.",
+      "source_field": null,
+      "label": "Independently verified"
+    },
+    {
+      "name": "r2_last_conclusive_at",
+      "type": "time",
+      "meaning": "When the card copy behind the last conclusive R2 result was fetched (empty when there is none, or for our manual copy of 2026-10-30, whose fetch time was not recorded).",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "r2_last_conclusive_card",
+      "type": "string",
+      "meaning": "The stored card file (a path under cards/) the last conclusive R2 result was run against.",
       "source_field": null,
       "label": null
     }

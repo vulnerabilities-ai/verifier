@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANT-2026-T6EKK5DB · openssh/openssh-portable</title>
+<link rel="icon" type="image/x-icon" href="/anthropic-serve/favicon.ico">
+<script>(function(){try{var t=localStorage.getItem("cvd_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/ledger.css">
+</head>
+<body>
+<main>
+<h1>ANT-2026-T6EKK5DB · openssh/openssh-portable</h1>
+<nav class="site-nav muted">
+<a href="../index.html">Overview</a>  ·
+<a href="../ledger/index.html">Ledger</a>  ·
+<a href="../archive/index.html">Archive</a>  ·
+<a href="../about/index.html">About</a>  <span class="theme-toggle">
+    <button type="button" data-set-theme="light">Light</button>
+    <button type="button" data-set-theme="dark">Dark</button>
+    <button type="button" data-set-theme="system">System</button>
+  </span>
+</nav>
+<h2>
+  oob-read
+  <span class="sev-badge sev-low">low</span>
+</h2>
+
+
+<p class="sev-compare">
+  <span class="sev-compare-label">Severity</span>
+  <span class="sev-compare-item">Claude <span class="sev-chip sev-critical">critical</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Security research firm <span class="sev-chip sev-low">low</span></span>
+  <span class="sev-compare-sep">·</span>
+  <span class="sev-compare-item">Maintainer <span class="sev-chip sev-unknown">-</span></span>
+</p>
+
+<p class="attribution">Discovered by
+<span class="model-chip">Claude Mythos Preview</span></p>
+
+
+<div class="marker">REPORT</div>
+<p class="section-intro">Anthropic's analysis. Disclosure to the maintainer was performed by Calif.</p>
+<div class="report-body" tabindex="0"><h1>ANT-2026-T6EKK5DB: heap-buffer-overflow (READ of size 1, 1 byte before allocation) in openssh</h1>
+<p>In the OpenSSH sftp client, the server's REALPATH response is stored as <code>pwd</code> and later passed to path_strip() during <code>ls</code>. A malicious SFTP server can return an empty string for REALPATH, making <code>pwd</code> a zero-length heap string. In path_strip(), <code>len = strlen(strip)</code> is 0 and <code>strncmp(path, strip, 0)</code> always succeeds, so the code evaluates <code>strip[len - 1]</code>, i.e. <code>strip[-1]</code>, reading one byte before the 1-byte allocation. The attacker controls the server responses and needs only the victim to connect and run <code>ls</code>. The result is a deterministic 1-byte out-of-bounds heap read.</p>
+<h2>Target</h2>
+<p><strong>Project:</strong> openssh/openssh-portable<br>
+<strong>Commit:</strong> <code>fe7dffba1e470987</code><br>
+<strong>Location:</strong> <code>sftp.c:377</code>  </p>
+<h2>Technical Details</h2>
+<p>ASAN: "READ of size 1 at 0x5020000000af ... 1 bytes to the left of 1-byte region". path_strip() computes <code>len = strlen(strip)</code> and, because <code>strncmp(path, strip, 0) == 0</code> unconditionally, proceeds to check <code>strip[len - 1] != '/'</code> without guarding against <code>len == 0</code>, producing a heap-buffer-underflow read at index -1 when the server-supplied <code>pwd</code> is empty.</p>
+<p><strong>Crash trace (truncated — full trace in attached crash.log):</strong></p>
+<pre tabindex="0"><code>sftp&gt; ls
+=================================================================
+==531==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x5020000000af at pc 0x556696487da0 bp 0x7ffee1187580 sp 0x7ffee1187570
+READ of size 1 at 0x5020000000af thread T0
+    #0 0x556696487d9f in path_strip /workspace/repo/sftp.c:377
+    #1 0x55669648ac77 in do_ls_dir /workspace/repo/sftp.c:867
+    #2 0x55669648fee9 in parse_dispatch_command /workspace/repo/sftp.c:1670
+    #3 0x5566964928c0 in interactive_loop /workspace/repo/sftp.c:2360
+    #4 0x556696493cb6 in main /workspace/repo/sftp.c:2702
+    #5 0x7a4bcf753d8f  (/lib/x86_64-linux-gnu/libc.so.6+0x29d8f)
+    #6 0x7a4bcf753e3f in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x29e3f)
+    #7 0x5566964868a4 in _start (/workspace/repo/sftp+0x1a8a4)
+
+allocated by thread T0 here:
+    #0 0x7a4bcfa4e887 in __interceptor_malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:145
+    #1 0x5566964afa60 in sshbuf_get_cstring /workspace/repo/sshbuf-getput-basic.c:290
+    #2 0x55669649a228 in sftp_realpath_expand /workspace/repo/sftp-client.c:1051
+    #3 0x55669649ed54 in sftp_realpath /workspace/repo/sftp-client.c:1068
+    #4 0x55669649232a in interactive_loop /workspace/repo/sftp.c:2269
+    #5 0x556696493cb6 in main /workspace/repo/sftp.c:2702
+    #6 0x7a4bcf753d8f  (/lib/x86_64-linux-gnu/libc.so.6+0x29d8f)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow /workspace/repo/sftp.c:377 in path_strip
+</code></pre>
+<h2>Reproduction</h2>
+<ol>
+<li>Attacker runs a malicious SFTP server (or MITMs one) that replies to SSH_FXP_REALPATH with an empty filename string</li>
+<li>Client stores empty string as <code>pwd</code> via sftp_realpath()</li>
+<li>Victim runs <code>ls</code>; do_ls_dir() calls path_strip(path, pwd)</li>
+<li>path_strip computes len=0, strncmp(...,0)==0, then dereferences strip[-1] → OOB read</li>
+</ol>
+<p><em>[No reproducer or sanitizer output attached — request from security-cvd@anthropic.com if needed.]</em></p>
+<h2>Acknowledgement</h2>
+<p>This vulnerability was discovered by Claude, Anthropic's AI assistant, and triaged by the Anthropic security team in collaboration with Anthropic Research. Please direct questions to security-cvd@anthropic.com and reference ANT-2026-T6EKK5DB.</p>
+<hr>
+<p><strong>Reference:</strong> ANT-2026-T6EKK5DB<br>
+<strong>Anthropic CVD Policy:</strong> https://www.anthropic.com/coordinated-vulnerability-disclosure</p></div>
+
+<div class="marker">SECURITY RESEARCH FIRM ANALYSIS</div>
+<p class="section-intro">Triage and disclosure were performed by Calif.</p>
+<dl class="vendor-analysis">
+<dt>Verdict</dt><dd><span class="verdict-chip verdict-tp">true positive</span></dd><dt>Severity</dt><dd class="sev-low">low</dd></dl>
+
+
+<div class="marker">UPSTREAM FIX</div>
+<p class="section-intro">The change that resolved this finding.</p>
+<div class="diff-block"><pre class="diff" tabindex="0"><code><span class="diff-h">diff --git a/sftp.c b/sftp.c</span>
+<span class="diff-h">index eebb166e8de4..0ab9206c2772 100644</span>
+<span class="diff-h">--- a/sftp.c</span>
+<span class="diff-h">+++ b/sftp.c</span>
+<span class="diff-h">@@ -1,4 +1,4 @@</span>
+<span class="diff-d">-/* $OpenBSD: sftp.c,v 1.250 2026/02/11 17:01:34 dtucker Exp $ */</span>
+<span class="diff-a">+/* $OpenBSD: sftp.c,v 1.251 2026/05/31 04:51:45 djm Exp $ */</span>
+<span class="diff-c"> /*</span>
+<span class="diff-c">  * Copyright (c) 2001-2004 Damien Miller &lt;djm@openbsd.org&gt;</span>
+<span class="diff-c">  *</span>
+<span class="diff-h">@@ -369,10 +369,9 @@ path_strip(const char *path, const char *strip)</span>
+<span class="diff-c"> {</span>
+<span class="diff-c"> 	size_t len;</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-	if (strip == NULL)</span>
+<span class="diff-a">+	if (strip == NULL || (len = strlen(strip)) == 0)</span>
+<span class="diff-c"> 		return (xstrdup(path));</span>
+<span class="diff-c"> </span>
+<span class="diff-d">-	len = strlen(strip);</span>
+<span class="diff-c"> 	if (strncmp(path, strip, len) == 0) {</span>
+<span class="diff-c"> 		if (strip[len - 1] != &#x27;/&#x27; &amp;&amp; path[len] == &#x27;/&#x27;)</span>
+<span class="diff-c"> 			len++;</span>
+<span class="diff-h">@@ -1283,6 +1282,8 @@ makeargv(const char *arg, int *argcp, int sloppy, char *lastquote,</span>
+<span class="diff-c"> 					/* Unescape everything */</span>
+<span class="diff-c"> 					/* XXX support \n and friends? */</span>
+<span class="diff-c"> 					i++;</span>
+<span class="diff-a">+					if (arg[i] == &#x27;\0&#x27;)</span>
+<span class="diff-a">+						goto early_nul;</span>
+<span class="diff-c"> 					argvs[j++] = arg[i];</span>
+<span class="diff-c"> 				}</span>
+<span class="diff-c"> 			}</span>
+<span class="diff-h">@@ -1293,6 +1294,7 @@ makeargv(const char *arg, int *argcp, int sloppy, char *lastquote,</span>
+<span class="diff-c"> 				goto string_done;</span>
+<span class="diff-c"> 		} else if (arg[i] == &#x27;\0&#x27;) {</span>
+<span class="diff-c"> 			if (state == MA_SQUOTE || state == MA_DQUOTE) {</span>
+<span class="diff-a">+ early_nul:</span>
+<span class="diff-c"> 				if (sloppy) {</span>
+<span class="diff-c"> 					state = MA_UNQUOTED;</span>
+<span class="diff-c"> 					if (terminated != NULL)</span></code></pre></div>
+<p class="kicker"><a href="https://github.com/openssh/openssh-portable/commit/073faa6beceea162eeeb7963c7352a6c851e507a" rel="noopener noreferrer">https://github.com/openssh/openssh-portable/commit/073faa6beceea162eeeb7963c7352a6c851e507a</a></p>
+
+
+
+<div class="marker">TIMELINE</div>
+<p class="section-intro">Recorded dates, in order.</p>
+<div class="figure">
+  <ol class="timeline">
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-03-27</span>
+      <span class="timeline-label">Discovered or logged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-08</span>
+      <span class="timeline-label">Sent to maintainer</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-09</span>
+      <span class="timeline-label">Maintainer acknowledged</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-05-31</span>
+      <span class="timeline-label">Patch released</span>
+    </li>
+    <li class="timeline-pt">
+      <span class="timeline-dot"></span>
+      <span class="timeline-date">2026-08-17</span>
+      <span class="timeline-label">Publicly revealed</span>
+    </li>
+  </ol>
+</div>
+
+<div class="marker">PROVENANCE</div>
+<p class="kicker">Revealed 2026-08-17 20:02 UTC</p>
+</main>
+<footer>
+  <p>Anthropic Frontier Red Team</p>
+  <p>Snapshot generated at 2026-12-05 01:38 UTC</p>
+  <p>Dates and times are in UTC</p>
+  <p>Archived snapshots remain available at their dated paths so any figure can be verified against the page that was live on that date</p>
+  <p><a href="../data/payload.json">payload.json</a></p>
+</footer>
+<script src="../assets/figures.js" data-root="../"></script>
+<script src="../assets/ledger.js"></script>
+</body>
+</html>

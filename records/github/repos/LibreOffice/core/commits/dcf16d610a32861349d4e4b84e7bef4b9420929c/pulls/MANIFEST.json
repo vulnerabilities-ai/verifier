@@ -69,6 +69,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:26:27Z",
+      "url": "https://api.github.com/repos/LibreOffice/core/commits/dcf16d610a32861349d4e4b84e7bef4b9420929c/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:26:28Z",
+      "final_url": "https://api.github.com/repos/LibreOffice/core/commits/dcf16d610a32861349d4e4b84e7bef4b9420929c/pulls",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:26:28 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"137203d58b72f58336953fea19b7ed58b96bee3ecdd9e86cac4f4c870c0e25e4\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4739",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "261",
+        "X-GitHub-Request-Id": "1DD9:19A02F:39917B:A411A0:6B1EE354"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

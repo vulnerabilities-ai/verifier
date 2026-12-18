@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-110HTZ5M",
   "hash": "16201330990313937c8b3a3daafb87057c94bbbed5c303c3b4c4da71a857d78c6775deb7527010b042ee68486a5a15a95a4ec8fa13319ecad7b6714567b11031",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "16201330990313937c8b3a3daafb87057c94bbbed5c303c3b4c4da71a857d78c6775deb7527010b042ee68486a5a15a95a4ec8fa13319ecad7b6714567b11031",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-110HTZ5M/card.html",
-    "sha256": "10f566d95378bfc1a808de0d29c48c2c349c101fcd770ca5e773a717c72dba92",
-    "fetched_utc": "2026-11-10T21:04:26Z",
+    "stored_at": "cards/ANT-2026-110HTZ5M/card.T230123Z.html",
+    "sha256": "c89d642d90f591a6e6620277d3298cd6dbc5c076fe5773787c0f0919f20758f1",
+    "fetched_utc": "2026-12-13T23:01:23Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-110HTZ5M",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:04:26Z",
   "card_facts": {
-    "printed_hash": "16201330990313937c8b3a3daafb87057c94bbbed5c303c3b4c4da71a857d78c6775deb7527010b042ee68486a5a15a95a4ec8fa13319ecad7b6714567b11031",
-    "committed_printed": "2026-05-28 15:09 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 20:01 UTC",
     "timeline": [
       {
@@ -64,15 +81,27 @@
       "maintainer": "-"
     },
     "links": {
-      "fix": [],
+      "fix": [
+        "https://github.com/kjur/jsrsasign/commit/d568de35c61178e9925edbed856145231e8242a3"
+      ],
       "advisory": [],
       "nvd": [],
       "ghsa": []
     },
-    "outside_links": [],
-    "missing_parts": [],
+    "outside_links": [
+      "https://github.com/kjur/jsrsasign/commit/d568de35c61178e9925edbed856145231e8242a3"
+    ],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-110HTZ5M/card.T230123Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-110HTZ5M/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:04:26Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-110HTZ5M/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

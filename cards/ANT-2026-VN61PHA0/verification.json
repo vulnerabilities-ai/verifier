@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-VN61PHA0",
   "hash": "792fb8eabe7a87b60f3e2d0dd223112d1c98a3a08735d4fed6c05796f6021939aab5dbf05b80c0a0dbbf9e3fb4d7dff530b824f32a837f35d8c97760ac460be9",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "792fb8eabe7a87b60f3e2d0dd223112d1c98a3a08735d4fed6c05796f6021939aab5dbf05b80c0a0dbbf9e3fb4d7dff530b824f32a837f35d8c97760ac460be9",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-VN61PHA0/card.html",
-    "sha256": "62e2cca44ab33aec96e4833f8f5f16ffb2c4718e76cfb81c607a4a2aa8b0ad3f",
-    "fetched_utc": "2026-11-10T21:07:38Z",
+    "stored_at": "cards/ANT-2026-VN61PHA0/card.T230435Z.html",
+    "sha256": "30ffd202c3c4107b32318ffb354ef086a1f1581bbccb60b92cbc2b55cd928488",
+    "fetched_utc": "2026-12-13T23:04:35Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-VN61PHA0",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:07:38Z",
   "card_facts": {
-    "printed_hash": "792fb8eabe7a87b60f3e2d0dd223112d1c98a3a08735d4fed6c05796f6021939aab5dbf05b80c0a0dbbf9e3fb4d7dff530b824f32a837f35d8c97760ac460be9",
-    "committed_printed": "2026-05-07 07:06 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 17:47 UTC",
     "timeline": [
       {
@@ -80,9 +97,17 @@
       "https://github.com/go-gitea/gitea/commit/66a3723cbb1d2224be9dc62483902b6b2df226c0",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-58435"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-VN61PHA0/card.T230435Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-VN61PHA0/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:07:38Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-VN61PHA0/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

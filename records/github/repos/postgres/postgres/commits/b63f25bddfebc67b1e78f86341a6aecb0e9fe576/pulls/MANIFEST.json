@@ -69,6 +69,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-13T18:28:18Z",
+      "url": "https://api.github.com/repos/postgres/postgres/commits/b63f25bddfebc67b1e78f86341a6aecb0e9fe576/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-13T18:28:19Z",
+      "final_url": "https://api.github.com/repos/postgres/postgres/commits/b63f25bddfebc67b1e78f86341a6aecb0e9fe576/pulls",
+      "headers": {
+        "Date": "Sun, 13 Dec 2026 18:28:19 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"137203d58b72f58336953fea19b7ed58b96bee3ecdd9e86cac4f4c870c0e25e4\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4624",
+        "X-RateLimit-Reset": "1797189632",
+        "X-RateLimit-Used": "376",
+        "X-GitHub-Request-Id": "B886:3976EE:26285C2:6CF857E:6B1EE3C3"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

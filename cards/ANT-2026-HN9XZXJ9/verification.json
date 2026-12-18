@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-HN9XZXJ9",
   "hash": "29af186542c112b5343a65f02c7172778fb1557257c7f93bae53f138452377c80bff2e5179a0fdc789f462a28ae262e222512a5257acc425172a7f894d2c5468",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "29af186542c112b5343a65f02c7172778fb1557257c7f93bae53f138452377c80bff2e5179a0fdc789f462a28ae262e222512a5257acc425172a7f894d2c5468",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-HN9XZXJ9/card.html",
-    "sha256": "def237492c91688c5eb0074427648c829228935d5b0a22c7d05e90903429a2e3",
-    "fetched_utc": "2026-11-10T21:06:22Z",
+    "stored_at": "cards/ANT-2026-HN9XZXJ9/card.T230319Z.html",
+    "sha256": "ccb8600781cbbd997c6ae641b6dbb1f68c19426629ac5750568ec24cead5fe16",
+    "fetched_utc": "2026-12-13T23:03:19Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-HN9XZXJ9",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:06:22Z",
   "card_facts": {
-    "printed_hash": "29af186542c112b5343a65f02c7172778fb1557257c7f93bae53f138452377c80bff2e5179a0fdc789f462a28ae262e222512a5257acc425172a7f894d2c5468",
-    "committed_printed": "2026-04-30 07:03 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-05-20 07:40 UTC",
     "timeline": [
       {
@@ -60,7 +77,7 @@
     },
     "severities": {
       "model": "critical",
-      "firm": "critical (revised; sealed as medium)",
+      "firm": "critical",
       "maintainer": "-"
     },
     "links": {
@@ -77,9 +94,17 @@
       "https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-p6r2-4hgm-m6ff",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-45700"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-HN9XZXJ9/card.T230319Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-HN9XZXJ9/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:06:22Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-HN9XZXJ9/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-AYWQW7P2",
   "hash": "c437365f3af15fb6db66d201e976b79c3cd9f89a37e15f897449b63d820ae951ecb1b647c56e7bc44774c928fbadf2437715bff69c2a687000563ff2260c9acc",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "c437365f3af15fb6db66d201e976b79c3cd9f89a37e15f897449b63d820ae951ecb1b647c56e7bc44774c928fbadf2437715bff69c2a687000563ff2260c9acc",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-AYWQW7P2/card.html",
-    "sha256": "533e0fb6a6ef9e111576846b2ec769760a2495a27d613c92859fe39a93d8616f",
-    "fetched_utc": "2026-11-10T21:05:27Z",
+    "stored_at": "cards/ANT-2026-AYWQW7P2/card.T230224Z.html",
+    "sha256": "0892b24ae703a9b9e12e2233bd5b66635de8bde142f1601ac37e479bbf080b77",
+    "fetched_utc": "2026-12-13T23:02:24Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-AYWQW7P2",
     "source": "fetched"
   },
@@ -26,8 +43,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:27Z",
   "card_facts": {
-    "printed_hash": "c437365f3af15fb6db66d201e976b79c3cd9f89a37e15f897449b63d820ae951ecb1b647c56e7bc44774c928fbadf2437715bff69c2a687000563ff2260c9acc",
-    "committed_printed": "2026-05-28 15:09 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 17:47 UTC",
     "timeline": [
       {
@@ -80,9 +97,17 @@
       "https://github.com/openssl/openssl/commit/f4129fbe3cde786d363510069fe297234f99be8f",
       "https://nvd.nist.gov/vuln/detail/CVE-2026-45447"
     ],
-    "missing_parts": [],
+    "missing_parts": [
+      "provenance hash"
+    ],
     "withheld_statement": null
   },
-  "notes": [],
+  "notes": [
+    "Parts not found on the card: provenance hash.",
+    "The current card (cards/ANT-2026-AYWQW7P2/card.T230224Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-AYWQW7P2/card.html."
+  ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:27Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-AYWQW7P2/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }

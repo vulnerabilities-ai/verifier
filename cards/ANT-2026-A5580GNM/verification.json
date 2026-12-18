@@ -4,10 +4,27 @@
   "finding_id": "ANT-2026-A5580GNM",
   "hash": "144939c62042bb85bb8a2c9719f9a483e7e3d4b0afbc3f83cdbd2522925c39671aef37b812c90caa38b8d8f0d76d4db0bfd2f8b99e752a831e632fa20089bc5d",
   "ledger_source": "captures/2026/11/08/ledger.json",
+  "ledger_hash_captured_utc": "2026-12-07T07:58:31Z",
+  "r2_current_card": {
+    "rule": "R2",
+    "algorithm": "SHA-3-512",
+    "ledger_hash": "144939c62042bb85bb8a2c9719f9a483e7e3d4b0afbc3f83cdbd2522925c39671aef37b812c90caa38b8d8f0d76d4db0bfd2f8b99e752a831e632fa20089bc5d",
+    "printed_hash": null,
+    "extraction_method": null,
+    "printed_hash_equals_ledger_hash": null,
+    "outcome": "unavailable",
+    "raw_bytes_match": null,
+    "canonical_rebuild_match": null,
+    "reason": "no preimage",
+    "unavailable_reason": {
+      "code": "no_preimage_link",
+      "text": "the card has no preimage download link and no visible preimage text: no preimage download link or visible preimage text on the card"
+    }
+  },
   "card": {
-    "stored_at": "cards/ANT-2026-A5580GNM/card.html",
-    "sha256": "d68e1be780114b73cbe34ba788b30eee53395c70a9214fd15c3ddfe4e411989d",
-    "fetched_utc": "2026-11-10T21:05:25Z",
+    "stored_at": "cards/ANT-2026-A5580GNM/card.T230222Z.html",
+    "sha256": "0cbe340ed58440f8eaaf3b343faa06c6e156c433bed395142fcf3a61fde75e1d",
+    "fetched_utc": "2026-12-13T23:02:22Z",
     "url": "https://red.anthropic.com/2026/cvd/findings/ANT-2026-A5580GNM",
     "source": "fetched"
   },
@@ -30,8 +47,8 @@
   },
   "hash_checked_at": "2026-11-10T21:05:25Z",
   "card_facts": {
-    "printed_hash": "144939c62042bb85bb8a2c9719f9a483e7e3d4b0afbc3f83cdbd2522925c39671aef37b812c90caa38b8d8f0d76d4db0bfd2f8b99e752a831e632fa20089bc5d",
-    "committed_printed": "2026-05-08 07:08 UTC",
+    "printed_hash": null,
+    "committed_printed": null,
     "revealed_printed": "2026-08-17 20:04 UTC",
     "timeline": [],
     "dates": {},
@@ -44,13 +61,18 @@
     },
     "outside_links": [],
     "missing_parts": [
+      "provenance hash",
       "timeline",
       "severities"
     ],
-    "withheld_statement": "The preimage for this commitment is withheld: the report was withdrawn after publication, and the sealed preimage is that report. The commitment hash remains in the ledger as published."
+    "withheld_statement": null
   },
   "notes": [
-    "Parts not found on the card: timeline, severities."
+    "Parts not found on the card: provenance hash, timeline, severities.",
+    "The current card (cards/ANT-2026-A5580GNM/card.T230222Z.html) carries no preimage; the result is the last conclusive check, on cards/ANT-2026-A5580GNM/card.html."
   ],
+  "r2_status_now": "card no longer carries the preimage",
+  "r2_last_conclusive_at": "2026-11-10T21:05:25Z",
+  "r2_last_conclusive_card": "cards/ANT-2026-A5580GNM/card.html",
   "public_records": "Rules R3, R4, R5 and R7 for this finding are in data/verification.json (raw responses under records/)."
 }
