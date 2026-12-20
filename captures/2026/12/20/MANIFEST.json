@@ -1,0 +1,371 @@
+{
+  "schema_version": 1,
+  "program": "anthropic-cvd",
+  "date_utc": "2026-12-20",
+  "about": "Raw files exactly as served. Each run lists what was fetched. When bytes were identical to a copy already in the archive, stored_at points to that copy instead of saving a duplicate.",
+  "runs": [
+    {
+      "run_id": "50625528562-1",
+      "trigger": "schedule",
+      "started_utc": "2026-12-20T12:32:04Z",
+      "finished_utc": "2026-12-20T12:32:09Z",
+      "base_url": "https://red.anthropic.com/2026/cvd/",
+      "user_agent": "vulnerabilities.ai-verifier/1.0.0 (+https://github.com/vulnerabilities-ai/verifier; verifier@vulnerabilities.ai)",
+      "robots": {
+        "red.anthropic.com": {
+          "robots_url": "https://red.anthropic.com/robots.txt",
+          "status": 200,
+          "fetched_utc": "2026-12-20T12:32:04Z",
+          "sha256": "ad2b664bf483f10ee3ef55e60e0c6877925cc908c62cc17138594e84a8cbc494",
+          "checked": {
+            "https://red.anthropic.com/2026/cvd/": true,
+            "https://red.anthropic.com/2026/cvd/data/payload.json": true,
+            "https://red.anthropic.com/2026/cvd/data/ledger.json": true,
+            "https://red.anthropic.com/2026/cvd/about/index.html": true,
+            "https://red.anthropic.com/2026/cvd/archive/index.html": true
+          }
+        },
+        "web.archive.org": {
+          "robots_url": "https://web.archive.org/robots.txt",
+          "status": 404,
+          "fetched_utc": "2026-12-20T12:32:04Z",
+          "sha256": null,
+          "checked": {
+            "https://web.archive.org/save": true,
+            "https://web.archive.org/save/status/job": true,
+            "https://web.archive.org/web/20260101000000id_/https://red.anthropic.com/2026/cvd/": true,
+            "https://web.archive.org/web/20260101000000id_/https://red.anthropic.com/2026/cvd/data/payload.json": true,
+            "https://web.archive.org/web/20260101000000id_/https://red.anthropic.com/2026/cvd/data/ledger.json": true
+          }
+        },
+        "archive.org": {
+          "robots_url": "https://archive.org/robots.txt",
+          "status": 200,
+          "fetched_utc": "2026-12-20T12:32:04Z",
+          "sha256": "83e00f46c71e9fa872694af73fa9c15a615b9052b2f10820a3d146bc506c6161",
+          "checked": {
+            "https://archive.org/wayback/available?url=https%3A%2F%2Fred.anthropic.com%2F2026%2Fcvd%2F&timestamp=20260101000000": true,
+            "https://archive.org/wayback/available?url=https%3A%2F%2Fred.anthropic.com%2F2026%2Fcvd%2Fdata%2Fpayload.json&timestamp=20260101000000": true,
+            "https://archive.org/wayback/available?url=https%3A%2F%2Fred.anthropic.com%2F2026%2Fcvd%2Fdata%2Fledger.json&timestamp=20260101000000": true
+          }
+        }
+      },
+      "files": [
+        {
+          "name": "dashboard.html",
+          "url": "https://red.anthropic.com/2026/cvd/",
+          "final_url": "https://red.anthropic.com/2026/cvd/",
+          "status": 200,
+          "fetched_utc": "2026-12-20T12:32:05Z",
+          "etag": null,
+          "last_modified": null,
+          "content_type": "text/html; charset=utf-8",
+          "size_bytes": 125029,
+          "sha256": "b7b90c9fcd1c548f5c5f98d8389332df6aeaa4561346de2693977cb9b254a4ab",
+          "headers": {
+            "Date": "Sun, 20 Dec 2026 12:32:05 GMT",
+            "Content-Type": "text/html; charset=utf-8",
+            "Transfer-Encoding": "chunked",
+            "Connection": "close",
+            "x-content-type-options": "nosniff",
+            "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=gUyhCUDrbc%2BIddCoNBHxDHBL%2B%2BetrWYwvhlkfh9D1naY4FhhmVIHlzzyNJvd2YoQRM3K5IGEOtJwWKBvk5f8dBpP%2FQTPDi6fZE4Y6n7SutPIaoDpXoMEvXrdQyndlQztxQFZ0Q%3D%3D\"}]}",
+            "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=0, must-revalidate",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "Server": "cloudflare",
+            "cf-cache-status": "DYNAMIC",
+            "CF-RAY": "a6ceaaef9ffead1a-MSP",
+            "alt-svc": "h3=\":443\"; ma=86400"
+          },
+          "stored_at": "captures/2026/12/08/dashboard.html",
+          "newly_stored": false
+        },
+        {
+          "name": "payload.json",
+          "url": "https://red.anthropic.com/2026/cvd/data/payload.json",
+          "final_url": "https://red.anthropic.com/2026/cvd/data/payload.json",
+          "status": 200,
+          "fetched_utc": "2026-12-20T12:32:06Z",
+          "etag": "\"01a9612d98448590a27174e352aff281\"",
+          "last_modified": null,
+          "content_type": "application/json",
+          "size_bytes": 3763203,
+          "sha256": "8567a31d273e7f5c21cd96561f7caf453b9c7be89c78ef3f88b69cbd74c05855",
+          "headers": {
+            "Date": "Sun, 20 Dec 2026 12:32:06 GMT",
+            "Content-Type": "application/json",
+            "Content-Length": "3763203",
+            "Connection": "close",
+            "x-content-type-options": "nosniff",
+            "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Qpf3fx2usHM4qivKIpF%2BHumDIS62NyQPegpJSad7hioYKbE7Vm1Lp%2Bgf0nI0N6WWDtr5Xjbz2rbCz0GPSWn4kaRtXsJzcaFZ6UJO5cEfHQuUWgA4HcwDYPgtiAlASKZ%2FQbHvhQ%3D%3D\"}]}",
+            "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=0, must-revalidate",
+            "ETag": "\"01a9612d98448590a27174e352aff281\"",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "Server": "cloudflare",
+            "cf-cache-status": "DYNAMIC",
+            "CF-RAY": "a6ceaaf5dd4407d1-MSP",
+            "alt-svc": "h3=\":443\"; ma=86400"
+          },
+          "stored_at": "captures/2026/12/08/payload.json",
+          "newly_stored": false
+        },
+        {
+          "name": "ledger.json",
+          "url": "https://red.anthropic.com/2026/cvd/data/ledger.json",
+          "final_url": "https://red.anthropic.com/2026/cvd/data/ledger.json",
+          "status": 200,
+          "fetched_utc": "2026-12-20T12:32:07Z",
+          "etag": "\"ade5aa14f29b552993e62d06ce7c96ba\"",
+          "last_modified": null,
+          "content_type": "application/json",
+          "size_bytes": 3039116,
+          "sha256": "f6c9c3700866a0d36807a119bbb3f37021e878614903271e042537d6ffa23e82",
+          "headers": {
+            "Date": "Sun, 20 Dec 2026 12:32:07 GMT",
+            "Content-Type": "application/json",
+            "Content-Length": "3039116",
+            "Connection": "close",
+            "x-content-type-options": "nosniff",
+            "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=7T1T7mad9F1oKG0lYROgoW%2FYjzB5GhMvWkWIIMdHAzPBM3ulzsnm0Vpnn4u16%2FvHIBragm%2FA8ORbqNqNb0uwyh%2B%2BoUdzDDu%2FTbFZUhYbdAIwd4y%2Bd%2BgJ7A95hC3qAglxWZB7pQ%3D%3D\"}]}",
+            "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=0, must-revalidate",
+            "ETag": "\"ade5aa14f29b552993e62d06ce7c96ba\"",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "Server": "cloudflare",
+            "cf-cache-status": "DYNAMIC",
+            "CF-RAY": "a6ceaafc2f68acd6-MSP",
+            "alt-svc": "h3=\":443\"; ma=86400"
+          },
+          "stored_at": "captures/2026/12/08/ledger.json",
+          "newly_stored": false
+        },
+        {
+          "name": "about.html",
+          "url": "https://red.anthropic.com/2026/cvd/about/index.html",
+          "final_url": "https://red.anthropic.com/2026/cvd/about/",
+          "status": 200,
+          "fetched_utc": "2026-12-20T12:32:08Z",
+          "etag": null,
+          "last_modified": null,
+          "content_type": "text/html; charset=utf-8",
+          "size_bytes": 9663,
+          "sha256": "bc90b9094da3661a0053b984756a589d6ef182a33237fd4baac3168707bb0b9a",
+          "headers": {
+            "Date": "Sun, 20 Dec 2026 12:32:08 GMT",
+            "Content-Type": "text/html; charset=utf-8",
+            "Transfer-Encoding": "chunked",
+            "Connection": "close",
+            "x-content-type-options": "nosniff",
+            "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=GbS8ij3jGoHJGaBMW5%2B%2F0XaVY5l11BpeH0kojM5oEsZMK1wGyUCZJKBq8LPoDujEihcg%2BdzOB4YukaYwsxUWV5TvQ93l%2FEcEVruv5DjYZaCmyHrToxVbIj6LpRj6JbVX3Xp%2BGg%3D%3D\"}]}",
+            "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=0, must-revalidate",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "Server": "cloudflare",
+            "cf-cache-status": "DYNAMIC",
+            "CF-RAY": "a6ceab02df87751b-MSP",
+            "alt-svc": "h3=\":443\"; ma=86400"
+          },
+          "stored_at": "captures/2026/12/08/about.html",
+          "newly_stored": false
+        },
+        {
+          "name": "archive.html",
+          "url": "https://red.anthropic.com/2026/cvd/archive/index.html",
+          "final_url": "https://red.anthropic.com/2026/cvd/archive/",
+          "status": 200,
+          "fetched_utc": "2026-12-20T12:32:09Z",
+          "etag": null,
+          "last_modified": null,
+          "content_type": "text/html; charset=utf-8",
+          "size_bytes": 2243,
+          "sha256": "f32c51ecaa117ed36ac0517ae0a49350887e7221920749145bfa2324b89cb687",
+          "headers": {
+            "Date": "Sun, 20 Dec 2026 12:32:09 GMT",
+            "Content-Type": "text/html; charset=utf-8",
+            "Transfer-Encoding": "chunked",
+            "Connection": "close",
+            "x-content-type-options": "nosniff",
+            "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=c5ShlQC1H9mDPqtIWMGYdZmaPCd7E4dPHvOm7LvPBbNyMOsVR546PEoNvo61mw7nPQKHfniVhvfyrLXYMdYz1sthUVL%2FOz4amtjsIEQo1ZE8cHcDkt8HGbIqfS2YlESsTtzvVg%3D%3D\"}]}",
+            "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=0, must-revalidate",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "Server": "cloudflare",
+            "cf-cache-status": "DYNAMIC",
+            "CF-RAY": "a6ceab091976812b-MSP",
+            "alt-svc": "h3=\":443\"; ma=86400"
+          },
+          "stored_at": "captures/2026/12/08/archive.html",
+          "newly_stored": false
+        }
+      ],
+      "internet_archive": {
+        "mode": "authenticated",
+        "ok": true,
+        "receipts": 3,
+        "pending": [],
+        "items": [
+          {
+            "name": "dashboard.html",
+            "url": "https://red.anthropic.com/2026/cvd/",
+            "our_fetched_utc": "2026-12-20T12:32:05Z",
+            "our_sha256": "b7b90c9fcd1c548f5c5f98d8389332df6aeaa4561346de2693977cb9b254a4ab",
+            "status": "receipt",
+            "attempts": [
+              {
+                "requested_utc": "2026-12-20T12:32:09Z",
+                "mode": "authenticated",
+                "outcome": "error",
+                "error": "Could not reach https://web.archive.org/save/status/spn2-94bd0f25bd2104f3ddab87546dbaa55959353505: ConnectionRefusedError: [Errno 111] Connection refused"
+              },
+              {
+                "requested_utc": "2026-12-20T12:35:15Z",
+                "mode": "authenticated",
+                "outcome": "error",
+                "error": "Could not reach https://web.archive.org/save: ConnectionResetError: [Errno 104] Connection reset by peer"
+              },
+              {
+                "requested_utc": "2026-12-20T12:41:42Z",
+                "mode": "authenticated",
+                "outcome": "snapshot",
+                "job_id": "spn2-94bd0f25bd2104f3ddab87546dbaa55959353505",
+                "snapshot_timestamp": "20261220123221"
+              }
+            ],
+            "availability_checks": [
+              {
+                "checked_utc": "2026-12-20T12:33:09Z",
+                "query": "https://archive.org/wayback/available?url=https%3A%2F%2Fred.anthropic.com%2F2026%2Fcvd%2F&timestamp=20261220123205",
+                "our_fetched_utc": "2026-12-20T12:32:05Z",
+                "status": 200,
+                "closest_timestamp": "20261211234222",
+                "closest_url": "http://web.archive.org/web/20261211234222/https://red.anthropic.com/2026/cvd/",
+                "closest_status": "200",
+                "result": "none_after_our_fetch",
+                "seconds_after_our_fetch": -737383
+              },
+              {
+                "checked_utc": "2026-12-20T12:37:53Z",
+                "query": "https://archive.org/wayback/available?url=https%3A%2F%2Fred.anthropic.com%2F2026%2Fcvd%2F&timestamp=20261220123205",
+                "our_fetched_utc": "2026-12-20T12:32:05Z",
+                "status": 200,
+                "closest_timestamp": "20261211234222",
+                "closest_url": "http://web.archive.org/web/20261211234222/https://red.anthropic.com/2026/cvd/",
+                "closest_status": "200",
+                "result": "none_after_our_fetch",
+                "seconds_after_our_fetch": -737383
+              }
+            ],
+            "receipt": {
+              "source": "save-page-now",
+              "snapshot_timestamp": "20261220123221",
+              "snapshot_timestamp_utc": "2026-12-20T12:32:21Z",
+              "snapshot_url": "https://web.archive.org/web/20261220123221/https://red.anthropic.com/2026/cvd/",
+              "seconds_after_our_fetch": 16,
+              "raw_check": {
+                "raw_url": "https://web.archive.org/web/20261220123221id_/https://red.anthropic.com/2026/cvd/",
+                "checked_utc": "2026-12-20T12:41:58Z",
+                "result": "unavailable",
+                "error": "Could not reach https://web.archive.org/web/20261220123221id_/https://red.anthropic.com/2026/cvd/: ConnectionRefusedError: [Errno 111] Connection refused"
+              }
+            }
+          },
+          {
+            "name": "ledger.json",
+            "url": "https://red.anthropic.com/2026/cvd/data/ledger.json",
+            "our_fetched_utc": "2026-12-20T12:32:07Z",
+            "our_sha256": "f6c9c3700866a0d36807a119bbb3f37021e878614903271e042537d6ffa23e82",
+            "status": "receipt",
+            "attempts": [
+              {
+                "requested_utc": "2026-12-20T12:33:10Z",
+                "mode": "authenticated",
+                "outcome": "error",
+                "error": "Could not reach https://web.archive.org/save: ConnectionRefusedError: [Errno 111] Connection refused"
+              }
+            ],
+            "availability_checks": [
+              {
+                "checked_utc": "2026-12-20T12:33:34Z",
+                "query": "https://archive.org/wayback/available?url=https%3A%2F%2Fred.anthropic.com%2F2026%2Fcvd%2Fdata%2Fledger.json&timestamp=20261220123207",
+                "our_fetched_utc": "2026-12-20T12:32:07Z",
+                "status": 200,
+                "closest_timestamp": "20261220123221",
+                "closest_url": "http://web.archive.org/web/20261220123221/https://red.anthropic.com/2026/cvd/data/ledger.json",
+                "closest_status": "200",
+                "result": "found_after_our_fetch",
+                "seconds_after_our_fetch": 14
+              }
+            ],
+            "receipt": {
+              "source": "availability-api",
+              "snapshot_timestamp": "20261220123221",
+              "snapshot_timestamp_utc": "2026-12-20T12:32:21Z",
+              "snapshot_url": "https://web.archive.org/web/20261220123221/https://red.anthropic.com/2026/cvd/data/ledger.json",
+              "seconds_after_our_fetch": 14,
+              "raw_check": {
+                "raw_url": "https://web.archive.org/web/20261220123221id_/https://red.anthropic.com/2026/cvd/data/ledger.json",
+                "checked_utc": "2026-12-20T12:33:35Z",
+                "result": "unavailable",
+                "error": "Could not reach https://web.archive.org/web/20261220123221id_/https://red.anthropic.com/2026/cvd/data/ledger.json: ConnectionRefusedError: [Errno 111] Connection refused"
+              }
+            }
+          },
+          {
+            "name": "payload.json",
+            "url": "https://red.anthropic.com/2026/cvd/data/payload.json",
+            "our_fetched_utc": "2026-12-20T12:32:06Z",
+            "our_sha256": "8567a31d273e7f5c21cd96561f7caf453b9c7be89c78ef3f88b69cbd74c05855",
+            "status": "receipt",
+            "attempts": [
+              {
+                "requested_utc": "2026-12-20T12:33:51Z",
+                "mode": "authenticated",
+                "outcome": "error",
+                "error": "Could not reach https://web.archive.org/save: ConnectionRefusedError: [Errno 111] Connection refused"
+              },
+              {
+                "requested_utc": "2026-12-20T12:37:53Z",
+                "mode": "authenticated",
+                "outcome": "snapshot",
+                "job_id": "spn2-eb79dcbbfd7619fe2f0eff097f68cb94b44c204d",
+                "snapshot_timestamp": "20261220123759"
+              }
+            ],
+            "availability_checks": [
+              {
+                "checked_utc": "2026-12-20T12:34:14Z",
+                "query": "https://archive.org/wayback/available?url=https%3A%2F%2Fred.anthropic.com%2F2026%2Fcvd%2Fdata%2Fpayload.json&timestamp=20261220123206",
+                "our_fetched_utc": "2026-12-20T12:32:06Z",
+                "status": 200,
+                "closest_timestamp": "20261216172246",
+                "closest_url": "http://web.archive.org/web/20261216172246/https://red.anthropic.com/2026/cvd/data/payload.json",
+                "closest_status": "200",
+                "result": "none_after_our_fetch",
+                "seconds_after_our_fetch": -328160
+              }
+            ],
+            "receipt": {
+              "source": "save-page-now",
+              "snapshot_timestamp": "20261220123759",
+              "snapshot_timestamp_utc": "2026-12-20T12:37:59Z",
+              "snapshot_url": "https://web.archive.org/web/20261220123759/https://red.anthropic.com/2026/cvd/data/payload.json",
+              "seconds_after_our_fetch": 353,
+              "raw_check": {
+                "raw_url": "https://web.archive.org/web/20261220123759id_/https://red.anthropic.com/2026/cvd/data/payload.json",
+                "checked_utc": "2026-12-20T12:38:09Z",
+                "result": "unavailable",
+                "error": "Could not reach https://web.archive.org/web/20261220123759id_/https://red.anthropic.com/2026/cvd/data/payload.json: ConnectionRefusedError: [Errno 111] Connection refused"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
