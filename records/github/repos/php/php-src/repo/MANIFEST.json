@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/php/php-src/repo/response.T182208Z.json",
       "newly_stored": true,
       "sha256": "931a9c9688eecbb1b68ad050a4807f27a1943be1834a69e955c07e4de9aa804d"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:29:11Z",
+      "url": "https://api.github.com/repos/php/php-src",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:29:11Z",
+      "final_url": "https://api.github.com/repos/php/php-src",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:29:11 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"46961a075e83c55722b577d650bdd668720f8c7b8231614fb9e83b6a831108cc\"",
+        "Last-Modified": "Sun, 20 Dec 2026 15:05:32 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4951",
+        "X-RateLimit-Reset": "1797802105",
+        "X-RateLimit-Used": "49",
+        "X-GitHub-Request-Id": "2443:255C54:6704A:1255C3:6B283A97"
+      },
+      "size_bytes": 5927,
+      "stored_at": "records/github/repos/php/php-src/repo/response.T202911Z.json",
+      "newly_stored": true,
+      "sha256": "fca402b1d5681ed426d8296efe902db95c632cf62d027a6a189a3f78570fe2e8"
     }
   ]
 }

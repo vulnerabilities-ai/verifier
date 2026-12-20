@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/libexpat/libexpat/compare/master...db1a48091b40f6892e622a282eba20752e6860ad/response.T184541Z.json",
       "newly_stored": true,
       "sha256": "efdc34b3bdc832f4ad825462c423f98c8c37db57cf8538dc7358a695e72aa81e"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:53:35Z",
+      "url": "https://api.github.com/repos/libexpat/libexpat/compare/master...db1a48091b40f6892e622a282eba20752e6860ad",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:53:35Z",
+      "final_url": "https://api.github.com/repos/libexpat/libexpat/compare/master...db1a48091b40f6892e622a282eba20752e6860ad",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:53:36 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"5a6727b10172127a2feacaa84dceaa67d5e8b31f885707eee3e7db0675d816b5\"",
+        "Last-Modified": "Sun, 20 Dec 2026 18:10:16 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4409",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "591",
+        "X-GitHub-Request-Id": "2446:255C54:16754C:405B3F:6B28404F"
+      },
+      "size_bytes": 10404,
+      "stored_at": "records/github/repos/libexpat/libexpat/compare/master...db1a48091b40f6892e622a282eba20752e6860ad/response.T205335Z.json",
+      "newly_stored": true,
+      "sha256": "5911e26c9882089b540e015338fac229894df9572e4dc495cdbebab8e1c3d5bd"
     }
   ]
 }

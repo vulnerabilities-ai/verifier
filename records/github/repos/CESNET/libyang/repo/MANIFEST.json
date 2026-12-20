@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/CESNET/libyang/repo/response.T182124Z.json",
       "newly_stored": true,
       "sha256": "8ab5d9f46a682f4100cfff414e6ce3f409dd214acd2ef8ca8ce59cb36479328d"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:28:27Z",
+      "url": "https://api.github.com/repos/CESNET/libyang",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:28:27Z",
+      "final_url": "https://api.github.com/repos/CESNET/libyang",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:28:27 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"2e689fbfc5c09b348ac235214880c681df21dfd1ac23e7cd00786118492ddce2\"",
+        "Last-Modified": "Wed, 16 Dec 2026 13:35:46 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4997",
+        "X-RateLimit-Reset": "1797802105",
+        "X-RateLimit-Used": "3",
+        "X-GitHub-Request-Id": "2442:27B1E5:88157B:183425A:6B283A6B"
+      },
+      "size_bytes": 6229,
+      "stored_at": "records/github/repos/CESNET/libyang/repo/response.T202827Z.json",
+      "newly_stored": true,
+      "sha256": "f64d11e6ae1d5d15eed9170c9b18e3589fca7ff187ea4f9edbcd5dd0c1b64946"
     }
   ]
 }

@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/openssl/openssl/repo/response.T182207Z.json",
       "newly_stored": true,
       "sha256": "fbdbc580fec3bd6b316322750f0582e273e1e4bc6f51a2cafc386b759ca1c37d"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:29:10Z",
+      "url": "https://api.github.com/repos/openssl/openssl",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:29:10Z",
+      "final_url": "https://api.github.com/repos/openssl/openssl",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:29:10 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"7fed309cbaa6052857d0e2b06a42d77a427e50176afce215edb2831247264849\"",
+        "Last-Modified": "Sun, 20 Dec 2026 14:41:49 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4952",
+        "X-RateLimit-Reset": "1797802105",
+        "X-RateLimit-Used": "48",
+        "X-GitHub-Request-Id": "2442:3298AF:65B0A:12107A:6B283A96"
+      },
+      "size_bytes": 6271,
+      "stored_at": "records/github/repos/openssl/openssl/repo/response.T202910Z.json",
+      "newly_stored": true,
+      "sha256": "f473b273249faaccff94d0924a849690c87d56be5ca15e8643eda1d1546b08a8"
     }
   ]
 }

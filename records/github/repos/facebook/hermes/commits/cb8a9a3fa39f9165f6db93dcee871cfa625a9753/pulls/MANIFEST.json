@@ -91,6 +91,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:35:14Z",
+      "url": "https://api.github.com/repos/facebook/hermes/commits/cb8a9a3fa39f9165f6db93dcee871cfa625a9753/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:35:15Z",
+      "final_url": "https://api.github.com/repositories/154201259/commits/cb8a9a3fa39f9165f6db93dcee871cfa625a9753/pulls",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:35:15 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"c5daac783476b1abe88179493dad2289a20372e9666c727822b4ab26d9f2e8c5\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4683",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "317",
+        "X-GitHub-Request-Id": "2441:15ECCB:15C3ACE:3E7A87D:6B283C03"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

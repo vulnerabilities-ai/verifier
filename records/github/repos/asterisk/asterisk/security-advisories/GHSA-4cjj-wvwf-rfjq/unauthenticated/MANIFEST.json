@@ -30,6 +30,27 @@
       "url": "https://api.github.com/repos/asterisk/asterisk/security-advisories/GHSA-4cjj-wvwf-rfjq",
       "outcome": "rate_limited",
       "reason": "GitHub rate limit reached (HTTP 403)"
+    },
+    {
+      "attempted_utc": "2026-12-20T21:44:25Z",
+      "url": "https://api.github.com/repos/asterisk/asterisk/security-advisories/GHSA-4cjj-wvwf-rfjq",
+      "outcome": "fetched",
+      "status": 404,
+      "fetched_utc": "2026-12-20T21:44:25Z",
+      "final_url": "https://api.github.com/repos/asterisk/asterisk/security-advisories/GHSA-4cjj-wvwf-rfjq",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 21:44:25 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "X-RateLimit-Limit": "60",
+        "X-RateLimit-Remaining": "58",
+        "X-RateLimit-Used": "2",
+        "X-RateLimit-Reset": "1797804451",
+        "X-GitHub-Request-Id": "2848:210F73:3B52FD:A9BB47:6B284C39"
+      },
+      "size_bytes": 166,
+      "stored_at": "records/github/repos/langchain-ai/deepagentsjs/security-advisories/GHSA-h4jf-rhmw-rjfw/unauthenticated/response.json",
+      "newly_stored": false,
+      "sha256": "790eded25807b4eba5072a42f10b85b0dfc1712aaadb2e4b4fb39d0e3026223f"
     }
   ]
 }

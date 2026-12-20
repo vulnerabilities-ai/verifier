@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/util-linux/util-linux/repo/response.T182217Z.json",
       "newly_stored": true,
       "sha256": "9caf90bb431e303781af37f6d1750640af76659b367c43d92992ad85c9d574df"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:29:19Z",
+      "url": "https://api.github.com/repos/util-linux/util-linux",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:29:20Z",
+      "final_url": "https://api.github.com/repos/util-linux/util-linux",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:29:20 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"11edf08b218288a394d9cd68adc8316820908cefe897b90fab2184551e311f09\"",
+        "Last-Modified": "Sun, 20 Dec 2026 19:45:25 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4942",
+        "X-RateLimit-Reset": "1797802105",
+        "X-RateLimit-Used": "58",
+        "X-GitHub-Request-Id": "2445:182B41:73D28:14A60D:6B283AA0"
+      },
+      "size_bytes": 6476,
+      "stored_at": "records/github/repos/util-linux/util-linux/repo/response.T202920Z.json",
+      "newly_stored": true,
+      "sha256": "8039a5de3553a17b5c90962b2725fecb942df5760cbd3e8c5464b6eec7e75c0a"
     }
   ]
 }

@@ -91,6 +91,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:36:03Z",
+      "url": "https://api.github.com/repos/openssh/openssh-portable/commits/073faa6beceea162eeeb7963c7352a6c851e507a/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:36:04Z",
+      "final_url": "https://api.github.com/repos/openssh/openssh-portable/commits/073faa6beceea162eeeb7963c7352a6c851e507a/pulls",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:36:04 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"c5daac783476b1abe88179493dad2289a20372e9666c727822b4ab26d9f2e8c5\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4634",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "366",
+        "X-GitHub-Request-Id": "2440:1D1FC:B6C7E:207D3F:6B283C34"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

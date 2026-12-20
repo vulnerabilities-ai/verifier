@@ -95,6 +95,29 @@
       "stored_at": "records/github/advisories/GHSA-425r-vwq2-26qv/response.T182404Z.json",
       "newly_stored": true,
       "sha256": "fdf79ab97b8d3b540af2d7b3c190027778a6960e43d1aa6a7d7face86a0a7e8a"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:31:58Z",
+      "url": "https://api.github.com/advisories/GHSA-425r-vwq2-26qv",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:31:59Z",
+      "final_url": "https://api.github.com/advisories/GHSA-425r-vwq2-26qv",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:31:59 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"7ff330549b5fb65f0069eae6cb2835e60f0473a79cad0789804795a9e14a4024\"",
+        "Last-Modified": "Tue, 10 Nov 2026 15:32:44 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4883",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "117",
+        "X-GitHub-Request-Id": "2446:6ACF6:B35DAC:E000FE:6B283B3F"
+      },
+      "size_bytes": 1507,
+      "stored_at": "records/github/advisories/GHSA-425r-vwq2-26qv/response.T182404Z.json",
+      "newly_stored": false,
+      "sha256": "fdf79ab97b8d3b540af2d7b3c190027778a6960e43d1aa6a7d7face86a0a7e8a"
     }
   ]
 }
