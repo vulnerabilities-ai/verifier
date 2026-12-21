@@ -25,6 +25,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:29:32Z",
+      "url": "https://api.github.com/repos/torvalds/linux/commits/5133b61aaf437e5f25b1b396b14242a6bb0508e2/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:29:32Z",
+      "final_url": "https://api.github.com/repos/torvalds/linux/commits/5133b61aaf437e5f25b1b396b14242a6bb0508e2/pulls",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:29:32 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"c5daac783476b1abe88179493dad2289a20372e9666c727822b4ab26d9f2e8c5\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4990",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "10",
+        "X-GitHub-Request-Id": "2443:255C54:6AA0F:12FBD5:6B283AAC"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/wolfSSL/wolfssl/repo/response.T182219Z.json",
       "newly_stored": true,
       "sha256": "48cddb83565c3b89b2df6620ff37439eb7c84f8d35f0c6f910f129282a7d3c94"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:29:22Z",
+      "url": "https://api.github.com/repos/wolfSSL/wolfssl",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:29:22Z",
+      "final_url": "https://api.github.com/repos/wolfSSL/wolfssl",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:29:22 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"c72ec4985d888e1cd1c58e9d6e35928e4381fb1321fec1c0e05daafef98591bb\"",
+        "Last-Modified": "Sun, 20 Dec 2026 08:35:07 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4940",
+        "X-RateLimit-Reset": "1797802105",
+        "X-RateLimit-Used": "60",
+        "X-GitHub-Request-Id": "2440:1D1FC:692E7:12AB47:6B283AA2"
+      },
+      "size_bytes": 6621,
+      "stored_at": "records/github/repos/wolfSSL/wolfssl/repo/response.T202922Z.json",
+      "newly_stored": true,
+      "sha256": "d8badc6be3039436fe7dae8af2e78fa5b602f9f1a5a107adb267362ca01cef40"
     }
   ]
 }

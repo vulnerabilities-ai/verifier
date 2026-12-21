@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/WebKit/WebKit/repo/response.T182134Z.json",
       "newly_stored": true,
       "sha256": "14bb5e883f09757c605f4fa3eb51945ba3e02baa425e9cc03ed4f58c399a096f"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:28:37Z",
+      "url": "https://api.github.com/repos/WebKit/WebKit",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:28:37Z",
+      "final_url": "https://api.github.com/repos/WebKit/WebKit",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:28:37 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"b5b36db8d878ee8fe1790e79b2003ed2be3eb9a708bc0a9a88ba4f4d3a344d19\"",
+        "Last-Modified": "Sun, 20 Dec 2026 19:54:47 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4987",
+        "X-RateLimit-Reset": "1797802105",
+        "X-RateLimit-Used": "13",
+        "X-GitHub-Request-Id": "2445:1A1892:920CAB:19F91A0:6B283A75"
+      },
+      "size_bytes": 6067,
+      "stored_at": "records/github/repos/WebKit/WebKit/repo/response.T202837Z.json",
+      "newly_stored": true,
+      "sha256": "3df12af7ba20456e84bdb26fe2792cc2347029aeb4f3f41305bf6615a1fcbebd"
     }
   ]
 }

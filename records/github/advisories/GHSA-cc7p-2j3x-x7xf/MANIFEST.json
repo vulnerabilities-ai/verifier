@@ -95,6 +95,29 @@
       "stored_at": "records/github/advisories/GHSA-cc7p-2j3x-x7xf/response.T182426Z.json",
       "newly_stored": true,
       "sha256": "e39a664a9e415b803e81512d1f13bbe7662ae1d7927b6c2c390ae4c51eaed2b1"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:32:20Z",
+      "url": "https://api.github.com/advisories/GHSA-cc7p-2j3x-x7xf",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:32:21Z",
+      "final_url": "https://api.github.com/advisories/GHSA-cc7p-2j3x-x7xf",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:32:21 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"70e1166f4dcc65e3d98b74bdb66861a44dad60bb1c6373fa2d7b3fcfa5d10085\"",
+        "Last-Modified": "Wed, 07 Oct 2026 06:59:19 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4861",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "139",
+        "X-GitHub-Request-Id": "2446:6ACF6:B3634F:E007EA:6B283B55"
+      },
+      "size_bytes": 5776,
+      "stored_at": "records/github/advisories/GHSA-cc7p-2j3x-x7xf/response.T182426Z.json",
+      "newly_stored": false,
+      "sha256": "e39a664a9e415b803e81512d1f13bbe7662ae1d7927b6c2c390ae4c51eaed2b1"
     }
   ]
 }

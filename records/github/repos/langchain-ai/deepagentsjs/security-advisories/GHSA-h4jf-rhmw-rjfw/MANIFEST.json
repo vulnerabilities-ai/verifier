@@ -87,6 +87,27 @@
       "stored_at": "records/diagnostic/github/repos/facebook/hermes/security-advisories/GHSA-9qm2-7vmf-h64f/response.json",
       "newly_stored": false,
       "sha256": "0b57ad5216c075ad3fdabec93fd0757933ff8af45cb5b9c6ad8b2616b9930e39"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:54:03Z",
+      "url": "https://api.github.com/repos/langchain-ai/deepagentsjs/security-advisories/GHSA-h4jf-rhmw-rjfw",
+      "outcome": "fetched",
+      "status": 403,
+      "fetched_utc": "2026-12-20T20:54:03Z",
+      "final_url": "https://api.github.com/repos/langchain-ai/deepagentsjs/security-advisories/GHSA-h4jf-rhmw-rjfw",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:54:04 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4379",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "621",
+        "X-GitHub-Request-Id": "2447:101ACD:18BBFC:46D68A:6B28406B"
+      },
+      "size_bytes": 195,
+      "stored_at": "records/diagnostic/github/repos/facebook/hermes/security-advisories/GHSA-9qm2-7vmf-h64f/response.json",
+      "newly_stored": false,
+      "sha256": "0b57ad5216c075ad3fdabec93fd0757933ff8af45cb5b9c6ad8b2616b9930e39"
     }
   ]
 }

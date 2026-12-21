@@ -91,6 +91,28 @@
       "stored_at": "records/github/repos/OSGeo/gdal/commits/96d6b7415c8d43f5f9cefef609052dc9c6ae084b/pulls/response.T182654Z.json",
       "newly_stored": true,
       "sha256": "d516b4ab5e31cb9c13acf9585aefe031f1b70eba040c282d6f2dd70dd4102549"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:34:48Z",
+      "url": "https://api.github.com/repos/OSGeo/gdal/commits/96d6b7415c8d43f5f9cefef609052dc9c6ae084b/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:34:49Z",
+      "final_url": "https://api.github.com/repos/OSGeo/gdal/commits/96d6b7415c8d43f5f9cefef609052dc9c6ae084b/pulls",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:34:49 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"8a168ffe21339deae224946164735426b1feb7e74a5803534ca91b4bf24ff0d4\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4713",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "287",
+        "X-GitHub-Request-Id": "2441:15ECCB:15BDD3F:3E69F8E:6B283BE9"
+      },
+      "size_bytes": 15379,
+      "stored_at": "records/github/repos/OSGeo/gdal/commits/96d6b7415c8d43f5f9cefef609052dc9c6ae084b/pulls/response.T203449Z.json",
+      "newly_stored": true,
+      "sha256": "7b349016c1b9e1958e133f2e66e6f5bb34d195f17cb84770513f2e65a7a9b732"
     }
   ]
 }

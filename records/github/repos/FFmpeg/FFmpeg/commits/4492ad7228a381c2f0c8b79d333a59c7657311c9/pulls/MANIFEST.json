@@ -91,6 +91,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:33:38Z",
+      "url": "https://api.github.com/repos/FFmpeg/FFmpeg/commits/4492ad7228a381c2f0c8b79d333a59c7657311c9/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:33:39Z",
+      "final_url": "https://api.github.com/repos/FFmpeg/FFmpeg/commits/4492ad7228a381c2f0c8b79d333a59c7657311c9/pulls",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:33:39 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"c5daac783476b1abe88179493dad2289a20372e9666c727822b4ab26d9f2e8c5\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4783",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "217",
+        "X-GitHub-Request-Id": "2440:11807F:162F8B5:3FB9581:6B283BA3"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

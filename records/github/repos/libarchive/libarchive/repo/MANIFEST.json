@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/libarchive/libarchive/repo/response.T182153Z.json",
       "newly_stored": true,
       "sha256": "af79617d1a263c7b2796bceb7196ea12bd55ee67d6871355d89af0da94ebc95f"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:28:56Z",
+      "url": "https://api.github.com/repos/libarchive/libarchive",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:28:56Z",
+      "final_url": "https://api.github.com/repos/libarchive/libarchive",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:28:56 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"571c6b2d907eba94d7f73ff1191a1c1de89d1979bef5835419ce051d46fc856d\"",
+        "Last-Modified": "Sun, 20 Dec 2026 10:35:42 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4966",
+        "X-RateLimit-Reset": "1797802105",
+        "X-RateLimit-Used": "34",
+        "X-GitHub-Request-Id": "2443:1CD12F:8A9EA2:18A69D7:6B283A88"
+      },
+      "size_bytes": 6604,
+      "stored_at": "records/github/repos/libarchive/libarchive/repo/response.T202856Z.json",
+      "newly_stored": true,
+      "sha256": "07bacd148f2499edc9886d8c7ed33ccb0337878bc8cf423a24b28c5a3ad2dc12"
     }
   ]
 }

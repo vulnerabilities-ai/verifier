@@ -30,6 +30,27 @@
       "url": "https://api.github.com/advisories/GHSA-vc62-m939-7mqr",
       "outcome": "rate_limited",
       "reason": "GitHub rate limit reached (HTTP 403)"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:56:42Z",
+      "url": "https://api.github.com/advisories/GHSA-vc62-m939-7mqr",
+      "outcome": "fetched",
+      "status": 404,
+      "fetched_utc": "2026-12-20T20:56:42Z",
+      "final_url": "https://api.github.com/advisories/GHSA-vc62-m939-7mqr",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:56:42 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "X-RateLimit-Limit": "60",
+        "X-RateLimit-Remaining": "59",
+        "X-RateLimit-Used": "1",
+        "X-RateLimit-Reset": "1797803802",
+        "X-GitHub-Request-Id": "2440:121DD8:C108AB:2283E6C:6B28410A"
+      },
+      "size_bytes": 158,
+      "stored_at": "records/diagnostic/github/advisories-unauthenticated/GHSA-85fq-fc5f-7j7g/response.json",
+      "newly_stored": false,
+      "sha256": "2218b50c8a811e2f609d256cc18fa9a5c1ecabca78a58f10ea7977e8a8392684"
     }
   ]
 }

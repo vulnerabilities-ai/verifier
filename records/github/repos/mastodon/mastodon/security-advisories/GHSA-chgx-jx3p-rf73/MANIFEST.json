@@ -95,6 +95,29 @@
       "stored_at": "records/github/repos/mastodon/mastodon/security-advisories/GHSA-chgx-jx3p-rf73/response.json",
       "newly_stored": false,
       "sha256": "53494c2d95deae306151e632c40e9b943c04ce867fa38736d01ed28bb6f99d82"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:54:00Z",
+      "url": "https://api.github.com/repos/mastodon/mastodon/security-advisories/GHSA-chgx-jx3p-rf73",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:54:00Z",
+      "final_url": "https://api.github.com/repos/mastodon/mastodon/security-advisories/GHSA-chgx-jx3p-rf73",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:54:01 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"412990de282e09d7de3c8ab6f922ebf13653c030d5339e49a729af8a47edd263\"",
+        "Last-Modified": "Wed, 20 May 2026 14:16:02 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4382",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "618",
+        "X-GitHub-Request-Id": "2444:1FF334:16BF15:417362:6B284068"
+      },
+      "size_bytes": 4129,
+      "stored_at": "records/github/repos/mastodon/mastodon/security-advisories/GHSA-chgx-jx3p-rf73/response.json",
+      "newly_stored": false,
+      "sha256": "53494c2d95deae306151e632c40e9b943c04ce867fa38736d01ed28bb6f99d82"
     }
   ]
 }

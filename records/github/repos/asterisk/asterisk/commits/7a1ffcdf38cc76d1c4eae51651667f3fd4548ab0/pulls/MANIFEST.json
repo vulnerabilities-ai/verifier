@@ -91,6 +91,28 @@
       "stored_at": "records/github/repos/asterisk/asterisk/commits/7a1ffcdf38cc76d1c4eae51651667f3fd4548ab0/pulls/response.T182705Z.json",
       "newly_stored": true,
       "sha256": "5aa01982f78c81fc0e25c04d9f0bede84620cd1ce107c9252a7eff61b69679ae"
+    },
+    {
+      "attempted_utc": "2026-12-20T20:34:59Z",
+      "url": "https://api.github.com/repos/asterisk/asterisk/commits/7a1ffcdf38cc76d1c4eae51651667f3fd4548ab0/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-20T20:35:00Z",
+      "final_url": "https://api.github.com/repos/asterisk/asterisk/commits/7a1ffcdf38cc76d1c4eae51651667f3fd4548ab0/pulls",
+      "headers": {
+        "Date": "Sun, 20 Dec 2026 20:35:00 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"a3b1e3fa9e0b25671fd9c441f8ed4f0b240387657e587d1aea43b44cf8ca6b34\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4702",
+        "X-RateLimit-Reset": "1797802163",
+        "X-RateLimit-Used": "298",
+        "X-GitHub-Request-Id": "2442:2505A8:1675D17:409269C:6B283BF4"
+      },
+      "size_bytes": 16937,
+      "stored_at": "records/github/repos/asterisk/asterisk/commits/7a1ffcdf38cc76d1c4eae51651667f3fd4548ab0/pulls/response.T203500Z.json",
+      "newly_stored": true,
+      "sha256": "d8139fc8f5e59beba40583b31abf91c54a689431ceebe709a466b19a55f43ff3"
     }
   ]
 }
