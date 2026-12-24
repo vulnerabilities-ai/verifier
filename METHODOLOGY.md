@@ -130,6 +130,7 @@ When a finding card says the preimage is withheld (a paragraph the program marks
 - **What is looked up.** For each CVE and GHSA ID on a revealed finding's ledger entry or card:
   - the GitHub Advisory Database (global advisories API), by GHSA ID and by CVE ID;
   - NVD (CVE API 2.0).
+- **CVE IDs from the card.** A finding's `cve_ids` in `verification` include related CVEs that its finding card cites, for example CVE-2021-26031 on ANT-2026-HHD77M82. So the number of distinct CVE IDs in `verification` can be higher than `gaps.cves_itemized`, which counts only the ledger's own `cve_ids` and `corrected_cve_ids`.
 - **What is recorded for R3:**
   - whether the record exists;
   - published and updated dates;
@@ -199,7 +200,7 @@ A finding whose fix was not checked (`not_checked`, including findings whose car
 
   The days published are report to patch, patch to reveal, report to reveal, and report to merge.
 - **The comparison.** Each interval is compared with a reference:
-  - 90 days for report to patch, and 45 days for patch to reveal, from the policy page (our monthly dated copy is cited);
+  - 90 days for report to patch, and 45 days for patch to reveal, from the policy page as we captured it on 2026-11-08 (`captures/policy/2026-11/policy.html`; the page states "Last updated Mar 6, 2026"). `policy_source` names that copy, pinned by its SHA-256, so a newer capture of the page does not change the attribution by itself. Our capture of 2026-12-01 (`captures/policy/2026-12/policy.html`; the page states "Last updated Nov 20, 2026") sets different timelines for vulnerabilities reported on or after January 1, 2027. The reference days are unchanged, and findings reported on or after 2027-01-01 are left out of the three comparisons; `left_out_reported_on_or_after_2027_01_01` in each comparison, and the weekly report, give how many;
   - 135 days for report to reveal, from the program's April post.
 
   The comparison is published only as counts, per interval:

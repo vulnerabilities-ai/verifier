@@ -37,14 +37,14 @@
     {
       "name": "commitments_total",
       "type": "integer",
-      "meaning": "Rows in commitments.",
+      "meaning": "Rows in commitments: the commitment hashes listed in our ledger captures. Since the ledger stopped listing commitment hashes (revision 45), this describes the commitments table, whose rows come from the last ledger we captured that listed hashes; commitments_as_of_utc gives that capture's time.",
       "source_field": null,
       "label": null
     },
     {
       "name": "by_tier",
       "type": "object",
-      "meaning": "Commitments per tier.",
+      "meaning": "Commitments per tier (rows of the commitments table). Since the ledger stopped listing commitment hashes (revision 45), this describes the commitments table, whose rows come from the last ledger we captured that listed hashes; commitments_as_of_utc gives that capture's time.",
       "source_field": null,
       "label": null
     },
@@ -128,14 +128,14 @@
     {
       "name": "earliest_commitment",
       "type": "date",
-      "meaning": "Earliest committed_at.",
+      "meaning": "Earliest committed_at in the commitments table. Since the ledger stopped listing commitment hashes (revision 45), this describes the commitments table, whose rows come from the last ledger we captured that listed hashes; commitments_as_of_utc gives that capture's time.",
       "source_field": null,
       "label": null
     },
     {
       "name": "latest_commitment",
       "type": "date",
-      "meaning": "Latest committed_at.",
+      "meaning": "Latest committed_at in the commitments table. Since the ledger stopped listing commitment hashes (revision 45), this describes the commitments table, whose rows come from the last ledger we captured that listed hashes; commitments_as_of_utc gives that capture's time.",
       "source_field": null,
       "label": null
     },
@@ -289,14 +289,14 @@
     {
       "name": "interval_comparisons",
       "type": "object",
-      "meaning": "For each interval: the reference in days (90 report-to-patch and 45 patch-to-reveal from the policy; 135 report-to-reveal from the April post), rows with both dates (with_dates), and counts. within_from_zero: 0 days up to and including the reference. above: more than the reference. dated_before_earlier_named_event: dated before the earlier-named event (fewer than 0 days). These three add up to with_dates. within: kept for compatibility; at or under the reference, including the intervals dated before the earlier-named event. Report to fix merge has no reference: only with_dates and dated_before_earlier_named_event. Observed intervals, not compliance determinations.",
+      "meaning": "For each interval: the reference in days (90 report-to-patch and 45 patch-to-reveal from the policy; 135 report-to-reveal from the April post), rows with both dates (with_dates), and counts. within_from_zero: 0 days up to and including the reference. above: more than the reference. dated_before_earlier_named_event: dated before the earlier-named event (fewer than 0 days). These three add up to with_dates. within: kept for compatibility; at or under the reference, including the intervals dated before the earlier-named event. Report to fix merge has no reference: only with_dates and dated_before_earlier_named_event. The three compared intervals leave out findings reported on or after 2027-01-01 (the references come from the policy in force before that date); left_out_reported_on_or_after_2027_01_01 counts them. Observed intervals, not compliance determinations.",
       "source_field": null,
       "label": null
     },
     {
       "name": "policy_source",
       "type": "string",
-      "meaning": "Our dated copy of the policy page the references come from.",
+      "meaning": "Our stored copy of the policy page the 90- and 45-day references were taken from, with its fetch time and the 'Last updated' date the page states. It names that copy (pinned by its SHA-256); a newer capture of the page does not change it.",
       "source_field": null,
       "label": null
     },
@@ -346,6 +346,13 @@
       "name": "hash_checked_at_latest",
       "type": "time",
       "meaning": "The latest fetch time of a card copy behind any finding's last conclusive R2 result.",
+      "source_field": null,
+      "label": null
+    },
+    {
+      "name": "commitments_as_of_utc",
+      "type": "time",
+      "meaning": "The capture that commitments_total, by_tier, earliest_commitment and latest_commitment describe: last_ledger_with_hashes_captured_utc when the latest ledger does not list commitment hashes (ledger_lists_hashes false), otherwise capture_utc.",
       "source_field": null,
       "label": null
     }

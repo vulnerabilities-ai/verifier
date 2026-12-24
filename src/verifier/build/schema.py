@@ -162,7 +162,7 @@ VERIFICATION_META = [
     ("hash_checked_at", "time", "When the card used for the check was fetched.", None, IV),
     ("withheld_statement", "string", "Only for preimage_withheld: the card's own sentence, quoted verbatim. "
      "Attributed to the program's finding card.", "finding card (preimage-withheld banner)", LR),
-    ("cve_ids", "list", "CVE IDs on the ledger entry and the card.", "cve_ids", LR),
+    ("cve_ids", "list", "CVE IDs on the ledger entry and the card. This includes related CVEs that the finding card cites (for example CVE-2021-26031 on ANT-2026-HHD77M82), so the number of distinct CVE IDs here can be higher than gaps.cves_itemized, which counts only the ledger's own cve_ids and corrected_cve_ids.", "cve_ids", LR),
     ("ghsa_ids", "list", "GHSA IDs on the ledger entry and the card.", "ghsa_ids", LR),
     ("ids_exist", "string", "R3: verified (every ID has an entry in the GitHub Advisory Database, NVD or the "
      "repository's own security advisory), not_found (an ID was read in every source and none has it; "
@@ -320,8 +320,8 @@ SUMMARY_FIELDS = [
     ("capture_utc", "time", "Our first capture of the latest snapshot."),
     ("as_of_utc", "time", "The program's 'last updated' time."),
     ("revision", "integer", "The program's revision."),
-    ("commitments_total", "integer", "Rows in commitments."),
-    ("by_tier", "object", "Commitments per tier."),
+    ("commitments_total", "integer", "Rows in commitments: the commitment hashes listed in our ledger captures. Since the ledger stopped listing commitment hashes (revision 45), this describes the commitments table, whose rows come from the last ledger we captured that listed hashes; commitments_as_of_utc gives that capture's time."),
+    ("by_tier", "object", "Commitments per tier (rows of the commitments table). Since the ledger stopped listing commitment hashes (revision 45), this describes the commitments table, whose rows come from the last ledger we captured that listed hashes; commitments_as_of_utc gives that capture's time."),
     ("revealed", "integer", "Ledger entries in the revealed tier (our count). Recorded as found."),
     ("program_revealed_count", "integer", "The revealed count in the program's data file. Recorded as found; it can differ from revealed."),
     ("projects_with_revealed_findings", "integer", "Distinct projects among revealed entries."),
@@ -333,8 +333,8 @@ SUMMARY_FIELDS = [
     ("withdrawal_reasons_by_status", "object", "Their reasons ('none' when an entry has no reason)."),
     ("merged", "integer", "Entries with status merged."),
     ("merged_with_target", "integer", "Merged entries that name a target."),
-    ("earliest_commitment", "date", "Earliest committed_at."),
-    ("latest_commitment", "date", "Latest committed_at."),
+    ("earliest_commitment", "date", "Earliest committed_at in the commitments table. Since the ledger stopped listing commitment hashes (revision 45), this describes the commitments table, whose rows come from the last ledger we captured that listed hashes; commitments_as_of_utc gives that capture's time."),
+    ("latest_commitment", "date", "Latest committed_at in the commitments table. Since the ledger stopped listing commitment hashes (revision 45), this describes the commitments table, whose rows come from the last ledger we captured that listed hashes; commitments_as_of_utc gives that capture's time."),
     ("checked_n", "integer", "Fully checked findings: hash check conclusive (match, mismatch or preimage_withheld), "
      "identifiers confirmed or none, and fix_merged yes or no."),
     ("checked_of", "integer", "Verification rows (revealed findings)."),
@@ -366,8 +366,10 @@ SUMMARY_FIELDS = [
      "reference. dated_before_earlier_named_event: dated before the earlier-named event (fewer than 0 days). "
      "These three add up to with_dates. within: kept for compatibility; at or under the reference, including the "
      "intervals dated before the earlier-named event. Report to fix merge has no reference: only with_dates and "
-     "dated_before_earlier_named_event. Observed intervals, not compliance determinations."),
-    ("policy_source", "string", "Our dated copy of the policy page the references come from."),
+     "dated_before_earlier_named_event. The three compared intervals leave out findings reported on or after "
+     "2027-01-01 (the references come from the policy in force before that date); "
+     "left_out_reported_on_or_after_2027_01_01 counts them. Observed intervals, not compliance determinations."),
+    ("policy_source", "string", "Our stored copy of the policy page the 90- and 45-day references were taken from, with its fetch time and the 'Last updated' date the page states. It names that copy (pinned by its SHA-256); a newer capture of the page does not change it."),
     ("archive_began", "date", "The first day of our archive."),
     ("ledger_lists_hashes", "boolean", "Whether our latest capture of the program's ledger lists commitment hashes. "
      "False since revision 45, which lists findings by identifier."),
@@ -381,6 +383,9 @@ SUMMARY_FIELDS = [
      "come from the last conclusive check on an earlier copy of the card."),
     ("hash_checked_at_latest", "time", "The latest fetch time of a card copy behind any finding's last conclusive "
      "R2 result."),
+    ("commitments_as_of_utc", "time", "The capture that commitments_total, by_tier, earliest_commitment and "
+     "latest_commitment describe: last_ledger_with_hashes_captured_utc when the latest ledger does not list commitment "
+     "hashes (ledger_lists_hashes false), otherwise capture_utc."),
 ]
 
 
