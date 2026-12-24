@@ -80,7 +80,7 @@
     {
       "name": "cve_ids",
       "type": "list",
-      "meaning": "CVE IDs on the ledger entry and the card.",
+      "meaning": "CVE IDs on the ledger entry and the card. This includes related CVEs that the finding card cites (for example CVE-2021-26031 on ANT-2026-HHD77M82), so the number of distinct CVE IDs here can be higher than gaps.cves_itemized, which counts only the ledger's own cve_ids and corrected_cve_ids.",
       "source_field": "cve_ids",
       "label": "Lab-reported"
     },

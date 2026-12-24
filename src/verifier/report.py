@@ -74,6 +74,9 @@ def interval_section(summary: dict) -> list[str]:
     m = ic["days_report_to_merge"]
     L += [f"- report to fix merge: {m['with_dates']} findings with both dates; "
           f"{m['dated_before_earlier_named_event']} {DATED_BEFORE_TEXT}.",
+          "- Findings reported on or after 2027-01-01, left out of the three comparisons above: "
+          + ", ".join(f"{label} {ic[k].get('left_out_reported_on_or_after_2027_01_01') or 0}"
+                      for k, label in names.items()) + ".",
           f"- {INTERVAL_NOTE}",
           f"- Reference days come from {summary['policy_source'] or 'the policy page (no dated copy yet)'} "
           "and, for 135 days, from the program's April post.", ""]

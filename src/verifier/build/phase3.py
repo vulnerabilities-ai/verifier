@@ -27,6 +27,14 @@ LABELS = {
     "label_severity": "Each source's own",
 }
 POLICY = {"days_report_to_patch": 90, "days_patch_to_reveal": 45, "days_report_to_reveal": 135}
+# The policy page copy the 90- and 45-day references were taken from: our capture of 2026-11
+# (captures/policy/2026-11/policy.html, the page states "Last updated Mar 6, 2026"). Pinned by
+# SHA-256 so that a newer capture of the page does not change the attribution by itself.
+POLICY_REFERENCE_SHA256 = "a351d1c2ae0d2f8785897c6486670256b6051472e9383c4342cafa19f10085eb"
+# The newer policy (our capture of 2026-12, "Last updated Nov 20, 2026") sets different timelines
+# for vulnerabilities reported on or after this date; those findings are left out of the comparisons.
+POLICY_REFERENCE_REPORTED_BEFORE = "2027-01-01"
+LEFT_OUT_KEY = "left_out_reported_on_or_after_2027_01_01"
 # severity file source -> verification column (each source and CVSS version kept apart)
 SEVERITY_COLUMNS = {"model": "severity_model", "firm": "severity_firm", "maintainer": "severity_maintainer",
                     "github": "severity_github",
@@ -402,6 +410,19 @@ def _pct(n, d):
     return round(100.0 * n / d, 2) if d else None
 
 
+def compare_intervals(ver: list[dict]) -> dict:
+    """The interval comparisons. Findings reported on or after 2027-01-01 are left out of the three
+    compared intervals (their references come from a later policy) and counted per comparison."""
+    intervals = {}
+    for k, limit in POLICY.items():
+        later = [r for r in ver if (r.get("report_date") or "")[:10] >= POLICY_REFERENCE_REPORTED_BEFORE]
+        kept = [r for r in ver if (r.get("report_date") or "")[:10] < POLICY_REFERENCE_REPORTED_BEFORE]
+        intervals[k] = interval_comparison([r[k] for r in kept], limit)
+        intervals[k][LEFT_OUT_KEY] = sum(1 for r in later if r[k] is not None)
+    intervals["days_report_to_merge"] = interval_comparison([r["days_report_to_merge"] for r in ver], None)
+    return intervals
+
+
 def summary_row(snapshots: list[dict], commitments: list[dict], gaps: list[dict], withdrawals: list[dict],
                 ver: list[dict], policy_source: str | None, ledger_info: dict | None = None) -> dict:
     ours = [s for s in snapshots if s["source_kind"] == "our_capture"]
@@ -415,8 +436,7 @@ def summary_row(snapshots: list[dict], commitments: list[dict], gaps: list[dict]
     tiers = Counter(r["tier"] for r in commitments)
     committed = sorted(r["committed_at"] for r in commitments if r["committed_at"])
     revealed = s["revealed_entries"]
-    intervals = {k: interval_comparison([r[k] for r in ver], limit) for k, limit in POLICY.items()}
-    intervals["days_report_to_merge"] = interval_comparison([r["days_report_to_merge"] for r in ver], None)
+    intervals = compare_intervals(ver)
     by_flag, by_status = wview("by_flag"), wview("by_status")
     row = {
         "program": PROGRAM, "capture_utc": s["capture_utc"], "as_of_utc": s["as_of_utc"],
@@ -458,6 +478,8 @@ def summary_row(snapshots: list[dict], commitments: list[dict], gaps: list[dict]
         "ledger_entries": li.get("ledger_entries"),
         "last_ledger_with_hashes_captured_utc": li.get("last_ledger_with_hashes_captured_utc"),
         "last_ledger_with_hashes_entries": li.get("last_ledger_with_hashes_entries"),
+        "commitments_as_of_utc": (li.get("last_ledger_with_hashes_captured_utc")
+                                  if li.get("ledger_lists_hashes") is False else row["capture_utc"]),
         "hash_card_no_preimage": sum(1 for r in ver if r.get("r2_status_now") == "card no longer carries the preimage"),
         "hash_checked_at_latest": max((r["r2_last_conclusive_at"] for r in ver if r.get("r2_last_conclusive_at")),
                                       default=None),
@@ -481,13 +503,27 @@ def _ghsa_counts(ver: list[dict]) -> dict:
             "repository_advisory": dict(sorted(repo.items()))}
 
 
+def _last_updated(page: bytes) -> str | None:
+    import html as _html
+    t = page.decode("utf-8", errors="replace")
+    t = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S | re.I)
+    t = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", t)))
+    m = re.search(r"Last updated ([A-Z][a-z]{2,8}\.? \d{1,2}, \d{4})", t)
+    return m.group(1) if m else None
+
+
 def policy_source(root: Path) -> str | None:
-    pol = sorted((Path(root) / "captures" / "policy").glob("*/MANIFEST.json"))
-    if not pol:
-        return None
-    m = json.loads(pol[-1].read_text(encoding="utf-8"))
-    f = (m.get("files") or [{}])[0]
-    return f"{f.get('url')} (our copy {f.get('stored_at')}, fetched {f.get('fetched_utc')})"
+    """The stored copy of the policy page the reference days were taken from (pinned by SHA-256),
+    with the "Last updated" date the page states. None if that copy is not in the archive."""
+    for mf in sorted((Path(root) / "captures" / "policy").glob("*/MANIFEST.json")):
+        m = json.loads(mf.read_text(encoding="utf-8"))
+        for f in m.get("files") or []:
+            if f.get("sha256") == POLICY_REFERENCE_SHA256 and f.get("stored_at"):
+                page = (Path(root) / f["stored_at"]).read_bytes()
+                stated = _last_updated(page)
+                return (f"{f.get('url')} (our copy {f['stored_at']}, fetched {f.get('fetched_utc')}"
+                        + (f'; the page states "Last updated {stated}"' if stated else "") + ")")
+    return None
 
 
 PROGRAM_COLUMNS = ["program", "name", "operator", "status", "per_finding_record", "publishes_summary", "as_of"]
