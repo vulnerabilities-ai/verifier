@@ -349,5 +349,42 @@
         ]
       }
     }
+  ],
+  "appended_notes": [
+    {
+      "note_type": "later-raw-check",
+      "appended_utc": "2026-12-25T14:10:52Z",
+      "run_id": "51349865559-1",
+      "name": "payload.json",
+      "raw_check": {
+        "raw_url": "https://web.archive.org/web/20261223135946id_/https://red.anthropic.com/2026/cvd/data/payload.json",
+        "checked_utc": "2026-12-25T14:10:49Z",
+        "status": 200,
+        "final_url": "https://web.archive.org/web/20261223135839id_/https://red.anthropic.com/2026/cvd/data/payload.json",
+        "raw_sha256": "e8c0206058fb963b1e6f12d06354e3d8b0f19c7daca2e3b2ec1a84862bc08795",
+        "result": "match_after_decoding",
+        "diagnostic": {
+          "diagnosed_utc": "2026-12-25T14:10:52Z",
+          "our_size": 3763203,
+          "archive_size": 99605,
+          "first_difference_offset": 0,
+          "our_parses_as_json": true,
+          "archive_parses_as_json": false,
+          "json_semantically_identical": null,
+          "identical_ignoring_line_endings": false,
+          "identical_ignoring_whitespace": false,
+          "identical_after_decoding": true,
+          "decoding_method": "gzip",
+          "difference_summary": "encoding_only (gzip)",
+          "our_copy": "captures/2026/12/08/payload.json",
+          "saved_copy": {
+            "stored_at": "captures/archive-raw/2026/12/13/payload.20261212223131.id_.json",
+            "sha256": "e8c0206058fb963b1e6f12d06354e3d8b0f19c7daca2e3b2ec1a84862bc08795"
+          }
+        },
+        "decoding_method": "gzip",
+        "note": "The Archive served its copy dated 20261223135839 instead."
+      }
+    }
   ]
 }

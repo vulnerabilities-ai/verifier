@@ -442,5 +442,73 @@
         ]
       }
     }
+  ],
+  "appended_notes": [
+    {
+      "note_type": "later-raw-check",
+      "appended_utc": "2026-12-25T14:10:53Z",
+      "run_id": "51600170470-1",
+      "name": "dashboard.html",
+      "raw_check": {
+        "raw_url": "https://web.archive.org/web/20261224140634id_/https://red.anthropic.com/2026/cvd/",
+        "checked_utc": "2026-12-25T14:10:52Z",
+        "status": 200,
+        "final_url": "https://web.archive.org/web/20261224140634id_/https://red.anthropic.com/2026/cvd/",
+        "raw_sha256": "0698004f77960a085015198289a3951acc5e8c19d18e9f97a489f977f00e9cf6",
+        "result": "match_after_decoding",
+        "diagnostic": {
+          "diagnosed_utc": "2026-12-25T14:10:53Z",
+          "our_size": 125029,
+          "archive_size": 20132,
+          "first_difference_offset": 0,
+          "our_parses_as_json": false,
+          "archive_parses_as_json": false,
+          "json_semantically_identical": null,
+          "identical_ignoring_line_endings": false,
+          "identical_ignoring_whitespace": false,
+          "identical_after_decoding": true,
+          "decoding_method": "gzip",
+          "difference_summary": "encoding_only (gzip)",
+          "our_copy": "captures/2026/12/08/dashboard.html",
+          "saved_copy": {
+            "stored_at": "captures/archive-raw/2026/12/12/dashboard.20261212222521.id_.html",
+            "sha256": "0698004f77960a085015198289a3951acc5e8c19d18e9f97a489f977f00e9cf6"
+          }
+        },
+        "decoding_method": "gzip"
+      }
+    },
+    {
+      "note_type": "later-archive-receipt",
+      "appended_utc": "2026-12-25T14:10:57Z",
+      "run_id": "51600170470-1",
+      "name": "ledger.json",
+      "url": "https://red.anthropic.com/2026/cvd/data/ledger.json",
+      "our_fetched_utc": "2026-12-24T14:01:28Z",
+      "availability_check": {
+        "checked_utc": "2026-12-25T14:10:53Z",
+        "query": "https://archive.org/wayback/available?url=https%3A%2F%2Fred.anthropic.com%2F2026%2Fcvd%2Fdata%2Fledger.json&timestamp=20261224140128",
+        "our_fetched_utc": "2026-12-24T14:01:28Z",
+        "status": 200,
+        "closest_timestamp": "20261224140635",
+        "closest_url": "http://web.archive.org/web/20261224140635/https://red.anthropic.com/2026/cvd/data/ledger.json",
+        "closest_status": "200",
+        "result": "found_after_our_fetch",
+        "seconds_after_our_fetch": 307
+      },
+      "receipt": {
+        "source": "availability-api",
+        "snapshot_timestamp": "20261224140635",
+        "snapshot_timestamp_utc": "2026-12-24T14:06:35Z",
+        "snapshot_url": "https://web.archive.org/web/20261224140635/https://red.anthropic.com/2026/cvd/data/ledger.json",
+        "seconds_after_our_fetch": 307,
+        "raw_check": {
+          "raw_url": "https://web.archive.org/web/20261224140635id_/https://red.anthropic.com/2026/cvd/data/ledger.json",
+          "checked_utc": "2026-12-25T14:10:57Z",
+          "result": "unavailable",
+          "error": "Could not reach https://web.archive.org/web/20261224140635id_/https://red.anthropic.com/2026/cvd/data/ledger.json: TimeoutError: timed out"
+        }
+      }
+    }
   ]
 }
