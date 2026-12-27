@@ -118,6 +118,29 @@
       "stored_at": "records/github/advisories/GHSA-hg75-4cmp-f367/response.T182440Z.json",
       "newly_stored": false,
       "sha256": "1d7f8534dca9c7fabcbd294db03be99fd14d72d17325c9b4a1cbe8f93ebb7cc9"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:32:44Z",
+      "url": "https://api.github.com/advisories/GHSA-hg75-4cmp-f367",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:32:45Z",
+      "final_url": "https://api.github.com/advisories/GHSA-hg75-4cmp-f367",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:32:45 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"66a31bae74400f5802871fda0792d0bb48b86b0ba943c63bf5fe375cffdd6972\"",
+        "Last-Modified": "Mon, 27 Apr 2026 18:32:02 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4847",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "153",
+        "X-GitHub-Request-Id": "101E:270AFE:4D04CCE:DE29FEC:6B3183FD"
+      },
+      "size_bytes": 2168,
+      "stored_at": "records/github/advisories/GHSA-hg75-4cmp-f367/response.T182440Z.json",
+      "newly_stored": false,
+      "sha256": "1d7f8534dca9c7fabcbd294db03be99fd14d72d17325c9b4a1cbe8f93ebb7cc9"
     }
   ]
 }

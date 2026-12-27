@@ -108,6 +108,27 @@
       "stored_at": "records/diagnostic/github/repos/facebook/hermes/security-advisories/GHSA-9qm2-7vmf-h64f/response.json",
       "newly_stored": false,
       "sha256": "0b57ad5216c075ad3fdabec93fd0757933ff8af45cb5b9c6ad8b2616b9930e39"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:54:07Z",
+      "url": "https://api.github.com/repos/php/php-src/security-advisories/GHSA-mh9x-w77w-65xw",
+      "outcome": "fetched",
+      "status": 403,
+      "fetched_utc": "2026-12-27T21:54:08Z",
+      "final_url": "https://api.github.com/repos/php/php-src/security-advisories/GHSA-mh9x-w77w-65xw",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:54:08 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4375",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "625",
+        "X-GitHub-Request-Id": "101A:1F0C93:137CDB4:3847DDF:6B318900"
+      },
+      "size_bytes": 195,
+      "stored_at": "records/diagnostic/github/repos/facebook/hermes/security-advisories/GHSA-9qm2-7vmf-h64f/response.json",
+      "newly_stored": false,
+      "sha256": "0b57ad5216c075ad3fdabec93fd0757933ff8af45cb5b9c6ad8b2616b9930e39"
     }
   ]
 }

@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/LibreOffice/core/compare/master...4406da79b0/response.T205223Z.json",
       "newly_stored": true,
       "sha256": "c4f60e71bacfc96f3c0b039a3cb30dcf4477e982283ac660bad89488c7a6cede"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:52:22Z",
+      "url": "https://api.github.com/repos/LibreOffice/core/compare/master...4406da79b0",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:52:22Z",
+      "final_url": "https://api.github.com/repos/LibreOffice/core/compare/master...4406da79b0",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:52:23 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"f597e04689356ac737bcb2f3375abbf0e200d7bb5784a173a2414c265990c14e\"",
+        "Last-Modified": "Sun, 27 Dec 2026 20:51:01 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4482",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "518",
+        "X-GitHub-Request-Id": "1019:3F6BF8:1214276:346A42D:6B318896"
+      },
+      "size_bytes": 6042,
+      "stored_at": "records/github/repos/LibreOffice/core/compare/master...4406da79b0/response.T215222Z.json",
+      "newly_stored": true,
+      "sha256": "41247b8ce6709de420e4b18fe81532ab96f252f9cb74f55fc5231336d1d6508e"
     }
   ]
 }

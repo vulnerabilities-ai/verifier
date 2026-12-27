@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/go-gitea/gitea/repo/response.T202849Z.json",
       "newly_stored": true,
       "sha256": "447d6308987901ce466515de5415bbe2c50d45c96acfdaa41a4bb5ef82d7ba38"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:29:00Z",
+      "url": "https://api.github.com/repos/go-gitea/gitea",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:29:00Z",
+      "final_url": "https://api.github.com/repos/go-gitea/gitea",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:29:01 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"f135a411e3e6b096fa4708626a8100babbfc9336c2c8196801951b75269cbb7c\"",
+        "Last-Modified": "Sun, 27 Dec 2026 21:25:50 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4973",
+        "X-RateLimit-Reset": "1798410516",
+        "X-RateLimit-Used": "27",
+        "X-GitHub-Request-Id": "101C:272881:984371:F1B2E9:6B31831C"
+      },
+      "size_bytes": 6544,
+      "stored_at": "records/github/repos/go-gitea/gitea/repo/response.T212900Z.json",
+      "newly_stored": true,
+      "sha256": "b6d9789a3b88f48fd9b2a6628e30d985827ad65d809ae63bc36e8e305e7d20b5"
     }
   ]
 }

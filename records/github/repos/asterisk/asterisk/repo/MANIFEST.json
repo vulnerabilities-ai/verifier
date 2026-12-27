@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/asterisk/asterisk/repo/response.T202838Z.json",
       "newly_stored": true,
       "sha256": "d7fcf411a637f3f08904de92b1518d3b9045c817374be528769fb167cc7a01f9"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:28:49Z",
+      "url": "https://api.github.com/repos/asterisk/asterisk",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:28:49Z",
+      "final_url": "https://api.github.com/repos/asterisk/asterisk",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:28:50 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"c1ae11e7e8031aabdc4daebe85ffc204b60b8cda7f198e5d40127271daed2b00\"",
+        "Last-Modified": "Sun, 27 Dec 2026 14:11:46 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4986",
+        "X-RateLimit-Reset": "1798410516",
+        "X-RateLimit-Used": "14",
+        "X-GitHub-Request-Id": "1018:25D4F3:981B66:F19662:6B318311"
+      },
+      "size_bytes": 6294,
+      "stored_at": "records/github/repos/asterisk/asterisk/repo/response.T212849Z.json",
+      "newly_stored": true,
+      "sha256": "1a8a825068bf6e19db85ed98812dfa97e5c2c6729de2673c516256adaafba5ec"
     }
   ]
 }

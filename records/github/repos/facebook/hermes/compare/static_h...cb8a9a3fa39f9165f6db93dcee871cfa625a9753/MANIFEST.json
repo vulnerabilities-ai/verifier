@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/facebook/hermes/compare/static_h...cb8a9a3fa39f9165f6db93dcee871cfa625a9753/response.T205343Z.json",
       "newly_stored": true,
       "sha256": "fd64a614c181661220c1016182729fbc1d0ed866641632cf3c7c9f04853c5149"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:53:43Z",
+      "url": "https://api.github.com/repos/facebook/hermes/compare/static_h...cb8a9a3fa39f9165f6db93dcee871cfa625a9753",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:53:44Z",
+      "final_url": "https://api.github.com/repositories/154201259/compare/static_h...cb8a9a3fa39f9165f6db93dcee871cfa625a9753",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:53:44 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"8bf95a03980ccc5f0c322e0c177e3bcf4a25b3ecef295b291d8537a2cde08208\"",
+        "Last-Modified": "Sun, 27 Dec 2026 11:33:32 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4400",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "600",
+        "X-GitHub-Request-Id": "101E:35EE1A:1297211:35DF28F:6B3188E8"
+      },
+      "size_bytes": 7870,
+      "stored_at": "records/github/repos/facebook/hermes/compare/static_h...cb8a9a3fa39f9165f6db93dcee871cfa625a9753/response.T215344Z.json",
+      "newly_stored": true,
+      "sha256": "270f22e78ebb9ee551c47661e7e227bdaa5a12758c2fc2fef301472c1f919b79"
     }
   ]
 }

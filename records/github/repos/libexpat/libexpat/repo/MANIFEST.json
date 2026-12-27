@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/libexpat/libexpat/repo/response.T202858Z.json",
       "newly_stored": true,
       "sha256": "06271d6fa96b3f9bf20ac6bcd4335a034989e2df452d3ec6339ab2a0306c836e"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:29:09Z",
+      "url": "https://api.github.com/repos/libexpat/libexpat",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:29:09Z",
+      "final_url": "https://api.github.com/repos/libexpat/libexpat",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:29:10 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"e2c25231a02904b91e9773d451cbbb2f0b678dd4cabaf93c44f7726888368adf\"",
+        "Last-Modified": "Sat, 26 Dec 2026 08:20:17 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4964",
+        "X-RateLimit-Reset": "1798410516",
+        "X-RateLimit-Used": "36",
+        "X-GitHub-Request-Id": "101D:1FDA3:97F5FA:F15B29:6B318325"
+      },
+      "size_bytes": 6483,
+      "stored_at": "records/github/repos/libexpat/libexpat/repo/response.T212909Z.json",
+      "newly_stored": true,
+      "sha256": "43bfc702344f00126e8e17aaf0a3067178e05ec416333e673623162b96ed6011"
     }
   ]
 }

@@ -113,6 +113,28 @@
       "stored_at": "records/github/repos/dhis2/dhis2-core/commits/16cbb390a21391cc5f948092f06a52ce69a3274f/pulls/response.T203512Z.json",
       "newly_stored": true,
       "sha256": "dc3aecae93a3c563063acc86786b069a5684be8015c404b2bb6ee12870201460"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:35:22Z",
+      "url": "https://api.github.com/repos/dhis2/dhis2-core/commits/16cbb390a21391cc5f948092f06a52ce69a3274f/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:35:22Z",
+      "final_url": "https://api.github.com/repos/dhis2/dhis2-core/commits/16cbb390a21391cc5f948092f06a52ce69a3274f/pulls",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:35:23 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"268c01804aedd7614589f3220cce5f263d1e47cdcb1403fcbe6ba5dd789b4715\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4688",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "312",
+        "X-GitHub-Request-Id": "101D:3823D6:1171FC5:3298195:6B31849A"
+      },
+      "size_bytes": 16449,
+      "stored_at": "records/github/repos/dhis2/dhis2-core/commits/16cbb390a21391cc5f948092f06a52ce69a3274f/pulls/response.T213522Z.json",
+      "newly_stored": true,
+      "sha256": "cbab23e7a9f0db769f48a262819ee1bf24c4657ef44b6a0b478585336364a9c3"
     }
   ]
 }

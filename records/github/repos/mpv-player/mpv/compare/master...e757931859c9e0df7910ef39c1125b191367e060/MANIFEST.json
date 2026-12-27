@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/mpv-player/mpv/compare/master...e757931859c9e0df7910ef39c1125b191367e060/response.T205150Z.json",
       "newly_stored": true,
       "sha256": "7c74ae9a323bd56394f96579f0b3e284923bef3bab9815f2c2c680e8d46a0092"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:51:48Z",
+      "url": "https://api.github.com/repos/mpv-player/mpv/compare/master...e757931859c9e0df7910ef39c1125b191367e060",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:51:49Z",
+      "final_url": "https://api.github.com/repos/mpv-player/mpv/compare/master...e757931859c9e0df7910ef39c1125b191367e060",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:51:50 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"52565d9bf2c88a053f0422f4b12b0d4757f3fd3b8f7c9e811d0731c301f8c52b\"",
+        "Last-Modified": "Sun, 27 Dec 2026 14:30:10 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4515",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "485",
+        "X-GitHub-Request-Id": "101A:AEFE4:9AA1D1:F5C751:6B318875"
+      },
+      "size_bytes": 8902,
+      "stored_at": "records/github/repos/mpv-player/mpv/compare/master...e757931859c9e0df7910ef39c1125b191367e060/response.T215149Z.json",
+      "newly_stored": true,
+      "sha256": "b6096b7aa1a755505e2fe2558c292692371837bdd5c6430db34902473da449b2"
     }
   ]
 }

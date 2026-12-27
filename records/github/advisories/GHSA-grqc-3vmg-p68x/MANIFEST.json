@@ -118,6 +118,29 @@
       "stored_at": "records/github/advisories/GHSA-grqc-3vmg-p68x/response.T182436Z.json",
       "newly_stored": false,
       "sha256": "376d689c34da3616ff09338a6eca42471e78f97f89b37dac73a6f406018c01b3"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:32:40Z",
+      "url": "https://api.github.com/advisories/GHSA-grqc-3vmg-p68x",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:32:41Z",
+      "final_url": "https://api.github.com/advisories/GHSA-grqc-3vmg-p68x",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:32:41 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"51ba7ba4d797aad034d226c24a9893ad730eea4279c58751cdcf9b426c48e1a7\"",
+        "Last-Modified": "Mon, 27 Apr 2026 18:33:06 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4851",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "149",
+        "X-GitHub-Request-Id": "101B:1F8363:4F6BA0C:E503BAC:6B3183F9"
+      },
+      "size_bytes": 2143,
+      "stored_at": "records/github/advisories/GHSA-grqc-3vmg-p68x/response.T182436Z.json",
+      "newly_stored": false,
+      "sha256": "376d689c34da3616ff09338a6eca42471e78f97f89b37dac73a6f406018c01b3"
     }
   ]
 }

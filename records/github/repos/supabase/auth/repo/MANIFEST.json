@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/supabase/auth/repo/response.T202913Z.json",
       "newly_stored": true,
       "sha256": "2dcc3e157df6e703d31495e380d0a484ccd108eaad600c108feb31672352b80f"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:29:24Z",
+      "url": "https://api.github.com/repos/supabase/auth",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:29:24Z",
+      "final_url": "https://api.github.com/repos/supabase/auth",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:29:25 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"aeb5f79ff67b4baab0e889714be102c96db027f4f0b6166b147e9b200ef46d04\"",
+        "Last-Modified": "Fri, 25 Dec 2026 03:29:17 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4949",
+        "X-RateLimit-Reset": "1798410516",
+        "X-RateLimit-Used": "51",
+        "X-GitHub-Request-Id": "101A:16B71F:E93F35:29C1015:6B318334"
+      },
+      "size_bytes": 6231,
+      "stored_at": "records/github/repos/supabase/auth/repo/response.T212924Z.json",
+      "newly_stored": true,
+      "sha256": "c1d65e0cce567f9d0950026c5250f6d1ee9aa911bac215080b482075db70ab8e"
     }
   ]
 }

@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/lua/lua/compare/master...efddc2309c5ff8a1842bea8a9c0d7d4a5d6e1e60/response.T205218Z.json",
       "newly_stored": true,
       "sha256": "495597ef986be31074279e1212bd0bb49173e81c0a297f688c2af3c9fb01b1cf"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:52:17Z",
+      "url": "https://api.github.com/repos/lua/lua/compare/master...efddc2309c5ff8a1842bea8a9c0d7d4a5d6e1e60",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:52:17Z",
+      "final_url": "https://api.github.com/repos/lua/lua/compare/master...efddc2309c5ff8a1842bea8a9c0d7d4a5d6e1e60",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:52:17 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"ec27f54cd6adc4b749421936cc0d84d3e88e4e25388578223148228740ff5459\"",
+        "Last-Modified": "Wed, 16 Dec 2026 18:07:56 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4487",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "513",
+        "X-GitHub-Request-Id": "1021:2042EF:4F10584:E3B4238:6B318891"
+      },
+      "size_bytes": 7275,
+      "stored_at": "records/github/repos/lua/lua/compare/master...efddc2309c5ff8a1842bea8a9c0d7d4a5d6e1e60/response.T205218Z.json",
+      "newly_stored": false,
+      "sha256": "495597ef986be31074279e1212bd0bb49173e81c0a297f688c2af3c9fb01b1cf"
     }
   ]
 }
