@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/torvalds/linux/compare/master...6b4f875aac344cdd52a1f34cc70ed2f874a65757/response.T205253Z.json",
       "newly_stored": true,
       "sha256": "bc639f27b6936cf26d7e1b637b6f37f39e70f57155873ee372548394f85ec192"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:52:53Z",
+      "url": "https://api.github.com/repos/torvalds/linux/compare/master...6b4f875aac344cdd52a1f34cc70ed2f874a65757",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:52:53Z",
+      "final_url": "https://api.github.com/repos/torvalds/linux/compare/master...6b4f875aac344cdd52a1f34cc70ed2f874a65757",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:52:54 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"386b510dee8c212c3ab0de97baf1aa9959da74c1ad762becf9dba0dd743b9692\"",
+        "Last-Modified": "Thu, 24 Dec 2026 17:07:45 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4452",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "548",
+        "X-GitHub-Request-Id": "101B:3A7B50:137F259:3898301:6B3188B5"
+      },
+      "size_bytes": 9412,
+      "stored_at": "records/github/repos/torvalds/linux/compare/master...6b4f875aac344cdd52a1f34cc70ed2f874a65757/response.T215253Z.json",
+      "newly_stored": true,
+      "sha256": "639de799ff06d3a99aec8d7857d8b846be09d3a2224b7713c74215fe7041f5a4"
     }
   ]
 }

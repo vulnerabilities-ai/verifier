@@ -118,6 +118,29 @@
       "stored_at": "records/github/advisories/GHSA-47qf-hp3h-rwmm/response.T182406Z.json",
       "newly_stored": false,
       "sha256": "c74d05c67d7caa0febc6a993f47ccad4b144afa87c20d74c13fb09d7910ec79a"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:32:10Z",
+      "url": "https://api.github.com/advisories/GHSA-47qf-hp3h-rwmm",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:32:11Z",
+      "final_url": "https://api.github.com/advisories/GHSA-47qf-hp3h-rwmm",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:32:11 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"adea3405df4fe9f5fddb58c8a515e8a70aa4a8f7c5c86be088a8185f8b10de0d\"",
+        "Last-Modified": "Wed, 29 Apr 2026 15:31:38 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4881",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "119",
+        "X-GitHub-Request-Id": "1019:273567:4F140A1:E398F8C:6B3183DB"
+      },
+      "size_bytes": 1725,
+      "stored_at": "records/github/advisories/GHSA-47qf-hp3h-rwmm/response.T213211Z.json",
+      "newly_stored": true,
+      "sha256": "5f6678d4bb4b8bd596f26fae965478b329874b9093268746b7e846f8955079eb"
     }
   ]
 }

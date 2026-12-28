@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/TryGhost/Ghost/repo/response.T202836Z.json",
       "newly_stored": true,
       "sha256": "821d38b8343489a91f12ef9186059f2b4687004c7d1dc14d142064f51cb1cb67"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:28:47Z",
+      "url": "https://api.github.com/repos/TryGhost/Ghost",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:28:47Z",
+      "final_url": "https://api.github.com/repos/TryGhost/Ghost",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:28:48 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"b17c5f9321bbfabcd489f25bf42c2ca47d72812bec3b324541f6182695f6b987\"",
+        "Last-Modified": "Sun, 27 Dec 2026 20:54:51 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4988",
+        "X-RateLimit-Reset": "1798410516",
+        "X-RateLimit-Used": "12",
+        "X-GitHub-Request-Id": "101C:272881:983BF0:F1A744:6B31830F"
+      },
+      "size_bytes": 6297,
+      "stored_at": "records/github/repos/TryGhost/Ghost/repo/response.T212847Z.json",
+      "newly_stored": true,
+      "sha256": "bbf218545ee46a9622595ac6f1548b80b2e72e1b64d086e0da806eb1982b01d6"
     }
   ]
 }

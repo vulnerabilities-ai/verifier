@@ -113,6 +113,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:37:34Z",
+      "url": "https://api.github.com/repos/wireshark/wireshark/commits/d43d89d201b18f1c6d77460e52b4e6b5a4ec68f8/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:37:34Z",
+      "final_url": "https://api.github.com/repos/wireshark/wireshark/commits/d43d89d201b18f1c6d77460e52b4e6b5a4ec68f8/pulls",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:37:35 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"985f881680ac5f6d8314d94cd6a9097928397080efe413dbd68f6935a1b8d665\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4554",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "446",
+        "X-GitHub-Request-Id": "101A:AEFE4:988F15:F28D34:6B31851E"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

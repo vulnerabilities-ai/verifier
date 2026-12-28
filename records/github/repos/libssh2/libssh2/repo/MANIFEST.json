@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/libssh2/libssh2/repo/response.T202900Z.json",
       "newly_stored": true,
       "sha256": "616be9ea8d0ddb2a92f9bb15fbc3b414c906b2350a0de43f51a819ebc74b967c"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:29:11Z",
+      "url": "https://api.github.com/repos/libssh2/libssh2",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:29:11Z",
+      "final_url": "https://api.github.com/repos/libssh2/libssh2",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:29:12 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"b1b08575293f5a3477098560b318d85546fc4bab3de097015748fbbfb6dfb711\"",
+        "Last-Modified": "Tue, 22 Dec 2026 17:39:54 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4962",
+        "X-RateLimit-Reset": "1798410516",
+        "X-RateLimit-Used": "38",
+        "X-GitHub-Request-Id": "1019:4924A:977CF3:F0CFDF:6B318327"
+      },
+      "size_bytes": 6259,
+      "stored_at": "records/github/repos/libssh2/libssh2/repo/response.T212911Z.json",
+      "newly_stored": true,
+      "sha256": "269e2156fc5dc268bc227169f351f81e4847b90eb6db64b3d554fe68f1953904"
     }
   ]
 }

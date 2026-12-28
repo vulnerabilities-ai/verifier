@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/php/php-src/compare/master...df1250dc64f53db849503618d2f911645cd43e3a/response.T205209Z.json",
       "newly_stored": true,
       "sha256": "a1e0b9be2fbe4bf4e3f0bc62c0c52d26a370747e640f4566a85d094e8cbc1f7c"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:52:08Z",
+      "url": "https://api.github.com/repos/php/php-src/compare/master...df1250dc64f53db849503618d2f911645cd43e3a",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:52:08Z",
+      "final_url": "https://api.github.com/repos/php/php-src/compare/master...df1250dc64f53db849503618d2f911645cd43e3a",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:52:09 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"462c1fa92a9ca71bb7f84b8ae046b24e811177fb1d7ad6730c08ac6ee59b6fdc\"",
+        "Last-Modified": "Sun, 27 Dec 2026 18:27:15 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4496",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "504",
+        "X-GitHub-Request-Id": "101E:270AFE:4E3C6D2:E1A5043:6B318888"
+      },
+      "size_bytes": 10347,
+      "stored_at": "records/github/repos/php/php-src/compare/master...df1250dc64f53db849503618d2f911645cd43e3a/response.T215208Z.json",
+      "newly_stored": true,
+      "sha256": "ee76b141aee4ea18c93659201c2e68f60d0ea1d47cf26aa718bdb5bd606650b5"
     }
   ]
 }

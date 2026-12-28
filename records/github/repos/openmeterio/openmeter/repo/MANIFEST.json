@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/openmeterio/openmeter/repo/response.T202907Z.json",
       "newly_stored": true,
       "sha256": "17069dcbbf15ec2528fbcb293bc50d1094c20a2ddda067e5b28489eabcf8bac1"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:29:18Z",
+      "url": "https://api.github.com/repos/openmeterio/openmeter",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:29:18Z",
+      "final_url": "https://api.github.com/repos/openmeterio/openmeter",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:29:19 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"e0ed9651b74231833e3911b741f38a020052253e94182cd132bb24b3907b7c83\"",
+        "Last-Modified": "Sat, 26 Dec 2026 15:07:35 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4955",
+        "X-RateLimit-Reset": "1798410516",
+        "X-RateLimit-Used": "45",
+        "X-GitHub-Request-Id": "1019:4924A:978109:F0D5EE:6B31832E"
+      },
+      "size_bytes": 6763,
+      "stored_at": "records/github/repos/openmeterio/openmeter/repo/response.T212918Z.json",
+      "newly_stored": true,
+      "sha256": "c31a6c62318aa326161da0a9bf183aed756ca797e1265fbf735f10a4bb4b4194"
     }
   ]
 }

@@ -118,6 +118,29 @@
       "stored_at": "records/diagnostic/github/repos/jetty/jetty.project/security-advisories/GHSA-85fq-fc5f-7j7g/response.json",
       "newly_stored": false,
       "sha256": "f2e6b4a8df051b7b24c2ae6af80dacb63ef2921f07ffac46a2be36e82b502dd6"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:53:55Z",
+      "url": "https://api.github.com/repos/jetty/jetty.project/security-advisories/GHSA-85fq-fc5f-7j7g",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:53:56Z",
+      "final_url": "https://api.github.com/repos/jetty/jetty.project/security-advisories/GHSA-85fq-fc5f-7j7g",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:53:56 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"4624a6b5e26d4c829caead8bdf15f7f9364f6b62f18443042689e952075d94e2\"",
+        "Last-Modified": "Wed, 16 Sep 2026 07:03:37 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4388",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "612",
+        "X-GitHub-Request-Id": "101A:2E08E7:14B5E1D:3C2BB29:6B3188F4"
+      },
+      "size_bytes": 16790,
+      "stored_at": "records/github/repos/jetty/jetty.project/security-advisories/GHSA-85fq-fc5f-7j7g/response.json",
+      "newly_stored": true,
+      "sha256": "f48ac07a5af8d607b9b795c94c63c5b4b6dcb1af284d80445eee5d37312cdb35"
     }
   ]
 }

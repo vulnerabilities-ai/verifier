@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/openssh/openssh-portable/compare/master...073faa6beceea162eeeb7963c7352a6c851e507a/response.T205322Z.json",
       "newly_stored": true,
       "sha256": "a073fe5919a9f912fee05b259406e53a39e9de90d9580064a224f54594092058"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:53:22Z",
+      "url": "https://api.github.com/repos/openssh/openssh-portable/compare/master...073faa6beceea162eeeb7963c7352a6c851e507a",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:53:23Z",
+      "final_url": "https://api.github.com/repos/openssh/openssh-portable/compare/master...073faa6beceea162eeeb7963c7352a6c851e507a",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:53:23 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"1bfdf076da69182529179a1196ad5ad1a2372477fb08cba559d577319d601413\"",
+        "Last-Modified": "Sun, 27 Dec 2026 12:20:24 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4422",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "578",
+        "X-GitHub-Request-Id": "1018:2DFD7:130DD3E:37509E5:6B3188D3"
+      },
+      "size_bytes": 9483,
+      "stored_at": "records/github/repos/openssh/openssh-portable/compare/master...073faa6beceea162eeeb7963c7352a6c851e507a/response.T215323Z.json",
+      "newly_stored": true,
+      "sha256": "b9c3aaebe4339212c4d1922d52f40effd26bdc2db126ef46f5b852b0962809cf"
     }
   ]
 }

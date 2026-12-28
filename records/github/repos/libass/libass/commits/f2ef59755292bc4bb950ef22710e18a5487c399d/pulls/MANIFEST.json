@@ -113,6 +113,28 @@
       "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
       "newly_stored": false,
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:35:49Z",
+      "url": "https://api.github.com/repos/libass/libass/commits/f2ef59755292bc4bb950ef22710e18a5487c399d/pulls",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:35:49Z",
+      "final_url": "https://api.github.com/repos/libass/libass/commits/f2ef59755292bc4bb950ef22710e18a5487c399d/pulls",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:35:50 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"985f881680ac5f6d8314d94cd6a9097928397080efe413dbd68f6935a1b8d665\"",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4659",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "341",
+        "X-GitHub-Request-Id": "1019:273567:4F576C1:E4589AA:6B3184B5"
+      },
+      "size_bytes": 2,
+      "stored_at": "records/github/advisories-by-cve/CVE-2026-32316/response.json",
+      "newly_stored": false,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   ]
 }

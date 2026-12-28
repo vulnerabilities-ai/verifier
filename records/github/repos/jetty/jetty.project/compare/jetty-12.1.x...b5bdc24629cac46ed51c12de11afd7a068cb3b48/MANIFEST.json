@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/jetty/jetty.project/compare/jetty-12.1.x...b5bdc24629cac46ed51c12de11afd7a068cb3b48/response.T205341Z.json",
       "newly_stored": true,
       "sha256": "24a46a761f2defbb001d59e85e18ff1587743ab89f00e66005716291e823881d"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:53:41Z",
+      "url": "https://api.github.com/repos/jetty/jetty.project/compare/jetty-12.1.x...b5bdc24629cac46ed51c12de11afd7a068cb3b48",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:53:42Z",
+      "final_url": "https://api.github.com/repos/jetty/jetty.project/compare/jetty-12.1.x...b5bdc24629cac46ed51c12de11afd7a068cb3b48",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:53:42 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"827a4919bbddd4d1ccc1ab339c1fd99d5713d41d64dd4620dcb633d0a6cfd918\"",
+        "Last-Modified": "Wed, 23 Dec 2026 12:10:56 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4403",
+        "X-RateLimit-Reset": "1798410574",
+        "X-RateLimit-Used": "597",
+        "X-GitHub-Request-Id": "101A:2E08E7:14B2AA6:3C2286A:6B3188E6"
+      },
+      "size_bytes": 30959,
+      "stored_at": "records/github/repos/jetty/jetty.project/compare/jetty-12.1.x...b5bdc24629cac46ed51c12de11afd7a068cb3b48/response.T215342Z.json",
+      "newly_stored": true,
+      "sha256": "190ed50a1a7a26788c3701bcc63b56e1f56637742267515ccc86f7b35ba1252b"
     }
   ]
 }

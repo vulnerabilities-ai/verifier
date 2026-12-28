@@ -118,6 +118,29 @@
       "stored_at": "records/github/repos/gpg/gnupg/repo/response.T202850Z.json",
       "newly_stored": true,
       "sha256": "047b26f3a78696da4b06efcfd432e56f87b2f14defe044e4b274af5474cc671d"
+    },
+    {
+      "attempted_utc": "2026-12-27T21:29:01Z",
+      "url": "https://api.github.com/repos/gpg/gnupg",
+      "outcome": "fetched",
+      "status": 200,
+      "fetched_utc": "2026-12-27T21:29:01Z",
+      "final_url": "https://api.github.com/repos/gpg/gnupg",
+      "headers": {
+        "Date": "Sun, 27 Dec 2026 21:29:02 GMT",
+        "Content-Type": "application/json; charset=utf-8",
+        "ETag": "\"49929adb7decf1bbc253b2e06a72bba508e782033c39535eeb9d0555ab4cc812\"",
+        "Last-Modified": "Thu, 24 Dec 2026 17:46:23 GMT",
+        "X-RateLimit-Limit": "5000",
+        "X-RateLimit-Remaining": "4972",
+        "X-RateLimit-Reset": "1798410516",
+        "X-RateLimit-Used": "28",
+        "X-GitHub-Request-Id": "101D:1FDA3:97F123:F1538A:6B31831D"
+      },
+      "size_bytes": 6140,
+      "stored_at": "records/github/repos/gpg/gnupg/repo/response.T212901Z.json",
+      "newly_stored": true,
+      "sha256": "a0dde52a023a1ae7dc31bc3a8498d0d5ed16adbbd350073ae59ae2a88bdd756f"
     }
   ]
 }
