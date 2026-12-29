@@ -160,13 +160,33 @@ def parse_card(card: bytes) -> dict:
         "links": {
             "fix": fix_links,
             "advisory": adv_links,
-            "nvd": sorted({u for u in all_links if "nvd.nist.gov" in u}),
-            "ghsa": sorted({u for u in all_links if "github.com/advisories/" in u}),
+            "nvd": sorted({u for u in all_links if is_nvd_link(u)}),
+            "ghsa": sorted({u for u in all_links if is_ghsa_link(u)}),
         },
         "outside_links": outside_links(all_links),
         "missing_parts": missing,
         "withheld_statement": withheld_statement(card),
     }
+
+
+def _split(url: str):
+    from urllib.parse import urlsplit
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return None
+
+
+def is_nvd_link(url: str) -> bool:
+    """A link to NVD: the host is exactly nvd.nist.gov."""
+    parts = _split(url)
+    return bool(parts) and parts.hostname == "nvd.nist.gov"
+
+
+def is_ghsa_link(url: str) -> bool:
+    """A link to a GitHub global advisory: the host is exactly github.com and the path starts with /advisories/."""
+    parts = _split(url)
+    return bool(parts) and parts.hostname == "github.com" and parts.path.startswith("/advisories/")
 
 
 def outside_links(links: list[str]) -> list[str]:
