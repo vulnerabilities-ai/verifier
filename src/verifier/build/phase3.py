@@ -506,7 +506,7 @@ def _ghsa_counts(ver: list[dict]) -> dict:
 def _last_updated(page: bytes) -> str | None:
     import html as _html
     t = page.decode("utf-8", errors="replace")
-    t = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S | re.I)
+    t = re.sub(r"<script.*?</script\b[^>]*>|<style.*?</style\b[^>]*>", " ", t, flags=re.S | re.I)
     t = re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", t)))
     m = re.search(r"Last updated ([A-Z][a-z]{2,8}\.? \d{1,2}, \d{4})", t)
     return m.group(1) if m else None

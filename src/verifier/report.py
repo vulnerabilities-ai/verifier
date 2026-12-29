@@ -90,7 +90,7 @@ LEDGER_BY_ID_SENTENCE = "Findings are now listed by identifier instead of a hash
 def _visible_text(html_bytes: bytes) -> str:
     import html as _html
     t = html_bytes.decode("utf-8", errors="replace")
-    t = re.sub(r"<script.*?</script>|<style.*?</style>", " ", t, flags=re.S | re.I)
+    t = re.sub(r"<script.*?</script\b[^>]*>|<style.*?</style\b[^>]*>", " ", t, flags=re.S | re.I)
     return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", t)))
 
 
