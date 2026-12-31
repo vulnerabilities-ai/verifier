@@ -310,7 +310,8 @@ PROGRAMS_META = [
     ("operator", "string", "The organization that runs it.", None, None),
     ("status", "string", "A short, dated statement of where the program stands. For anthropic-cvd it is filled from "
      "the latest snapshot; the others are kept by hand.", None, None),
-    ("per_finding_record", "string", "'yes, for revealed findings' or 'none found'.", None, None),
+    ("per_finding_record", "string", "'yes, for revealed findings', 'yes, for disclosed findings' or 'none found'.",
+     None, None),
     ("publishes_summary", "string", "What the program publishes.", None, None),
     ("as_of", "date", "Date of the most recent source behind the status.", None, None),
 ]
